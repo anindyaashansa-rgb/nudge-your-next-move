@@ -43,7 +43,7 @@ function PrepPage() {
   const header = <>
     <h1 className="font-display text-3xl leading-tight">Your quick prep</h1>
     <p className="mt-1 text-sm text-muted-foreground">{e.name} · About a minute</p>
-    <p className="mt-3 text-sm italic text-muted-foreground">You don’t need to impress anyone. Just be curious.</p>
+    <p className="mt-3 text-sm italic text-muted-foreground">Take it one conversation at a time.</p>
   </>;
 
   if (isDemo) return <Shell nav={false}>
