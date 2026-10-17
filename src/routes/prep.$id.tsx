@@ -92,17 +92,13 @@ function PrepPage() {
           <CardLabel>Graceful exit</CardLabel>
           <div className="flex items-start gap-1">
             <p className="flex-1 pt-2 text-[15px] leading-snug">“{prep.exit}”</p>
-            <SpeakButton text={prep.exit} /><CopyButton text={prep.exit} />
+            <CopyButton text={prep.exit} />
           </div>
         </Card>
         <div className="animate-rise rounded-3xl bg-primary/10 p-5 [animation-delay:240ms]">
           <CardLabel>Reality check</CardLabel>
           <p className="text-[15px] leading-relaxed">{prep.reality}</p>
         </div>
-        <Link to="/say" className="flex items-center justify-between rounded-3xl border border-border bg-card p-5">
-          <span className="flex items-center gap-3"><MessageCircle className="h-5 w-5 text-primary" /><span><span className="block font-medium">Say it naturally</span><span className="text-sm text-muted-foreground">Polite phrases you can listen to</span></span></span>
-          <ArrowRight className="h-4 w-4 text-muted-foreground" />
-        </Link>
       </div>
 
       <div className="mt-6 space-y-2.5">
