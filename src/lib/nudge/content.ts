@@ -79,6 +79,20 @@ export const CHALLENGES = [
   "Something else",
 ];
 
+const CHALLENGE_SHORT: Record<string, string> = {
+  "Knowing who to approach": "Knowing who to approach",
+  "Starting a conversation": "Starting conversations",
+  "Joining an existing group": "Joining groups",
+  "Keeping the conversation going": "Keeping conversations going",
+  "Navigating the event on my own": "Navigating events solo",
+  "Ending conversations naturally": "Ending conversations",
+  "Following up afterward": "Following up",
+};
+/** Display-only label; stored challenge values stay unchanged. */
+export function challengeDisplay(challenge: string): string {
+  return CHALLENGE_SHORT[challenge] ?? challenge;
+}
+
 export function toggleChallenge(selected: string[], choice: string): string[] {
   if (!CHALLENGES.includes(choice)) return selected;
   if (selected.includes(choice)) return selected.filter((item) => item !== choice);

@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { actions } from "@/lib/nudge/store";
-import { CHALLENGES, GOALS, INDUSTRIES, PLACE_TENURES, STAGES, STAGE_HELPERS, cityOptions, replaceChallenge, resolveChallenges, resolveGoal, resolveStage, toggleChallenge } from "@/lib/nudge/content";
+import { CHALLENGES, GOALS, INDUSTRIES, PLACE_TENURES, STAGES, STAGE_HELPERS, cityOptions, replaceChallenge, resolveChallenges, resolveGoal, resolveStage, toggleChallenge, challengeDisplay } from "@/lib/nudge/content";
 import type { Profile } from "@/lib/nudge/types";
 import { Card, Chip, GhostButton, OptionButton, PrimaryButton, Shell, Wordmark } from "@/components/nudge/ui";
 
@@ -204,7 +204,7 @@ function Onboarding() {
         {step === 4 && (
           <>
             <Q>Almost done</Q>
-            <label htmlFor="location" className="mt-6 block text-lg font-semibold">Where are you building your network?</label>
+            <label htmlFor="location" className="mt-5 block text-[15px] font-semibold">Where are you building your network?</label>
             <div className="relative mt-3">
               <input id="location" role="combobox" aria-expanded={cityMatches.length > 0} aria-controls="city-list" autoComplete="off" value={cityQuery} placeholder="Search city, e.g. Warsaw" onChange={(e) => { setCityQuery(e.target.value); setLocation(null); }} className="w-full rounded-2xl border border-border bg-card px-4 py-3.5 text-[15px] outline-none focus:border-primary" />
               {cityMatches.length > 0 && (
@@ -217,7 +217,7 @@ function Onboarding() {
                 </ul>
               )}
             </div>
-            <div className="mt-7">
+            <div className="mt-5">
               <p className="text-[15px] font-semibold leading-snug">How established is your professional network here?</p>
               <p className="mt-0.5 text-xs text-muted-foreground">Optional</p>
               <div className="mt-3 grid grid-cols-2 gap-2">
@@ -228,24 +228,13 @@ function Onboarding() {
               <button type="button" onClick={() => setTenure(null)} className="mt-2 px-1 py-1 text-sm text-muted-foreground">Skip</button>
             </div>
             {location && (
-              <section aria-label="Your Nudge" className="animate-rise mt-8">
-                <h2 className="font-display text-xl">Your Nudge</h2>
-                <div className="mt-3 rounded-3xl bg-primary/5 px-5 py-5">
-                  {[p.stage, p.industry].filter((v) => v && v.trim()).length > 0 && (
-                    <p className="text-[16px] font-semibold leading-snug">{[p.stage, p.industry].filter((v) => v && v.trim()).join(" · ")}</p>
-                  )}
-                  {p.specialty?.trim() && <p className="mt-0.5 text-sm text-muted-foreground">{p.specialty}</p>}
-                  <dl className="mt-5 space-y-4">
-                    {([
-                      ["Goal", p.goal],
-                      ["Focus", p.challenges?.length ? p.challenges.join(" · ") : null],
-                      ["Location", location],
-                    ] as [string, string | null | undefined][]).filter(([, v]) => v && v.trim()).map(([k, v]) => (
-                      <div key={k}><dt className="text-[11px] uppercase tracking-wider text-muted-foreground">{k}</dt><dd className="mt-1 text-[15px] font-medium leading-snug">{v}</dd></div>
-                    ))}
-                  </dl>
-                </div>
-                <p className="mt-4 text-center text-sm text-muted-foreground">That’s enough for now. You can always refine this later.</p>
+              <section aria-label="Ready for your first event" className="animate-rise mt-5 border-t border-border/70 pt-5">
+                <h2 className="text-[15px] font-semibold">Ready for your first event</h2>
+                {[p.stage, p.industry, p.specialty].filter((v) => v && v.trim()).length > 0 && (
+                  <p className="mt-2 text-[15px] font-medium leading-snug">{[p.stage, p.industry, p.specialty].filter((v) => v && v.trim()).join(" · ")}</p>
+                )}
+                {p.goal?.trim() && (<div className="mt-3"><p className="text-xs text-muted-foreground">Looking to</p><p className="mt-0.5 text-[15px] font-medium leading-snug">{p.goal}</p></div>)}
+                {p.challenges?.length ? (<div className="mt-3"><p className="text-xs text-muted-foreground">Nudge will focus on</p><p className="mt-0.5 text-[15px] font-medium leading-snug">{p.challenges.map(challengeDisplay).join(" · ")}</p></div>) : null}
               </section>
             )}
             <div className="flex-1" />
