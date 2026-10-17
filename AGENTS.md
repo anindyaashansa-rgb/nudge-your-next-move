@@ -13,3 +13,5 @@
 - Keep city suggestion and custom-entry resolution in shared Nudge content helpers so any nonblank city can be explicitly selected without duplicate suggestions.
 - Keep primary-goal choices and validation in shared Nudge content helpers; onboarding stores the resolved single outcome so downstream prompts receive the user's answer rather than a custom-option label.
 - Store onboarding difficulties in optional `Profile.challenges` as resolved self-reported answers or null on skip, preserving legacy `feeling` for existing profiles; shared content helpers enforce selection and replacement rules without deriving personality traits.
+- Keep event extraction normalization, source separation, and confirmation in shared event-input helpers; raw date wording uses dateText rather than the parsed date field to preserve existing event-list compatibility.
+- Event extraction uses the existing server-function boundary with streamed structured Responses input; images remain request-scoped, and durable AI pause state is server-only to stop blocked calls across reloads.

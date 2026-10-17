@@ -23,6 +23,13 @@ export type NudgeEvent = {
   name: string;
   type: string;
   date?: string | undefined;
+  dateText?: string | undefined;
+  language?: string | undefined;
+  format?: string | undefined;
+  sourceText?: string | undefined;
+  sourceUrl?: string | undefined;
+  confirmed?: boolean;
+  isSample?: boolean;
   venue?: string | undefined;
   topic?: string | undefined;
   target?: string | undefined;
