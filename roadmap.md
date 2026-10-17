@@ -28,3 +28,10 @@
 - [x] Extract supported facts, preserve unread links, review and edit missing values without fabrication.
 - [x] Store confirmed facts and preserve the existing target and preparation journey.
 - [x] Test deterministic rules and verify text, screenshot, manual, sample, and unsupported-link paths.
+
+# SheBuilds judging demo
+
+- [ ] Add Welcome demo access with isolated fictional profile/event and direct preparation.
+- [ ] Remove sample content from Add an event and keep demo labels visible throughout.
+- [ ] Support core prep and room interactions with shared controls and labeled fixed output.
+- [ ] Test isolation and verify demo, exit, reload, and real-user event intake.
