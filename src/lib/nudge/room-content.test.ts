@@ -1,8 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { createDemoState } from "./demo";
-import { AWKWARD_NUDGE, UNRECEPTIVE_NUDGE, ROOM_SITUATIONS, CONTEXTUAL_SITUATIONS, needsSafetyFallback, roomSituations, feedbackDestination, roomContext, roomFallback, roomNudgeSchema, smallerLevel, personalizeRoomNudge, roomSafetyContext } from "./room-content";
+import { AWKWARD_NUDGE, UNRECEPTIVE_NUDGE, ROOM_SITUATIONS, CONTEXTUAL_SITUATIONS, customRoomFallback, isConcreteCustomNudge, needsSafetyFallback, roomSituations, feedbackDestination, roomContext, roomFallback, roomNudgeSchema, smallerLevel, personalizeRoomNudge, roomSafetyContext } from "./room-content";
 
 describe("moment coaching rules", () => {
+  it("gives the occupied-after-talk scenario one concrete waiting action", () => {
+    const result = customRoomFallback("I wanted to speak to someone after the talk but now they’re already talking to three other people.");
+    expect(result?.nextMove).toBe("Don’t interrupt the conversation yet. Stay nearby if it feels natural and wait for the group to break or someone to step away.");
+    expect(result?.example).toBeNull();
+    expect(roomNudgeSchema.safeParse(result).success).toBe(true);
+  });
+  it("requires clarification rather than guessing an action for ambiguous custom input", () => {
+    expect(customRoomFallback("I’m not sure about this")).toBeNull();
+  });
+  it("rejects abstract self-help even when it includes a physical pause", () => {
+    expect(isConcreteCustomNudge({ ...roomFallback("other"), nextMove: "Pause and identify the part of this moment you can act on." })).toBe(false);
+    expect(isConcreteCustomNudge(roomFallback("groups"))).toBe(true);
+  });
   it("provides all nine requested situations", () => {
     expect(ROOM_SITUATIONS.map((s) => s.id)).toEqual(["arrived", "approach", "groups", "start", "alone", "stalled", "leave", "touch", "other"]);
   });
