@@ -80,6 +80,7 @@ export function createDemoState(): NudgeState {
         startTip: DEMO_STORY.startTip,
         firstMove: DEMO_STORY.firstMove,
         firstMoveWords: DEMO_STORY.firstMoveWords,
+        deeper: { ...DEMO_STORY.deeper },
       },
     }],
   };
