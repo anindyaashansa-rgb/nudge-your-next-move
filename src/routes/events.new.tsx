@@ -3,11 +3,11 @@ import { useServerFn } from "@tanstack/react-start";
 import { ChevronDown, Loader2, Pencil } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { actions, useNudge } from "@/lib/nudge/store";
-import { fallbackPrep, professionalContext } from "@/lib/nudge/content";
+import { EVENT_GOALS, fallbackPrep, professionalContext, resolveEventGoal } from "@/lib/nudge/content";
 import { ai, aiGenerate } from "@/lib/nudge/ai.functions";
 import { EMPTY_EVENT, EVENT_FIELDS, applyEventOverrides, confirmedEvent, eventSource, normalizeEventFacts, topicChips, type EventFacts } from "@/lib/nudge/event-input";
 import type { Prep } from "@/lib/nudge/types";
-import { GhostButton, PrimaryButton, Shell } from "@/components/nudge/ui";
+import { GhostButton, OptionButton, PrimaryButton, Shell } from "@/components/nudge/ui";
 
 export const Route = createFileRoute("/events/new")({
   head: () => ({ meta: [
@@ -37,6 +37,7 @@ function AddEvent() {
   const [expanded, setExpanded] = useState(true);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [goalStep, setGoalStep] = useState(false);
   const source = eventSource(paste);
 
   function showReview(manual = false) {
