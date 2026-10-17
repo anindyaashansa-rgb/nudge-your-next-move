@@ -1,20 +1,20 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowRight, ChevronDown, ImagePlus, Loader2, Pencil } from "lucide-react";
+import { ArrowRight, ChevronDown, Loader2, Pencil } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { actions, useNudge } from "@/lib/nudge/store";
 import { fallbackPrep, professionalContext } from "@/lib/nudge/content";
 import { ai, aiGenerate } from "@/lib/nudge/ai.functions";
-import { EMPTY_EVENT, EVENT_FIELDS, applyEventOverrides, confirmedEvent, eventSource, normalizeEventFacts, screenshotError, topicChips, type EventFacts } from "@/lib/nudge/event-input";
+import { EMPTY_EVENT, EVENT_FIELDS, applyEventOverrides, confirmedEvent, eventSource, normalizeEventFacts, topicChips, type EventFacts } from "@/lib/nudge/event-input";
 import type { Prep } from "@/lib/nudge/types";
 import { GhostButton, PrimaryButton, Shell } from "@/components/nudge/ui";
 
 export const Route = createFileRoute("/events/new")({
   head: () => ({ meta: [
     { title: "Add an event — Nudge" },
-    { name: "description", content: "Bring your event details or screenshot and review what matters before your networking prep." },
+    { name: "description", content: "Bring your event details and review what matters before your networking prep." },
     { property: "og:title", content: "Add an event — Nudge" },
-    { property: "og:description", content: "Bring your event details or screenshot and review what matters before your networking prep." },
+    { property: "og:description", content: "Bring your event details and review what matters before your networking prep." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
   ] }),
   component: AddEvent,
@@ -27,13 +27,10 @@ function AddEvent() {
   const extract = useServerFn(aiGenerate);
   const { profile, isDemo } = useNudge();
   useEffect(() => { if (isDemo) actions.exitDemo(); }, [isDemo]);
-  const fileInput = useRef<HTMLInputElement>(null);
   const overrides = useRef<Partial<EventFacts>>({});
   const quickCheck = useRef<HTMLElement>(null);
   const [facts, setFacts] = useState<EventFacts>({ ...EMPTY_EVENT });
   const [paste, setPaste] = useState("");
-  const [image, setImage] = useState("");
-  const [imageName, setImageName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [review, setReview] = useState(false);
@@ -41,22 +38,6 @@ function AddEvent() {
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const source = eventSource(paste);
-
-  async function chooseImage(file?: File) {
-    if (!file) return;
-    const problem = screenshotError(file);
-    if (problem) { setError(problem); return; }
-    setError("");
-    try {
-      const dataUrl = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Image unreadable"));
-        reader.onerror = () => reject(new Error("Image unreadable"));
-        reader.readAsDataURL(file);
-      });
-      setImage(dataUrl); setImageName(file.name);
-    } catch { setError("Couldn’t open this screenshot. Choose another image."); }
-  }
 
   function showReview(manual = false) {
     setReview(true); setExpanded(false); setEditing(manual);
@@ -72,7 +53,7 @@ function AddEvent() {
       const result = await extract({ data: { kind: "parse", context: details } });
       if (!result.ok) { setError(result.error); return; }
       const next = normalizeEventFacts(JSON.parse(result.json), details);
-      if (!Object.values(next).some(Boolean)) { setError("I couldn’t find event details. Paste more information, upload another screenshot, or enter manually."); return; }
+      if (!Object.values(next).some(Boolean)) { setError("I couldn’t find event details. Paste more information or enter them manually."); return; }
       setFacts(applyEventOverrides(next, overrides.current)); showReview();
     } catch { setError("Couldn’t read these details. Your input is still here; you can enter them manually."); }
     finally { setBusy(false); }
