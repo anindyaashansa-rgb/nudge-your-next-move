@@ -43,7 +43,7 @@ function PrepPage() {
   const header = <>
     <h1 className="font-display text-3xl leading-tight">Your quick prep</h1>
     <p className="mt-1 text-sm text-muted-foreground">{e.name} · About a minute</p>
-    <p className="mt-3 text-sm italic text-muted-foreground">You don’t need to impress anyone. Just be curious.</p>
+    <p className="mt-3 text-sm italic text-muted-foreground">Take it one conversation at a time.</p>
   </>;
 
   if (isDemo) return <Shell nav={false}>
@@ -53,7 +53,7 @@ function PrepPage() {
       <section><CardLabel>Tonight’s aim</CardLabel><p className="text-[17px] font-medium leading-snug">{DEMO_STORY.goal}</p></section>
       <section><CardLabel>How to start</CardLabel><p className="text-[15px] leading-relaxed">{DEMO_STORY.startTip}</p><p className="mb-1 mt-3 text-xs text-muted-foreground">If you need an opener:</p><PrepLine text={DEMO_STORY.opener} /></section>
       <section><CardLabel>If they ask about you</CardLabel><PrepLine text={DEMO_STORY.intro} /></section>
-      {prep.knowBefore && prep.knowBefore.length > 0 && <section><CardLabel>Know the room</CardLabel><ul className="list-disc space-y-1 pl-5 text-[15px] leading-snug">{prep.knowBefore.slice(0, 3).map((f) => <li key={f}>{f}</li>)}</ul></section>}
+      {prep.knowBefore && prep.knowBefore.length > 0 && <section><CardLabel>Know before you go</CardLabel><ul className="list-disc space-y-1 pl-5 text-[15px] leading-snug">{prep.knowBefore.slice(0, 3).map((f) => <li key={f}>{f}</li>)}</ul></section>}
       <section><CardLabel>Two questions to have ready</CardLabel><div className="space-y-3">{questions.map((q, i) => <div key={q}><p className="mb-1 text-xs text-muted-foreground">{i === 1 && prep.secondIsSpeaker ? "If you speak to a speaker" : "For someone you meet"}</p><PrepLine text={q} /></div>)}</div></section>
       <section><CardLabel>Your first move</CardLabel><p className="text-[15px] leading-relaxed">{e.demoReflectionApproved ? DEMO_STORY.nextTime : DEMO_STORY.firstMove}</p>{!e.demoReflectionApproved && <><p className="mb-1 mt-3 text-xs text-muted-foreground">If you need words:</p><PrepLine quiet text={DEMO_STORY.firstMoveWords} /></>}</section>
     </div>
@@ -120,7 +120,7 @@ function PrepPage() {
           </>}
         </Card>
         {prep.knowBefore && prep.knowBefore.length > 0 && <Card className="[animation-delay:180ms] py-4">
-          <CardLabel>Know the room</CardLabel>
+          <CardLabel>Know before you go</CardLabel>
           <ul className="list-disc space-y-1 pl-5 text-[15px] leading-snug">{prep.knowBefore.slice(0, 3).map((fact) => <li key={fact}>{fact}</li>)}</ul>
         </Card>}
         <Card className="[animation-delay:240ms]">
