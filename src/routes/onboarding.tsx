@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { actions } from "@/lib/nudge/store";
-import { CHALLENGES, GOALS, INDUSTRIES, INDUSTRY_HELPERS, PLACE_TENURES, STAGES, STAGE_HELPERS, cityOptions, replaceChallenge, resolveChallenges, resolveGoal, resolveStage, toggleChallenge } from "@/lib/nudge/content";
+import { CHALLENGES, GOALS, INDUSTRIES, PLACE_TENURES, STAGES, STAGE_HELPERS, cityOptions, replaceChallenge, resolveChallenges, resolveGoal, resolveStage, toggleChallenge } from "@/lib/nudge/content";
 import type { Profile } from "@/lib/nudge/types";
 import { Card, Chip, GhostButton, OptionButton, PrimaryButton, Shell, Wordmark } from "@/components/nudge/ui";
 
@@ -31,7 +31,8 @@ function Onboarding() {
   const [pendingChallenge, setPendingChallenge] = useState<string | null>(null);
   const [fieldSelection, setFieldSelection] = useState<string | null>(null);
   const [otherField, setOtherField] = useState("");
-  const [exploring, setExploring] = useState<string | null>(null);
+  const [specialtyOpen, setSpecialtyOpen] = useState(false);
+  const [specialty, setSpecialty] = useState("");
   const [otherStage, setOtherStage] = useState("");
   const [stageSelection, setStageSelection] = useState<string | null | undefined>(undefined);
   const [cityQuery, setCityQuery] = useState("");
@@ -88,35 +89,31 @@ function Onboarding() {
         )}
         {step === 1 && (
           <>
-            <Q>What's your main field?</Q>
-            <div role="radiogroup" aria-label="Main field" className="mt-6 grid grid-cols-2 gap-2.5">
+            <Q>What kind of work do you do — or want to do?</Q>
+            <div role="radiogroup" aria-label="Kind of work" className="mt-6 grid grid-cols-2 gap-2.5">
               {INDUSTRIES.map((o) => (
-                <OptionButton key={o} showCheck selected={fieldSelection === o} onClick={() => { setFieldSelection(o); if (exploring === o) setExploring(null); }}>
+                <OptionButton key={o} showCheck selected={fieldSelection === o} onClick={() => setFieldSelection(o)}>
                   <span className="block text-sm font-medium leading-snug">{o}</span>
-                  {INDUSTRY_HELPERS[o] && <span className="mt-0.5 block text-xs text-muted-foreground">{INDUSTRY_HELPERS[o]}</span>}
                 </OptionButton>
               ))}
             </div>
             {fieldSelection === "Other" && (
               <div className="mt-4">
                 <label htmlFor="other-field" className="mb-2 block text-sm font-medium">Tell us briefly</label>
-                <input id="other-field" required maxLength={60} value={otherField} onChange={(e) => setOtherField(e.target.value)} placeholder="e.g. Urban planning" className="w-full rounded-2xl border border-border bg-card px-4 py-3 outline-none focus:border-primary" />
+                <input id="other-field" required maxLength={60} value={otherField} onChange={(e) => setOtherField(e.target.value)} className="w-full rounded-2xl border border-border bg-card px-4 py-3 outline-none focus:border-primary" />
               </div>
             )}
-            {fieldSelection && fieldSelection !== "Other" && (
-              <div className="mt-6">
-                <p className="text-sm font-medium">Exploring another field?</p>
-                <p className="text-xs text-muted-foreground">Optional — choose one</p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {INDUSTRIES.filter((o) => o !== fieldSelection && o !== "Other").map((o) => (
-                    <Chip key={o} selected={exploring === o} onClick={() => setExploring(exploring === o ? null : o)}>{o}</Chip>
-                  ))}
-                </div>
+            {specialtyOpen ? (
+              <div className="mt-5">
+                <label htmlFor="specialty" className="mb-2 block text-sm font-medium">Industry or specialty</label>
+                <input id="specialty" maxLength={60} value={specialty} onChange={(e) => setSpecialty(e.target.value)} placeholder="e.g. fintech, healthcare, SaaS, climate, cybersecurity" className="w-full rounded-2xl border border-border bg-card px-4 py-3 outline-none focus:border-primary" />
               </div>
+            ) : (
+              <button type="button" onClick={() => setSpecialtyOpen(true)} className="mt-5 self-start text-sm font-medium text-primary hover:underline">+ Add your industry or specialty</button>
             )}
             <div className="flex-1" />
             <PrimaryButton className="mt-6" disabled={!fieldSelection || (fieldSelection === "Other" && !otherField.trim())} onClick={() => {
-              setP((x) => ({ ...x, industry: fieldSelection === "Other" ? otherField.trim() : fieldSelection!, exploring: exploring ?? undefined }));
+              setP((x) => ({ ...x, industry: fieldSelection === "Other" ? otherField.trim() : fieldSelection!, specialty: specialty.trim() || undefined, exploring: undefined }));
               setStep(2);
             }}>Continue</PrimaryButton>
           </>
@@ -244,7 +241,7 @@ function Onboarding() {
                 ["Building your network in", p.location],
                 ["Where you are professionally", p.stage],
                 ["Your field", p.industry],
-                ["Exploring", p.exploring],
+                ["Industry or specialty", p.specialty],
                 ["What you want from networking", p.goal],
                 ["Nudge will help most with", p.challenges?.length ? p.challenges.join(" · ") : null],
               ] as [string, string | null | undefined][]).filter(([, v]) => v && v.trim()).map(([k, v]) => (
