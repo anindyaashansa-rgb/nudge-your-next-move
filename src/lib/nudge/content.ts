@@ -73,7 +73,7 @@ export const CHALLENGES = [
   "Starting a conversation",
   "Joining an existing group",
   "Keeping the conversation going",
-  "Being alone during breaks",
+  "Navigating the event on my own",
   "Ending conversations naturally",
   "Following up afterward",
   "Something else",

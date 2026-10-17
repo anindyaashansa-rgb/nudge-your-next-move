@@ -152,7 +152,7 @@ function Onboarding() {
             <Q>What part of networking feels hardest?</Q>
             <div className="mt-3 flex items-center justify-between gap-3 text-sm text-muted-foreground">
               <p>Choose up to 2</p>
-              <p role="status" aria-live="polite">{challengeSelections.length} of 2 selected</p>
+              <p role="status" aria-live="polite">{challengeSelections.length > 0 ? `${challengeSelections.length} of 2 selected` : ""}</p>
             </div>
             <div role="group" aria-label="Networking challenges" className="mt-6 space-y-2.5">
               {CHALLENGES.map((o) => (
