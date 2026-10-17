@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { NudgeEvent, NudgeState, Profile } from "./types";
 import { createDemoState, DEMO_EVENT_ID } from "./demo";
+import { validCapture, type CaptureInput } from "./conversation-capture";
 
 const KEY = "nudge.v1";
 const DEMO_KEY = "nudge.demo.v1";
@@ -28,15 +29,16 @@ function load() {
   }
 }
 
-function set(next: NudgeState) {
-  state = next;
+function set(next: NudgeState, requirePersistence = false) {
   try {
     if (demo) sessionStorage.setItem(DEMO_KEY, JSON.stringify(state));
     else localStorage.setItem(KEY, JSON.stringify(state));
   } catch {
-    /* ignore */
+    if (requirePersistence) return false;
   }
+  state = next;
   listeners.forEach((l) => l());
+  return true;
 }
 
 export function useNudge() {
@@ -60,6 +62,14 @@ export function useNudge() {
 }
 
 export const actions = {
+  captureConversation(eventId: string, input: CaptureInput): boolean {
+    load();
+    const event = state.events.find((item) => item.id === eventId);
+    if (!event || !validCapture(input)) return false;
+    const capture = { ...input, id: crypto.randomUUID(), eventId, capturedAt: Date.now() };
+    return set({ ...state, events: state.events.map((item) => item.id === eventId
+      ? { ...item, conversations: [...(item.conversations ?? []), capture] } : item) }, true);
+  },
   startDemo() {
     load();
     demo = true;

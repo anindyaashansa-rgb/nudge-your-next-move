@@ -63,6 +63,18 @@ export type NudgeEvent = {
   prep?: Prep;
   steps: number;
   createdAt: number;
+  conversations?: ConversationCapture[];
+};
+
+export type ConnectionStatus = "LinkedIn" | "Other" | "Not yet";
+
+export type ConversationCapture = {
+  id: string;
+  eventId: string;
+  name: string;
+  note: string;
+  connectionStatus: ConnectionStatus | null;
+  capturedAt: number;
 };
 
 export type Situation = { id: string; label: string };
