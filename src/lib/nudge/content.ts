@@ -218,7 +218,7 @@ export function resolveEventGoal(selection: string | undefined, usualGoal?: stri
   return selection === "Use my usual goal" ? usualGoal : selection;
 }
 
-export function fallbackPrep(p: Profile | null, eventType: string, event?: { topic?: string; networkingText?: string; venue?: string }): Prep {
+export function fallbackPrep(p: Profile | null, eventType: string, event?: { topic?: string | undefined; networkingText?: string | undefined; venue?: string | undefined }): Prep {
   const anchors = p?.intro ? [p.intro, ...fallbackIntros(p ?? {}).slice(0, 2)] : fallbackIntros(p ?? {});
   const field = industryShort(p?.industry).toLowerCase();
   const knowBefore = [
