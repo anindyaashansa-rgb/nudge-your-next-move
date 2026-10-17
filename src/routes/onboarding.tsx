@@ -97,18 +97,37 @@ function Onboarding() {
         )}
         {step === 1 && (
           <>
-            <Q>What field are you in, or moving into?</Q>
-            <div className="mt-6 flex flex-wrap gap-2">
+            <Q>What's your main field?</Q>
+            <div role="radiogroup" aria-label="Main field" className="mt-6 grid grid-cols-2 gap-2.5">
               {INDUSTRIES.map((o) => (
-                <Chip key={o} selected={p.industry === o || (o === "Other" && !!p.industry && !INDUSTRIES.includes(p.industry))} onClick={() => (o === "Other" ? setP({ ...p, industry: "Other" }) : pick("industry", o))}>{o}</Chip>
+                <OptionButton key={o} showCheck selected={fieldSelection === o} onClick={() => { setFieldSelection(o); if (exploring === o) setExploring(null); }}>
+                  <span className="block text-sm font-medium leading-snug">{o}</span>
+                  {INDUSTRY_HELPERS[o] && <span className="mt-0.5 block text-xs text-muted-foreground">{INDUSTRY_HELPERS[o]}</span>}
+                </OptionButton>
               ))}
             </div>
-            {p.industry === "Other" || (p.industry && !INDUSTRIES.includes(p.industry)) ? (
-              <div className="mt-5 flex gap-2">
-                <input autoFocus value={other} onChange={(e) => setOther(e.target.value)} placeholder="e.g. Urban planning" className="flex-1 rounded-2xl border border-border bg-card px-4 py-3 outline-none focus:border-primary" />
-                <button disabled={!other.trim()} onClick={() => pick("industry", other.trim())} className="rounded-2xl bg-primary px-5 font-semibold text-primary-foreground disabled:opacity-40">Next</button>
+            {fieldSelection === "Other" && (
+              <div className="mt-4">
+                <label htmlFor="other-field" className="mb-2 block text-sm font-medium">Tell us briefly</label>
+                <input id="other-field" required maxLength={60} value={otherField} onChange={(e) => setOtherField(e.target.value)} placeholder="e.g. Urban planning" className="w-full rounded-2xl border border-border bg-card px-4 py-3 outline-none focus:border-primary" />
               </div>
-            ) : null}
+            )}
+            {fieldSelection && fieldSelection !== "Other" && (
+              <div className="mt-6">
+                <p className="text-sm font-medium">Exploring another field?</p>
+                <p className="text-xs text-muted-foreground">Optional — choose one</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {INDUSTRIES.filter((o) => o !== fieldSelection && o !== "Other").map((o) => (
+                    <Chip key={o} selected={exploring === o} onClick={() => setExploring(exploring === o ? null : o)}>{o}</Chip>
+                  ))}
+                </div>
+              </div>
+            )}
+            <div className="flex-1" />
+            <PrimaryButton className="mt-6" disabled={!fieldSelection || (fieldSelection === "Other" && !otherField.trim())} onClick={() => {
+              setP((x) => ({ ...x, industry: fieldSelection === "Other" ? otherField.trim() : fieldSelection!, exploring: exploring ?? undefined }));
+              setStep(2);
+            }}>Continue</PrimaryButton>
           </>
         )}
         {step === 2 && (
