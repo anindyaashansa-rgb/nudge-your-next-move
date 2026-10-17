@@ -1,12 +1,31 @@
 import type { NudgeCard, Prep, Profile, Situation } from "./types";
 
 export const STAGES = [
-  "International student",
-  "Recent graduate",
-  "Professional new to this city / country",
-  "Career changer",
+  "Student / early career",
+  "Working professional",
+  "In transition",
+  "Building / working independently",
   "Other",
 ];
+export const STAGE_HELPERS: Record<string, string> = {
+  "Student / early career": "Studying, recently graduated, or starting out",
+  "Working professional": "Currently working and building your network",
+  "In transition": "Between roles, changing careers, or returning to work",
+  "Building / working independently": "Founder, freelancer, consultant, or side-project builder",
+};
+
+export function resolveStage(selection: string | null | undefined, other = ""): string | null | undefined {
+  if (selection === null) return null;
+  if (!selection || !STAGES.includes(selection)) return undefined;
+  if (selection === "Other") return other.trim() || undefined;
+  return selection;
+}
+
+export function professionalContext(stage: string | null | undefined) {
+  return stage
+    ? `Professional situation (self-reported): ${stage}`
+    : "Professional situation: unknown. Do not infer or invent a professional situation, role, career stage, or employment status from other information.";
+}
 export const INDUSTRIES = [
   "Tech / Software",
   "Product & Design",
@@ -73,6 +92,10 @@ export function shortTarget(t?: string) {
 }
 
 const STAGE_PHRASE: Record<string, string> = {
+  "Student / early career": "I'm early in my career",
+  "Working professional": "I'm working and building my network",
+  "In transition": "I'm figuring out my next step",
+  "Building / working independently": "I'm working independently",
   "International student": "I'm studying here",
   "Recent graduate": "I just finished my degree",
   "Professional new to this city / country": "I recently moved here",
@@ -82,7 +105,7 @@ const STAGE_PHRASE: Record<string, string> = {
 
 export function fallbackIntros(p: Partial<Profile>): string[] {
   const field = industryShort(p.industry).toLowerCase();
-  const base = STAGE_PHRASE[p.stage ?? "Other"] ?? "I'm exploring what's next";
+  const base = p.stage ? (STAGE_PHRASE[p.stage] ?? "I'm here to meet people") : "I'm here to meet people";
   return [
     `${base}, and I'm really interested in ${field}.`,
     `I'm new to the ${field} scene here, so I'm mostly here to listen and learn.`,

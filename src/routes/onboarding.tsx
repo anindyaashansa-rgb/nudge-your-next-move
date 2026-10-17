@@ -2,10 +2,10 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Loader2, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { actions } from "@/lib/nudge/store";
-import { FEELINGS, GOALS, INDUSTRIES, STAGES, fallbackIntros } from "@/lib/nudge/content";
+import { FEELINGS, GOALS, INDUSTRIES, STAGES, STAGE_HELPERS, fallbackIntros, professionalContext, resolveStage } from "@/lib/nudge/content";
 import { ai } from "@/lib/nudge/ai.functions";
 import type { Profile } from "@/lib/nudge/types";
-import { Card, Chip, OptionButton, PrimaryButton, Shell, Wordmark } from "@/components/nudge/ui";
+import { Card, Chip, GhostButton, OptionButton, PrimaryButton, Shell, Wordmark } from "@/components/nudge/ui";
 
 export const Route = createFileRoute("/onboarding")({
   head: () => ({
@@ -26,6 +26,8 @@ function Onboarding() {
   const [step, setStep] = useState(0);
   const [p, setP] = useState<Partial<Profile>>({ intro: "" });
   const [other, setOther] = useState("");
+  const [otherStage, setOtherStage] = useState("");
+  const [stageSelection, setStageSelection] = useState<string | null | undefined>(undefined);
   const [gen, setGen] = useState<string[] | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -37,7 +39,7 @@ function Onboarding() {
   const generate = async () => {
     setLoading(true);
     setGen(fallbackIntros(p));
-    const r = await ai<{ items: string[] }>("intros", `Profile: ${p.stage}; field: ${p.industry}; goal: ${p.goal}.`);
+    const r = await ai<{ items: string[] }>("intros", `${professionalContext(p.stage)}; field: ${p.industry}; goal: ${p.goal}.`);
     if (r?.items?.length) setGen(r.items.slice(0, 3));
     setLoading(false);
   };
@@ -65,8 +67,29 @@ function Onboarding() {
       <div key={step} className="animate-rise mt-8 flex flex-1 flex-col">
         {step === 0 && (
           <>
-            <Q>What best describes where you are right now?</Q>
-            <div className="mt-6 space-y-2.5">{STAGES.map((o) => <OptionButton key={o} selected={p.stage === o} onClick={() => pick("stage", o)}>{o}</OptionButton>)}</div>
+             <Q>Which best describes where you are professionally right now?</Q>
+             <div role="radiogroup" aria-label="Professional situation" className="mt-6 space-y-2.5">
+               {STAGES.map((o) => (
+                 <OptionButton key={o} showCheck selected={stageSelection === o} onClick={() => setStageSelection(o)}>
+                   <span className="block font-medium">{o}</span>
+                   {STAGE_HELPERS[o] && <span className="mt-1 block text-sm text-muted-foreground">{STAGE_HELPERS[o]}</span>}
+                 </OptionButton>
+               ))}
+             </div>
+             {stageSelection === "Other" && (
+               <div className="mt-4">
+                 <label htmlFor="other-stage" className="mb-2 block text-sm font-medium">Tell us briefly</label>
+                 <input id="other-stage" required maxLength={120} value={otherStage} onChange={(e) => setOtherStage(e.target.value)} className="w-full rounded-2xl border border-border bg-card px-4 py-3 outline-none focus:border-primary" />
+               </div>
+             )}
+             <GhostButton className="mt-4 w-auto self-center rounded-none border-0 bg-transparent px-3 py-2 text-sm text-muted-foreground shadow-none" onClick={() => { setStageSelection(null); setP((x) => ({ ...x, stage: null })); setStep(1); }}>Skip for now</GhostButton>
+             <div className="flex-1" />
+             <PrimaryButton className="mt-5" disabled={resolveStage(stageSelection, otherStage) === undefined} onClick={() => {
+               const stage = resolveStage(stageSelection, otherStage);
+               if (stage === undefined) return;
+               setP((x) => ({ ...x, stage }));
+               setStep(1);
+             }}>Continue</PrimaryButton>
           </>
         )}
         {step === 1 && (
@@ -126,7 +149,7 @@ function Onboarding() {
           <>
             <Q>You're all set.</Q>
             <Card className="mt-6 space-y-3">
-              {[["Where you are", p.stage], ["Field", p.industry], ["Goal", p.goal], ["Your line", `“${p.intro}”`]].map(([k, v]) => (
+               {[["Where you are", p.stage ?? "Not specified"], ["Field", p.industry], ["Goal", p.goal], ["Your line", `“${p.intro}”`]].map(([k, v]) => (
                 <div key={k}><p className="text-xs uppercase tracking-wider text-muted-foreground">{k}</p><p className="text-[15px]">{v}</p></div>
               ))}
             </Card>

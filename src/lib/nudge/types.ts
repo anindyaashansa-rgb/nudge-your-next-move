@@ -1,5 +1,5 @@
 export type Profile = {
-  stage: string;
+  stage: string | null;
   industry: string;
   goal: string;
   feeling: string;

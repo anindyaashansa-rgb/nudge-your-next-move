@@ -71,8 +71,7 @@ function Welcome() {
           <p className="mt-3 text-xl text-muted-foreground">Small steps. Real connections.</p>
         </div>
         <div className="animate-rise mt-14 space-y-4 text-lg leading-relaxed [animation-delay:120ms]">
-          <p>Going to the event is only the first step.</p>
-          <p className="text-muted-foreground">Nudge helps you prepare, get unstuck in the room, and turn showing up into real conversations.</p>
+          <p className="text-muted-foreground">Networking can feel hard when you’re starting somewhere new. Nudge helps you navigate the room, make genuine connections, and turn each event into a step toward your goals.</p>
         </div>
       </div>
       <PrimaryButton onClick={() => nav({ to: "/onboarding" })}>Get started</PrimaryButton>

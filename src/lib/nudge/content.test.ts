@@ -1,5 +1,30 @@
 import { describe, expect, it } from "vitest";
-import { INTENTS, NUDGES, fallbackPrep, wordCount } from "./content";
+import { INTENTS, NUDGES, STAGES, fallbackIntros, fallbackPrep, professionalContext, resolveStage, wordCount } from "./content";
+
+describe("professional situation", () => {
+  it("requires selection before continuing", () => {
+    expect(resolveStage(undefined)).toBeUndefined();
+  });
+  it("accepts a single selected professional situation", () => {
+    for (const stage of STAGES.filter((s) => s !== "Other")) expect(resolveStage(stage)).toBe(stage);
+  });
+  it("requires a short answer for Other", () => {
+    expect(resolveStage("Other", "   ")).toBeUndefined();
+    expect(resolveStage("Other", "  Researcher  ")).toBe("Researcher");
+  });
+  it("stores skipped situation as null", () => {
+    expect(resolveStage(null, "Researcher")).toBeNull();
+  });
+  it("does not infer a situation for skipped profiles", () => {
+    expect(fallbackIntros({ stage: null, industry: "Tech / Software" })[0]).toBe("I'm here to meet people, and I'm really interested in tech.");
+    expect(professionalContext(null)).toContain("Do not infer or invent");
+  });
+  it("supports event preparation after skipping", () => {
+    const prep = fallbackPrep({ stage: null, industry: "Tech / Software", goal: "Meet peers in similar roles", feeling: "I find it hard to start conversations", intro: "I'm interested in tech." }, "Mixer");
+    expect(prep.anchors[0]).toBe("I'm interested in tech.");
+    expect(prep.openers).toHaveLength(3);
+  });
+});
 
 describe("guardrail: suggested phrases stay under 20 words", () => {
   it("all built-in phrases are under 20 words", () => {

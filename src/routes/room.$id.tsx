@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, ChevronRight, Loader2, MessageCircle, X } from "lucide-react";
 import { useState } from "react";
 import { actions, useNudge } from "@/lib/nudge/store";
-import { NUDGES, SITUATIONS, shortTarget } from "@/lib/nudge/content";
+import { NUDGES, SITUATIONS, professionalContext, shortTarget } from "@/lib/nudge/content";
 import { ai } from "@/lib/nudge/ai.functions";
 import type { NudgeCard } from "@/lib/nudge/types";
 import { CardLabel, SpeakButton } from "@/components/nudge/ui";
@@ -48,7 +48,7 @@ function Room() {
     const label = SITUATIONS.find((s) => s.id === sit)?.label;
     const r = await ai<NudgeCard>(
       "nudge",
-      `Situation: ${label}. Event: ${e.name} (${e.type}). Person: ${profile?.stage}, field ${profile?.industry}.\nAlready shown: ${cards.map((c) => c.words).join(" | ")}`,
+      `Situation: ${label}. Event: ${e.name} (${e.type}). ${professionalContext(profile?.stage)}; field ${profile?.industry}.\nAlready shown: ${cards.map((c) => c.words).join(" | ")}`,
     );
     setLoading(false);
     if (r?.words) {
