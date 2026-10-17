@@ -140,7 +140,7 @@ function Room() {
       {view === "clarify" && <section className="mt-6 animate-rise">
         <p className="break-words text-sm text-muted-foreground">{description}</p>
         <h1 className="mt-6 text-[22px] font-semibold leading-snug">{CUSTOM_ROOM_QUESTION}</h1>
-        <form className="mt-5 space-y-3" onSubmit={(e) => { e.preventDefault(); if (!clarification.trim()) return; const resolved = `${description}\n${clarification.trim()}`.slice(-300); setDescription(resolved); void request("other", "initial", 0, 0, "", resolved); }}>
+        <form className="mt-5 space-y-3" onSubmit={(e) => { e.preventDefault(); if (!clarification.trim()) return; const resolved = [addedContext, clarification.trim()].filter(Boolean).join("\n").slice(0, 300); void request("other", "initial", 0, 0, resolved); }}>
           <label htmlFor="room-clarification" className="text-sm text-muted-foreground">Tell Nudge what’s happening…</label>
           <textarea id="room-clarification" value={clarification} onChange={(e) => setClarification(e.target.value)} rows={2} maxLength={200} className="w-full resize-y rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:border-primary" />
           <PrimaryButton type="submit" disabled={!clarification.trim() || loading}>Show me one next step</PrimaryButton>
