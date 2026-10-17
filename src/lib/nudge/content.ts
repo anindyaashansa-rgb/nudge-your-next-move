@@ -27,18 +27,17 @@ export function professionalContext(stage: string | null | undefined) {
     : "Professional situation: unknown. Do not infer or invent a professional situation, role, career stage, or employment status from other information.";
 }
 export const INDUSTRIES = [
-  "AI & Data",
-  "Technology",
   "Product",
-  "Design & UX",
-  "Finance & Fintech",
-  "Business & Consulting",
-  "Sales & Partnerships",
-  "Marketing & Communications",
-  "Healthcare & Life Sciences",
-  "Engineering & Manufacturing",
-  "Education & Research",
-  "Creative & Media",
+  "AI / Data",
+  "Engineering",
+  "Design / UX",
+  "Marketing / Communications",
+  "Sales / Partnerships",
+  "Finance",
+  "Consulting / Strategy",
+  "Operations",
+  "Research / Education",
+  "Creative",
   "Other",
 ];
 export const INDUSTRY_HELPERS: Record<string, string> = {
