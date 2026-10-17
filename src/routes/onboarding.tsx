@@ -217,36 +217,35 @@ function Onboarding() {
                 </ul>
               )}
             </div>
-            <div className="mt-8">
-              <div className="flex items-baseline justify-between">
-                <p className="text-sm font-medium">How established is your professional network here?</p>
-                <span className="text-xs text-muted-foreground">Optional</span>
-              </div>
-              <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-7">
+              <p className="text-[15px] font-semibold leading-snug">How established is your professional network here?</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">Optional</p>
+              <div className="mt-3 grid grid-cols-2 gap-2">
                 {PLACE_TENURES.map((t) => (
-                  <Chip key={t} selected={tenure === t} onClick={() => setTenure(tenure === t ? null : t)}>{t}</Chip>
+                  <button key={t} type="button" aria-pressed={tenure === t} onClick={() => setTenure(tenure === t ? null : t)} className={`min-h-11 rounded-2xl border px-3 py-2 text-left text-[13px] font-medium leading-tight transition-colors ${tenure === t ? "border-primary bg-primary text-primary-foreground" : "border-border/70 bg-card hover:border-primary/50"}`}>{t}</button>
                 ))}
               </div>
-              <button type="button" onClick={() => setTenure(null)} className="mt-3 px-1 py-1 text-sm text-muted-foreground">Skip</button>
+              <button type="button" onClick={() => setTenure(null)} className="mt-2 px-1 py-1 text-sm text-muted-foreground">Skip</button>
             </div>
             {location && (
-              <section aria-label="Your Nudge" className="animate-rise mt-8 border-t border-border pt-6">
+              <section aria-label="Your Nudge" className="animate-rise mt-8">
                 <h2 className="font-display text-xl">Your Nudge</h2>
-                <div className="mt-4 rounded-3xl border border-border bg-card p-5 shadow-soft">
+                <div className="mt-3 rounded-3xl bg-primary/5 px-5 py-5">
                   {[p.stage, p.industry].filter((v) => v && v.trim()).length > 0 && (
                     <p className="text-[16px] font-semibold leading-snug">{[p.stage, p.industry].filter((v) => v && v.trim()).join(" · ")}</p>
                   )}
                   {p.specialty?.trim() && <p className="mt-0.5 text-sm text-muted-foreground">{p.specialty}</p>}
-                  <dl className="mt-4 space-y-3">
+                  <dl className="mt-5 space-y-4">
                     {([
                       ["Goal", p.goal],
                       ["Focus", p.challenges?.length ? p.challenges.join(" · ") : null],
-                      ["Building your network in", location],
+                      ["Location", location],
                     ] as [string, string | null | undefined][]).filter(([, v]) => v && v.trim()).map(([k, v]) => (
-                      <div key={k}><dt className="text-xs text-muted-foreground">{k}</dt><dd className="mt-0.5 text-[15px] font-medium leading-snug">{v}</dd></div>
+                      <div key={k}><dt className="text-[11px] uppercase tracking-wider text-muted-foreground">{k}</dt><dd className="mt-1 text-[15px] font-medium leading-snug">{v}</dd></div>
                     ))}
                   </dl>
                 </div>
+                <p className="mt-4 text-center text-sm text-muted-foreground">That’s enough for now. You can always refine this later.</p>
               </section>
             )}
             <div className="flex-1" />
@@ -256,7 +255,7 @@ function Onboarding() {
                 actions.setProfile({ ...p, location, placeTenure: tenure } as Profile);
                 nav({ to: "/events/new" });
               }}>Add my first event</PrimaryButton>
-              {location && <GhostButton className="mt-2" onClick={() => setStep(0)}>Edit answers</GhostButton>}
+              {location && <button type="button" onClick={() => setStep(0)} className="mx-auto mt-2 block px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground">Edit answers</button>}
             </div>
           </>
         )}
