@@ -89,8 +89,8 @@ function Welcome() {
       </div>
       <PrimaryButton onClick={() => nav({ to: "/onboarding" })}>Get started</PrimaryButton>
       <p className="mt-3 text-center text-sm text-muted-foreground">Takes less than a minute to set up.</p>
-      <GhostButton className="mt-4 bg-transparent" onClick={() => { const id = actions.startDemo(); void nav({ to: "/prep/$id", params: { id } }); }}>Try the demo</GhostButton>
-      <p className="mt-2 text-center text-xs text-muted-foreground">Uses fictional sample data.</p>
+      <GhostButton className="mt-4 border-primary/40 bg-primary/5" onClick={() => { actions.startDemo(); void nav({ to: "/demo" }); }}>Try the demo</GhostButton>
+      <p className="mt-2 text-center text-xs text-muted-foreground">No sign-up · Uses fictional sample data</p>
     </Shell>
   );
 }

@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { createDemoState, DEMO_EVENT_ID } from "./demo";
+import { createDemoState, DEMO_EVENT_ID, DEMO_GROUP_NUDGES, DEMO_SMALLER_GROUP, DEMO_STORY } from "./demo";
 import { actions, useNudge } from "./store";
 import { NUDGES, smallerNudge } from "./content";
 
@@ -59,5 +59,35 @@ describe("judging demo", () => {
   it("offers a break without adding progress", () => {
     expect(NUDGES["break"]?.[0]?.action).toContain("return when you're ready, or leave");
     expect(createDemoState().events[0]?.steps).toBe(0);
+  });
+  it("keeps Maya’s five-part preparation coherent with the event topics", () => {
+    expect(createDemoState().profile?.intro).toBe(DEMO_STORY.intro);
+    expect(createDemoState().events[0]?.topic).toBe("Product; AI; Startups");
+    expect(createDemoState().events[0]?.prep?.openers).toEqual([DEMO_STORY.opener]);
+    expect(DEMO_STORY.questions).toHaveLength(2);
+  });
+  it("reduces the recommended scenario to presence without requiring approach", () => {
+    expect(DEMO_SMALLER_GROUP.action).toContain("don’t need to approach anyone yet");
+    expect(DEMO_SMALLER_GROUP.why).toBe("Just get comfortable in the space.");
+    expect(DEMO_SMALLER_GROUP.action).not.toBe(DEMO_GROUP_NUDGES[0]?.action);
+  });
+  it("keeps each recommended nudge under 80 words", () => {
+    for (const card of [...DEMO_GROUP_NUDGES, DEMO_SMALLER_GROUP]) expect(`${card.action} ${card.words} ${card.why}`.split(/\s+/).length).toBeLessThan(80);
+  });
+  it("does not convert Lena’s interest into Maya’s promise", () => {
+    expect(DEMO_STORY.commitment).toBe("No explicit promise recorded.");
+    expect(DEMO_STORY.draft.toLowerCase()).not.toContain("as promised");
+    expect(DEMO_STORY.draft).toContain("happy to share it once it’s ready");
+  });
+  it("persists edited drafts and reflection approval only in demo storage", () => {
+    actions.exitDemo();
+    const original = localStorage.getItem("nudge.v1");
+    actions.startDemo();
+    actions.updateEvent(DEMO_EVENT_ID, { demoFollowUp: "My edited draft", demoReflectionApproved: true });
+    const event = JSON.parse(sessionStorage.getItem("nudge.demo.v1") ?? "{}").events[0];
+    expect(event.demoFollowUp).toBe("My edited draft");
+    expect(event.demoReflectionApproved).toBe(true);
+    expect(localStorage.getItem("nudge.v1")).toBe(original);
+    actions.exitDemo();
   });
 });

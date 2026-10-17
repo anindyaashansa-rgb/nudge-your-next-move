@@ -18,3 +18,4 @@
 - Event extraction uses the existing server-function boundary with streamed structured Responses input; images remain request-scoped, and durable AI pause state is server-only to stop blocked calls across reloads.
 - Demo fixtures live in a client-safe shared module and use tab-scoped session storage through the existing Nudge store, never the real-user storage key or authenticated records; this preserves real data across demo entry, interaction, reload, and exit.
 - Demo preparation and room mode reuse the real routes and content helpers with explicitly labeled deterministic output instead of calling AI; this keeps judging independent of accounts, external data, and AI availability.
+- Demo story routes share a guarded layout and existing UI controls; follow-up edits and approved reflections live only on the isolated demo event, so simulated after-event features never create real-user records or send messages.

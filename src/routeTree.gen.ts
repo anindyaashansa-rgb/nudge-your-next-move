@@ -10,9 +10,14 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as DemoRouteImport } from './routes/demo'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as SayRouteImport } from './routes/say'
+import { Route as DemoIndexRouteImport } from './routes/demo.index'
+import { Route as DemoAfterRouteImport } from './routes/demo.after'
+import { Route as DemoFollowUpRouteImport } from './routes/demo.follow-up'
+import { Route as DemoNextTimeRouteImport } from './routes/demo.next-time'
 import { Route as EventsNewRouteImport } from './routes/events.new'
 import { Route as PrepIdRouteImport } from './routes/prep.$id'
 import { Route as RoomIdRouteImport } from './routes/room.$id'
@@ -20,6 +25,11 @@ import { Route as RoomIdRouteImport } from './routes/room.$id'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DemoRoute = DemoRouteImport.update({
+  id: '/demo',
+  path: '/demo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OnboardingRoute = OnboardingRouteImport.update({
@@ -36,6 +46,26 @@ const SayRoute = SayRouteImport.update({
   id: '/say',
   path: '/say',
   getParentRoute: () => rootRouteImport,
+} as any)
+const DemoIndexRoute = DemoIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => DemoRoute,
+} as any)
+const DemoAfterRoute = DemoAfterRouteImport.update({
+  id: '/after',
+  path: '/after',
+  getParentRoute: () => DemoRoute,
+} as any)
+const DemoFollowUpRoute = DemoFollowUpRouteImport.update({
+  id: '/follow-up',
+  path: '/follow-up',
+  getParentRoute: () => DemoRoute,
+} as any)
+const DemoNextTimeRoute = DemoNextTimeRouteImport.update({
+  id: '/next-time',
+  path: '/next-time',
+  getParentRoute: () => DemoRoute,
 } as any)
 const EventsNewRoute = EventsNewRouteImport.update({
   id: '/events/new',
@@ -55,64 +85,93 @@ const RoomIdRoute = RoomIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/demo': typeof DemoRouteWithChildren
   '/onboarding': typeof OnboardingRoute
   '/profile': typeof ProfileRoute
   '/say': typeof SayRoute
+  '/demo/after': typeof DemoAfterRoute
+  '/demo/follow-up': typeof DemoFollowUpRoute
+  '/demo/next-time': typeof DemoNextTimeRoute
   '/events/new': typeof EventsNewRoute
   '/prep/$id': typeof PrepIdRoute
   '/room/$id': typeof RoomIdRoute
+  '/demo/': typeof DemoIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/onboarding': typeof OnboardingRoute
   '/profile': typeof ProfileRoute
   '/say': typeof SayRoute
+  '/demo/after': typeof DemoAfterRoute
+  '/demo/follow-up': typeof DemoFollowUpRoute
+  '/demo/next-time': typeof DemoNextTimeRoute
   '/events/new': typeof EventsNewRoute
   '/prep/$id': typeof PrepIdRoute
   '/room/$id': typeof RoomIdRoute
+  '/demo': typeof DemoIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/demo': typeof DemoRouteWithChildren
   '/onboarding': typeof OnboardingRoute
   '/profile': typeof ProfileRoute
   '/say': typeof SayRoute
+  '/demo/after': typeof DemoAfterRoute
+  '/demo/follow-up': typeof DemoFollowUpRoute
+  '/demo/next-time': typeof DemoNextTimeRoute
   '/events/new': typeof EventsNewRoute
   '/prep/$id': typeof PrepIdRoute
   '/room/$id': typeof RoomIdRoute
+  '/demo/': typeof DemoIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/demo'
     | '/onboarding'
     | '/profile'
     | '/say'
+    | '/demo/after'
+    | '/demo/follow-up'
+    | '/demo/next-time'
     | '/events/new'
     | '/prep/$id'
     | '/room/$id'
+    | '/demo/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/onboarding'
     | '/profile'
     | '/say'
+    | '/demo/after'
+    | '/demo/follow-up'
+    | '/demo/next-time'
     | '/events/new'
     | '/prep/$id'
     | '/room/$id'
+    | '/demo'
   id:
     | '__root__'
     | '/'
+    | '/demo'
     | '/onboarding'
     | '/profile'
     | '/say'
+    | '/demo/after'
+    | '/demo/follow-up'
+    | '/demo/next-time'
     | '/events/new'
     | '/prep/$id'
     | '/room/$id'
+    | '/demo/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  DemoRoute: typeof DemoRouteWithChildren
   OnboardingRoute: typeof OnboardingRoute
   ProfileRoute: typeof ProfileRoute
   SayRoute: typeof SayRoute
@@ -128,6 +187,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/demo': {
+      id: '/demo'
+      path: '/demo'
+      fullPath: '/demo'
+      preLoaderRoute: typeof DemoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/onboarding': {
@@ -150,6 +216,34 @@ declare module '@tanstack/react-router' {
       fullPath: '/say'
       preLoaderRoute: typeof SayRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/demo/': {
+      id: '/demo/'
+      path: '/'
+      fullPath: '/demo/'
+      preLoaderRoute: typeof DemoIndexRouteImport
+      parentRoute: typeof DemoRoute
+    }
+    '/demo/after': {
+      id: '/demo/after'
+      path: '/after'
+      fullPath: '/demo/after'
+      preLoaderRoute: typeof DemoAfterRouteImport
+      parentRoute: typeof DemoRoute
+    }
+    '/demo/follow-up': {
+      id: '/demo/follow-up'
+      path: '/follow-up'
+      fullPath: '/demo/follow-up'
+      preLoaderRoute: typeof DemoFollowUpRouteImport
+      parentRoute: typeof DemoRoute
+    }
+    '/demo/next-time': {
+      id: '/demo/next-time'
+      path: '/next-time'
+      fullPath: '/demo/next-time'
+      preLoaderRoute: typeof DemoNextTimeRouteImport
+      parentRoute: typeof DemoRoute
     }
     '/events/new': {
       id: '/events/new'
@@ -175,8 +269,25 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface DemoRouteChildren {
+  DemoAfterRoute: typeof DemoAfterRoute
+  DemoFollowUpRoute: typeof DemoFollowUpRoute
+  DemoNextTimeRoute: typeof DemoNextTimeRoute
+  DemoIndexRoute: typeof DemoIndexRoute
+}
+
+const DemoRouteChildren: DemoRouteChildren = {
+  DemoAfterRoute: DemoAfterRoute,
+  DemoFollowUpRoute: DemoFollowUpRoute,
+  DemoNextTimeRoute: DemoNextTimeRoute,
+  DemoIndexRoute: DemoIndexRoute,
+}
+
+const DemoRouteWithChildren = DemoRoute._addFileChildren(DemoRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  DemoRoute: DemoRouteWithChildren,
   OnboardingRoute: OnboardingRoute,
   ProfileRoute: ProfileRoute,
   SayRoute: SayRoute,

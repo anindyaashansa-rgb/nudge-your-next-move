@@ -3,6 +3,7 @@ import { ArrowRight, Check, MessageCircle, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { actions, useNudge } from "@/lib/nudge/store";
 import { fallbackPrep, NUDGES, shortTarget } from "@/lib/nudge/content";
+import { DEMO_STORY } from "@/lib/nudge/demo";
 import { Card, CardLabel, CopyButton, GhostButton, Phrase, PrimaryButton, Shell, SpeakButton } from "@/components/nudge/ui";
 
 export const Route = createFileRoute("/prep/$id")({
@@ -30,6 +31,21 @@ function PrepPage() {
   if (!e) return <Shell><p>Event not found.</p><Link to="/" className="mt-4 text-primary">Back to events</Link></Shell>;
   const prep = e.prep ?? fallbackPrep(profile, e.type);
   const anchor = prep.anchors[alt % prep.anchors.length] ?? "";
+
+  if (isDemo) return <Shell nav={false}>
+    <p className="text-xs text-muted-foreground">Fixed sample preparation · Maya</p>
+    <h1 className="mt-3 font-display text-3xl">30-second prep</h1>
+    <p className="mt-2 text-sm text-muted-foreground">{e.name}</p>
+    <div className="mt-6 space-y-5">
+      <section><CardLabel>Your one goal</CardLabel><p className="text-[15px] leading-relaxed">{DEMO_STORY.goal}</p></section>
+      <section><CardLabel>How to start</CardLabel><Phrase text={DEMO_STORY.opener} /></section>
+      <section><CardLabel>If they ask “What do you do?”</CardLabel><Phrase text={DEMO_STORY.intro} /></section>
+      <section><CardLabel>Two easy questions</CardLabel><div className="space-y-2">{prep.keepGoing.slice(0, 2).map(q => <Phrase key={q} text={q} />)}</div></section>
+      <section><CardLabel>Your first move</CardLabel><p className="text-[15px] leading-relaxed">{DEMO_STORY.firstMove}</p></section>
+    </div>
+    <PrimaryButton className="mt-7" onClick={() => { actions.setActive(e.id); void nav({ to: "/room/$id", params: { id: e.id } }); }}>I’m here — give me a nudge</PrimaryButton>
+    <GhostButton className="mt-2 border-0 text-muted-foreground" onClick={() => void nav({ to: "/demo" })}>Back to Maya’s event</GhostButton>
+  </Shell>;
 
   return (
     <Shell>
