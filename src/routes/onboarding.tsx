@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Check } from "lucide-react";
 import { useState } from "react";
 import { actions } from "@/lib/nudge/store";
 import { CHALLENGES, GOALS, INDUSTRIES, PLACE_TENURES, STAGES, STAGE_HELPERS, cityOptions, replaceChallenge, resolveChallenges, resolveGoal, resolveStage, toggleChallenge, challengeDisplay } from "@/lib/nudge/content";
@@ -228,13 +228,16 @@ function Onboarding() {
               <button type="button" onClick={() => setTenure(null)} className="mt-2 px-1 py-1 text-sm text-muted-foreground">Skip</button>
             </div>
             {location && (
-              <section aria-label="Ready for your first event" className="animate-rise mt-5 border-t border-border/70 pt-5">
-                <h2 className="text-[15px] font-semibold">Ready for your first event</h2>
+              <section aria-label="You're ready" className="animate-rise mt-7 rounded-3xl bg-primary/[0.07] px-5 py-4">
+                <div className="flex items-center gap-2">
+                  <span className="grid h-5 w-5 place-items-center rounded-full bg-primary text-primary-foreground"><Check className="h-3 w-3" strokeWidth={3} /></span>
+                  <h2 className="text-[20px] font-semibold leading-tight">You’re ready</h2>
+                </div>
                 {[p.stage, p.industry, p.specialty].filter((v) => v && v.trim()).length > 0 && (
-                  <p className="mt-2 text-[15px] font-medium leading-snug">{[p.stage, p.industry, p.specialty].filter((v) => v && v.trim()).join(" · ")}</p>
+                  <p className="mt-2 text-[16px] font-medium leading-snug">{[p.stage, p.industry, p.specialty].filter((v): v is string => !!v && !!v.trim()).map((v) => v.charAt(0).toUpperCase() + v.slice(1)).join(" · ")}</p>
                 )}
-                {p.goal?.trim() && (<div className="mt-3"><p className="text-xs text-muted-foreground">Looking to</p><p className="mt-0.5 text-[15px] font-medium leading-snug">{p.goal}</p></div>)}
-                {p.challenges?.length ? (<div className="mt-3"><p className="text-xs text-muted-foreground">Nudge will focus on</p><p className="mt-0.5 text-[15px] font-medium leading-snug">{p.challenges.map(challengeDisplay).join(" · ")}</p></div>) : null}
+                {p.goal?.trim() && (<div className="mt-3"><p className="text-xs text-muted-foreground">Goal</p><p className="mt-0.5 text-[16px] leading-snug">{p.goal}</p></div>)}
+                {p.challenges?.length ? (<div className="mt-2.5"><p className="text-xs text-muted-foreground">Focus</p><p className="mt-0.5 text-[16px] leading-snug">{p.challenges.map(challengeDisplay).join(" · ")}</p></div>) : null}
               </section>
             )}
             <div className="flex-1" />
