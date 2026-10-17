@@ -110,7 +110,7 @@ Confirmed event: ${confirmed.name}. Topics: ${confirmed.topic || "not specified"
       <GhostButton disabled={busy || saving} onClick={() => setEditing(!editing)} className="mt-2 flex items-center justify-center gap-2 border-0 bg-transparent text-muted-foreground"><Pencil className="h-4 w-4" /> {editing ? "Done editing" : "Edit details"}</GhostButton>
     </section>}
     {goalStep && <section className="mt-5 border-t border-border pt-5">
-      <h2 className="text-sm font-semibold text-primary">What matters most to you tonight?</h2>
+      <h2 className="text-sm font-semibold text-primary">What would make tonight worthwhile?</h2>
       <div className="mt-4 space-y-2">{EVENT_GOALS.map((goal) => <OptionButton key={goal} onClick={() => { if (!saving) void finish(goal); }}>{goal}</OptionButton>)}</div>
     </section>}
   </Shell>;

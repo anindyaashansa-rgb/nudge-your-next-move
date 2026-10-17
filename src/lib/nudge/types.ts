@@ -18,6 +18,8 @@ export type DeeperPrep = {
   exitLine: string;
   whenToConnect: string;
   success: string;
+  speakerQuestions?: string[];
+  speakerListen?: string;
 };
 
 export type Prep = {
@@ -27,6 +29,8 @@ export type Prep = {
   exit: string;
   reality: string;
   goalTonight?: string;
+  /** True only when confirmed speaker/session info exists, so keepGoing[1] is a speaker question. */
+  secondIsSpeaker?: boolean;
   firstMove?: string;
   knowBefore?: string[];
   deeper?: DeeperPrep;
