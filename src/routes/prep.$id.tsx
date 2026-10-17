@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, Check, MessageCircle, RefreshCw } from "lucide-react";
+import { ArrowRight, Check, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { actions, useNudge } from "@/lib/nudge/store";
 import { fallbackPrep, NUDGES, shortTarget } from "@/lib/nudge/content";
