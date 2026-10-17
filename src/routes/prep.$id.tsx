@@ -51,11 +51,11 @@ function PrepPage() {
     {header}
     <div className="mt-6 space-y-5">
       <section><CardLabel>Tonight’s aim</CardLabel><p className="text-[17px] font-medium leading-snug">{DEMO_STORY.goal}</p></section>
-      <section><CardLabel>How to start</CardLabel><PrepLine text={DEMO_STORY.opener} /></section>
+      <section><CardLabel>How to start</CardLabel><p className="text-[15px] leading-relaxed">{DEMO_STORY.startTip}</p><p className="mb-1 mt-3 text-xs text-muted-foreground">If you need an opener:</p><PrepLine text={DEMO_STORY.opener} /></section>
       <section><CardLabel>If they ask about you</CardLabel><PrepLine text={DEMO_STORY.intro} /></section>
       {prep.knowBefore && prep.knowBefore.length > 0 && <section><CardLabel>Know the room</CardLabel><ul className="list-disc space-y-1 pl-5 text-[15px] leading-snug">{prep.knowBefore.slice(0, 3).map((f) => <li key={f}>{f}</li>)}</ul></section>}
       <section><CardLabel>Two questions to have ready</CardLabel><div className="space-y-3">{questions.map((q, i) => <div key={q}><p className="mb-1 text-xs text-muted-foreground">{i === 1 && prep.secondIsSpeaker ? "If you speak to a speaker" : "For someone you meet"}</p><PrepLine text={q} /></div>)}</div></section>
-      <section><CardLabel>Your first move</CardLabel><p className="text-[15px] leading-relaxed">{e.demoReflectionApproved ? DEMO_STORY.nextTime : DEMO_STORY.firstMove}</p></section>
+      <section><CardLabel>Your first move</CardLabel><p className="text-[15px] leading-relaxed">{e.demoReflectionApproved ? DEMO_STORY.nextTime : DEMO_STORY.firstMove}</p>{!e.demoReflectionApproved && <><p className="mb-1 mt-3 text-xs text-muted-foreground">If you need words:</p><PrepLine quiet text={DEMO_STORY.firstMoveWords} /></>}</section>
     </div>
     <PrimaryButton className="mt-7" onClick={goHere}>Help me with my next move</PrimaryButton>
     <GhostButton className="mt-2 border-0 text-muted-foreground" onClick={() => void nav({ to: "/demo" })}>Back to Maya’s event</GhostButton>
@@ -91,6 +91,8 @@ function PrepPage() {
         </Card>
         <Card className="[animation-delay:60ms]">
           <CardLabel>How to start</CardLabel>
+          <p className="text-[15px] leading-relaxed">{prep.startTip ?? "Start with the shared context — the session, the venue, what's happening around you — rather than introducing yourself straight away."}</p>
+          <p className="mb-1 mt-3 text-xs text-muted-foreground">If you need an opener:</p>
           <PrepLine text={opener} />
         </Card>
         <Card className="[animation-delay:120ms]">
@@ -119,7 +121,8 @@ function PrepPage() {
         </Card>
         <Card className="[animation-delay:300ms] py-4">
           <CardLabel>Your first move</CardLabel>
-          <p className="text-[15px] leading-relaxed">{prep.firstMove ?? "After the first talk or session, say something to one person nearby before groups form."}</p>
+          <p className="text-[15px] leading-relaxed">{prep.firstMove ?? "Look for a small group with space for another person. Listen for a moment, then join when there's a natural pause."}</p>
+          {prep.firstMoveWords && <><p className="mb-1 mt-3 text-xs text-muted-foreground">If you need words:</p><PrepLine quiet text={prep.firstMoveWords} /></>}
         </Card>
       </div>
 
