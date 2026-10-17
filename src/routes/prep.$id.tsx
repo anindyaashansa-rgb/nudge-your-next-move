@@ -29,7 +29,7 @@ function PrepPage() {
   if (!hydrated) return <Shell><span /></Shell>;
   if (!e) return <Shell><p>Event not found.</p><Link to="/" className="mt-4 text-primary">Back to events</Link></Shell>;
   const prep = e.prep ?? fallbackPrep(profile, e.type);
-  const anchor = prep.anchors[alt % prep.anchors.length];
+  const anchor = prep.anchors[alt % prep.anchors.length] ?? "";
 
   return (
     <Shell>

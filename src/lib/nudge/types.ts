@@ -18,10 +18,10 @@ export type NudgeEvent = {
   id: string;
   name: string;
   type: string;
-  date?: string;
-  venue?: string;
-  topic?: string;
-  target?: string;
+  date?: string | undefined;
+  venue?: string | undefined;
+  topic?: string | undefined;
+  target?: string | undefined;
   prep?: Prep;
   steps: number;
   createdAt: number;

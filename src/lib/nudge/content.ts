@@ -50,7 +50,7 @@ export const PRESETS = [
 
 export function industryShort(industry?: string) {
   if (!industry || industry === "Other") return "your field";
-  return industry.split(" / ")[0].split(" & ")[0];
+  return industry.split(" / ")[0]!.split(" & ")[0]!;
 }
 
 export function targetOptions(profile: Profile | null) {

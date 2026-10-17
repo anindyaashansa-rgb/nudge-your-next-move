@@ -48,7 +48,7 @@ export const aiGenerate = createServerFn({ method: "POST" })
     z.object({ kind: z.enum(["intros", "parse", "prep", "nudge"]), context: z.string().max(4000) }),
   )
   .handler(async ({ data }) => {
-    const key = process.env.LOVABLE_API_KEY;
+    const key = process.env["LOVABLE_API_KEY"];
     if (!key) return { ok: false as const, error: "missing key" };
     try {
       const res = await fetch("https://ai.gateway.lovable.dev/v1/responses", {
