@@ -106,16 +106,18 @@ function Onboarding() {
             {specialtyOpen ? (
               <div className="mt-5">
                 <label htmlFor="specialty" className="mb-2 block text-sm font-medium">Industry or specialty</label>
-                <input id="specialty" maxLength={60} value={specialty} onChange={(e) => setSpecialty(e.target.value)} placeholder="e.g. fintech, healthcare, SaaS, climate, cybersecurity" className="w-full rounded-2xl border border-border bg-card px-4 py-3 outline-none focus:border-primary" />
+                <input id="specialty" maxLength={60} value={specialty} onChange={(e) => setSpecialty(e.target.value)} placeholder="Fintech, SaaS, healthcare…" className="w-full rounded-2xl border border-border bg-card px-4 py-3 outline-none focus:border-primary" />
               </div>
             ) : (
-              <button type="button" onClick={() => setSpecialtyOpen(true)} className="mt-5 self-start text-sm font-medium text-primary hover:underline">+ Add your industry or specialty</button>
+              <button type="button" onClick={() => setSpecialtyOpen(true)} className="mt-5 flex items-baseline gap-2 self-start py-1 text-sm font-medium text-primary hover:underline">+ Add industry or specialty<span className="text-xs font-normal text-muted-foreground">Optional</span></button>
             )}
             <div className="flex-1" />
-            <PrimaryButton className="mt-6" disabled={!fieldSelection || (fieldSelection === "Other" && !otherField.trim())} onClick={() => {
+            <div className="sticky bottom-0 -mx-5 mt-6 bg-gradient-to-t from-background via-background to-transparent px-5 pb-2 pt-4">
+            <PrimaryButton disabled={!fieldSelection || (fieldSelection === "Other" && !otherField.trim())} onClick={() => {
               setP((x) => ({ ...x, industry: fieldSelection === "Other" ? otherField.trim() : fieldSelection!, specialty: specialty.trim() || undefined, exploring: undefined }));
               setStep(2);
             }}>Continue</PrimaryButton>
+            </div>
           </>
         )}
         {step === 2 && (

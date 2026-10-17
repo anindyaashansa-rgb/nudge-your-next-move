@@ -29,15 +29,16 @@ export function professionalContext(stage: string | null | undefined) {
 export const INDUSTRIES = [
   "Product",
   "AI / Data",
-  "Engineering",
+  "Software / Engineering",
   "Design / UX",
   "Marketing / Communications",
   "Sales / Partnerships",
   "Finance",
   "Consulting / Strategy",
   "Operations",
+  "People / HR",
   "Research / Education",
-  "Creative",
+  "Creative / Media",
   "Other",
 ];
 export const INDUSTRY_HELPERS: Record<string, string> = {
