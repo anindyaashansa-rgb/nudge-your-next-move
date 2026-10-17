@@ -53,8 +53,8 @@
 
 # Quick Prep redesign
 
-- [ ] Add one-tap "What matters most to you tonight?" step after event Quick check.
-- [ ] Rebuild prep as "Your quick prep · About a minute" with six compact sections.
-- [ ] Add expandable "Have 3 more minutes?" deeper prep with six items.
-- [ ] Update welcome journey label to "Quick event prep"; extend prep AI schema and fallback.
-- [ ] Verify full flow on mobile with no page errors.
+- [x] Add one-tap "What matters most to you tonight?" step after event Quick check.
+- [x] Rebuild prep as "Your quick prep · About a minute" with six compact sections.
+- [x] Add expandable "Have 3 more minutes?" deeper prep with six items.
+- [x] Update welcome journey label to "Quick event prep"; extend prep AI schema and fallback.
+- [x] Verify full flow on mobile with no page errors.
