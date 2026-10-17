@@ -1,9 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, ChevronRight, X } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useNudge } from "@/lib/nudge/store";
 import { aiGenerate } from "@/lib/nudge/ai.functions";
-import { AWKWARD_NUDGE, UNRECEPTIVE_NUDGE, ROOM_FEEDBACK, ROOM_SITUATIONS, feedbackDestination, roomContext, roomFallback, roomNudgeSchema, smallerLevel, type RoomFeedback, type RoomMode, type RoomNudge, type RoomSituation } from "@/lib/nudge/room-content";
+import { AWKWARD_NUDGE, UNRECEPTIVE_NUDGE, BREAK_TITLE, BREAK_MESSAGE, SAFETY_MESSAGE, ROOM_FEEDBACK, roomSituations, needsSafetyFallback, feedbackDestination, roomContext, roomFallback, roomNudgeSchema, smallerLevel, type RoomFeedback, type RoomMode, type RoomNudge, type RoomSituation } from "@/lib/nudge/room-content";
 import { CardLabel, DemoBanner, GhostButton, PrimaryButton, Wordmark } from "@/components/nudge/ui";
 
 export const Route = createFileRoute("/room/$id")({
@@ -16,7 +16,7 @@ export const Route = createFileRoute("/room/$id")({
   ] }), component: Room,
 });
 
-type View = "situations" | "nudge" | "feedback" | "worked" | "break" | "done";
+type View = "situations" | "nudge" | "feedback" | "worked" | "break" | "done" | "safety";
 function Room() {
   const { id } = Route.useParams();
   const { events, profile, hydrated, isDemo } = useNudge();
@@ -24,6 +24,7 @@ function Room() {
   const [view, setView] = useState<View>("situations");
   const [situation, setSituation] = useState<RoomSituation>("arrived");
   const [customOpen, setCustomOpen] = useState(false);
+  const [selected, setSelected] = useState<RoomSituation | null>(null);
   const [description, setDescription] = useState("");
   const [nudge, setNudge] = useState<RoomNudge>(roomFallback("arrived"));
   const [level, setLevel] = useState(0);
@@ -35,9 +36,12 @@ function Room() {
   useEffect(() => () => { generation.current += 1; }, []);
 
   const cancelUpdate = () => { generation.current += 1; setLoading(false); setStatus(""); };
-  const chooseSituations = () => { cancelUpdate(); setView("situations"); setFeedbackKind(null); };
+  const chooseSituations = () => { cancelUpdate(); setView("situations"); setFeedbackKind(null); setSelected(null); };
   const request = async (s: RoomSituation, mode: RoomMode = "initial", nextLevel = 0, nextStrategy = 0) => {
     if (!event) return;
+    if (s === "other" && needsSafetyFallback(description)) {
+      cancelUpdate(); setView("safety"); return;
+    }
     const previous = mode === "initial" ? null : nudge;
     const fallback = mode === "awkward" ? AWKWARD_NUDGE : mode === "unreceptive" ? UNRECEPTIVE_NUDGE : roomFallback(s, nextLevel, nextStrategy);
     const token = ++generation.current;
@@ -67,6 +71,7 @@ function Room() {
   };
   if (!hydrated) return <div className="min-h-screen bg-background" />;
   if (!event) return <div className="min-h-screen bg-background p-6 text-foreground">Event not found. <Link to="/" className="text-primary">Back to events</Link></div>;
+  const situations = roomSituations(event, description);
 
   return <div className="min-h-screen bg-background text-foreground">
     <main className="mx-auto flex min-h-screen max-w-md flex-col px-5 pb-8 pt-5">
@@ -75,16 +80,16 @@ function Room() {
         <Wordmark />
         <Link to="/prep/$id" params={{ id }} aria-label="Back to quick prep" title="Back to quick prep" className="flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground"><X className="h-5 w-5" /></Link>
       </header>
-      <p className="mt-2 text-xs text-muted-foreground">{event.name}</p>
+      <p className="mt-2 text-sm text-muted-foreground">At {event.name}</p>
       {isDemo && <p className="mt-2 text-xs text-muted-foreground">Fictional event · Fixed sample nudges</p>}
 
       {view === "situations" && <section className="mt-7 animate-rise">
         <h1 className="font-display text-3xl">Need a nudge?</h1>
         <p className="mt-2 text-base text-muted-foreground">What’s happening right now?</p>
         <div className="mt-6 space-y-2.5">
-          {ROOM_SITUATIONS.map((s) => <div key={s.id}>
-            <GhostButton className={`flex min-h-14 items-center justify-between gap-3 px-4 py-3.5 text-left text-sm leading-snug ${isDemo && s.id === "groups" ? "border-primary/40 bg-primary/5" : ""}`} onClick={() => s.id === "other" ? setCustomOpen(!customOpen) : void request(s.id)} aria-expanded={s.id === "other" ? customOpen : undefined}>
-              <span>{s.label}{isDemo && s.id === "groups" && <span className="mt-1 block text-xs text-primary">Try this scenario</span>}</span><ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+          {situations.map((s) => <div key={s.id}>
+            <GhostButton className={`flex min-h-14 items-center justify-between gap-3 px-4 py-3.5 text-left text-sm leading-snug ${selected === s.id ? "border-primary/40 bg-primary/5" : ""}`} onClick={() => { setSelected(s.id); if (s.id === "other") setCustomOpen(!customOpen); }} aria-pressed={selected === s.id} aria-expanded={s.id === "other" ? customOpen : undefined}>
+              <span>{s.label}</span>{selected === s.id ? <Check className="h-4 w-4 shrink-0 text-primary" /> : <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />}
             </GhostButton>
             {s.id === "other" && customOpen && <form className="mt-3 space-y-3" onSubmit={(e) => { e.preventDefault(); if (description.trim()) void request("other"); }}>
               <label htmlFor="room-description" className="text-sm text-muted-foreground">Tell Nudge what’s happening…</label>
@@ -93,12 +98,13 @@ function Room() {
             </form>}
           </div>)}
         </div>
-        <GhostButton className="mt-4 border-0 bg-transparent text-muted-foreground" onClick={() => { cancelUpdate(); setView("break"); }}>Take a break</GhostButton>
+        {selected && selected !== "other" && <PrimaryButton className="mt-4" onClick={() => void request(selected)}>Give me a nudge</PrimaryButton>}
+        <div className="mt-6 border-t border-border pt-3"><GhostButton className="border-0 bg-transparent text-muted-foreground" onClick={() => { cancelUpdate(); setView("break"); }}>Take a break</GhostButton></div>
       </section>}
 
       {view === "nudge" && <section className="mt-6 animate-rise">
         <GhostButton onClick={chooseSituations} className="inline-flex w-auto items-center gap-1 border-0 bg-transparent px-0 py-2 text-sm text-muted-foreground"><ArrowLeft className="h-4 w-4" />Back to situations</GhostButton>
-        <p className="mt-3 text-sm text-muted-foreground">{situation === "other" ? description : ROOM_SITUATIONS.find((s) => s.id === situation)?.label}</p>
+        <p className="mt-3 text-sm text-muted-foreground">{situation === "other" ? description : situations.find((s) => s.id === situation)?.label}</p>
         {feedbackKind === "awkward" && <p className="mt-3 text-sm text-muted-foreground">That doesn’t mean it went wrong.</p>}
         {feedbackKind === "unreceptive" && <p className="mt-3 text-sm text-muted-foreground">That happens. You can move on.</p>}
         <div className="mt-6 border-b border-border pb-6" aria-live="polite" aria-busy={loading}>
@@ -133,12 +139,18 @@ function Room() {
         <div className="mt-7 space-y-3"><GhostButton onClick={() => { setFeedbackKind(null); void request("stalled"); }}>Conversation stalled</GhostButton><GhostButton onClick={chooseSituations}>Ready for another nudge</GhostButton><PrimaryButton onClick={() => setView("done")}>I’m good for now</PrimaryButton></div>
       </section>}
       {view === "break" && <section className="mt-10 animate-rise">
-        <h1 className="font-display text-3xl">Take a few minutes.</h1>
-        <p className="mt-4 text-base leading-relaxed text-muted-foreground">Get some water, check the agenda, or just observe the room. Come back when you want another nudge.</p>
+        <h1 className="font-display text-3xl">{BREAK_TITLE}</h1>
+        <p className="mt-4 text-base leading-relaxed text-muted-foreground">{BREAK_MESSAGE}</p>
         <PrimaryButton className="mt-8" onClick={chooseSituations}>Give me another nudge</PrimaryButton>
       </section>}
+      {view === "safety" && <section className="mt-10">
+        <h1 className="font-display text-3xl">Your safety comes first</h1>
+        <p className="mt-4 whitespace-pre-wrap text-sm text-muted-foreground">{description}</p>
+        <p role="status" className="mt-4 text-base leading-relaxed">{SAFETY_MESSAGE}</p>
+        <GhostButton className="mt-8" onClick={chooseSituations}>Back to situations</GhostButton>
+      </section>}
       {view === "done" && <section className="mt-10 animate-rise"><h1 className="font-display text-3xl">Be here for now.</h1><p className="mt-4 text-base text-muted-foreground">Leave Nudge aside. Come back if you want a next step.</p><GhostButton className="mt-8" onClick={chooseSituations}>Give me another nudge</GhostButton></section>}
-      {isDemo && <Link to="/demo/after" className="mt-8 block border-t border-border pt-5 text-center text-sm font-semibold text-primary">Fast-forward: after the event →</Link>}
+      {isDemo && view !== "safety" && <Link to="/demo/after" className="mt-8 block border-t border-border pt-5 text-center text-sm font-semibold text-primary">Fast-forward: after the event →</Link>}
     </main>
   </div>;
 }
