@@ -231,13 +231,13 @@ function Onboarding() {
               <section aria-label="You're ready" className="animate-rise mt-7 rounded-3xl bg-primary/[0.07] px-5 py-4">
                 <div className="flex items-center gap-2">
                   <span className="grid h-5 w-5 place-items-center rounded-full bg-primary text-primary-foreground"><Check className="h-3 w-3" strokeWidth={3} /></span>
-                  <h2 className="text-[20px] font-semibold leading-tight">You’re ready</h2>
+                  <h2 className="text-[21px] font-semibold leading-tight text-foreground">You’re ready</h2>
                 </div>
                 {[p.stage, p.industry, p.specialty].filter((v) => v && v.trim()).length > 0 && (
-                  <p className="mt-2 text-[16px] font-medium leading-snug">{[p.stage, p.industry, p.specialty].filter((v): v is string => !!v && !!v.trim()).map((v) => v.charAt(0).toUpperCase() + v.slice(1)).join(" · ")}</p>
+                  <p className="mt-2 text-[16px] font-medium leading-snug text-foreground">{[p.stage, p.industry, p.specialty].filter((v): v is string => !!v && !!v.trim()).map((v) => v.charAt(0).toUpperCase() + v.slice(1)).join(" · ")}</p>
                 )}
-                {p.goal?.trim() && (<div className="mt-3"><p className="text-xs text-muted-foreground">Goal</p><p className="mt-0.5 text-[16px] leading-snug">{p.goal}</p></div>)}
-                {p.challenges?.length ? (<div className="mt-2.5"><p className="text-xs text-muted-foreground">Focus</p><p className="mt-0.5 text-[16px] leading-snug">{p.challenges.map(challengeDisplay).join(" · ")}</p></div>) : null}
+                {p.goal?.trim() && (<div className="mt-3"><p className="text-xs text-muted-foreground">Goal</p><p className="mt-0.5 text-[15px] leading-snug text-foreground/90">{p.goal}</p></div>)}
+                {p.challenges?.length ? (<div className="mt-2.5"><p className="text-xs text-muted-foreground">Focus</p><p className="mt-0.5 text-[15px] leading-snug text-foreground/90">{p.challenges.map(challengeDisplay).join(" · ")}</p></div>) : null}
               </section>
             )}
             <div className="flex-1" />
