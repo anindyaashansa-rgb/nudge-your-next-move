@@ -39,6 +39,7 @@
 # Inline event quick check
 
 - [ ] Keep extraction and inline edits on Add an event with a minimized, preserved source.
+- [ ] Place Enter manually next to Upload screenshot.
 - [ ] Show title, up to three topics, explicit timing, venue and language; omit format and unnecessary fields.
 - [ ] Go directly to prep with “Looks right — prep me”, without a target or extra confirmation step.
 - [ ] Test missing facts, explicit agenda timing, overrides, and the paste-to-prep journey.
