@@ -42,7 +42,7 @@ const SCHEMAS: Record<string, object> = {
         additionalProperties: false,
       },
     },
-    required: ["anchors", "openers", "keepGoing", "exit", "reality", "goalTonight", "secondIsSpeaker", "firstMove", "knowBefore", "deeper"],
+    required: ["anchors", "openers", "keepGoing", "exit", "reality", "goalTonight", "secondIsSpeaker", "firstMove", "firstMoveWords", "startTip", "knowBefore", "deeper"],
     additionalProperties: false,
   },
   nudge: ROOM_OUTPUT_SCHEMA,
