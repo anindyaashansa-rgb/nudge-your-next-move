@@ -222,7 +222,7 @@ function Onboarding() {
               <p className="mt-0.5 text-xs text-muted-foreground">Optional</p>
               <div className="mt-3 grid grid-cols-2 gap-2">
                 {PLACE_TENURES.map((t) => (
-                  <button key={t} type="button" aria-pressed={tenure === t} onClick={() => setTenure(tenure === t ? null : t)} className={`min-h-11 rounded-2xl border px-3 py-2 text-left text-[13px] font-medium leading-tight transition-colors ${tenure === t ? "border-primary bg-primary text-primary-foreground" : "border-border/70 bg-card hover:border-primary/50"}`}>{t}</button>
+                  <button key={t} type="button" aria-pressed={tenure === t} onClick={() => setTenure(tenure === t ? null : t)} className={`min-h-11 rounded-2xl border px-3 py-2 text-center text-[13px] font-medium leading-tight transition-colors ${tenure === t ? "border-primary bg-primary text-primary-foreground" : "border-border/70 bg-card hover:border-primary/50"}`}>{t}</button>
                 ))}
               </div>
               <button type="button" onClick={() => setTenure(null)} className="mt-2 px-1 py-1 text-sm text-muted-foreground">Skip</button>
