@@ -205,11 +205,11 @@ const DEFAULT_OPENERS = [
 
 export const EVENT_GOALS = [
   "Meet people in my field",
-  "Learn about the topic",
-  "Explore opportunities",
-  "Find collaborators",
-  "Talk to speakers",
-  "Get more comfortable networking",
+  "Learn something useful",
+  "Explore career opportunities",
+  "Find potential collaborators",
+  "Talk to a speaker",
+  "Feel more comfortable networking",
   "Use my usual goal",
 ];
 
@@ -220,11 +220,11 @@ export function resolveEventGoal(selection: string | undefined, usualGoal?: stri
 
 const AIMS: Record<string, string> = {
   "Meet people in my field": "Have one conversation with someone in {field} and learn what they're working on.",
-  "Learn about the topic": "Take away one idea from the talks and ask one person what they thought of it.",
-  "Explore opportunities": "Have one conversation about where someone's team or field is heading.",
-  "Find collaborators": "Find one person working on something close to your interests and learn what they're building.",
-  "Talk to speakers": "Ask one speaker a short question about something they said.",
-  "Get more comfortable networking": "Start one conversation, however short, and notice that it went fine.",
+  "Learn something useful": "Take away one idea from the talks and ask one person what they thought of it.",
+  "Explore career opportunities": "Have one conversation about where someone's team or field is heading.",
+  "Find potential collaborators": "Find one person working on something close to your interests and learn what they're building.",
+  "Talk to a speaker": "Ask one speaker a short question about something they said.",
+  "Feel more comfortable networking": "Start one conversation, however short, and notice that it went fine.",
 };
 
 /** Deterministic: turns the user's chosen event intention into one small behavioral aim (no quotas). */
