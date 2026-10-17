@@ -49,13 +49,14 @@ function Room() {
       cancelUpdate(); setSafetyText(safetyContext); setView("safety"); return;
     }
     const previous = mode === "initial" ? null : nudge;
-    const fallback = mode === "context" ? nudge : roomFallback(s, nextLevel, nextStrategy);
+    const reportedOutcome = mode === "initial" ? null : feedbackKind;
+    const fallback = mode === "context" ? nudge : reportedOutcome === "unreceptive" && mode === "alternative" ? roomFallback("alone", 0, 1) : roomFallback(s, nextLevel, nextStrategy);
     const token = ++generation.current;
     setSituation(s); setLevel(nextLevel); setStrategy(nextStrategy); setNudge(fallback); setView("nudge"); setStatus(""); setFeedbackKind(null); setWordsOpen(false); setContextOpen(false); setAddedContext(context); setContextDraft(context);
     if (mode === "smaller" || isDemo) { setLoading(false); if (isDemo && mode === "context") setStatus("Context kept for this sample; demo nudges use fixed wording."); return; }
     setLoading(true);
     try {
-      const result = await aiGenerate({ data: { kind: "nudge", context: roomContext(event, profile, s, description, mode, nextLevel, nextStrategy, previous, fallback, context) } });
+      const result = await aiGenerate({ data: { kind: "nudge", context: roomContext(event, profile, s, description, mode, nextLevel, nextStrategy, previous, fallback, context, reportedOutcome) } });
       if (token !== generation.current) return;
       if (!result.ok) { setStatus(result.error); return; }
       const parsed = roomNudgeSchema.safeParse(JSON.parse(result.json));

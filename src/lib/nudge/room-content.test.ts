@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createDemoState } from "./demo";
-import { AWKWARD_NUDGE, UNRECEPTIVE_NUDGE, ROOM_SITUATIONS, CONTEXTUAL_SITUATIONS, needsSafetyFallback, roomSituations, feedbackDestination, roomContext, roomFallback, roomNudgeSchema, smallerLevel } from "./room-content";
+import { AWKWARD_NUDGE, UNRECEPTIVE_NUDGE, ROOM_SITUATIONS, CONTEXTUAL_SITUATIONS, needsSafetyFallback, roomSituations, feedbackDestination, roomContext, roomFallback, roomNudgeSchema, smallerLevel, personalizeRoomNudge, roomSafetyContext } from "./room-content";
 
 describe("moment coaching rules", () => {
   it("provides all nine requested situations", () => {
@@ -23,7 +23,7 @@ describe("moment coaching rules", () => {
     const first = roomFallback("groups", 0);
     const small = roomFallback("groups", smallerLevel(0));
     const smallest = roomFallback("groups", smallerLevel(1));
-    expect(first.nextMove).toContain("move close enough");
+    expect(first.nextMove).toContain("move closer when there’s a natural pause");
     expect(small.nextMove).toContain("don’t need to join");
     expect(smallest.nextMove).toContain("Stay where you are");
     expect(small.example).toBeNull(); expect(smallest.example).toBeNull();
@@ -92,5 +92,45 @@ describe("moment coaching rules", () => {
     const context = JSON.parse(roomContext(event, null, "other", "  I feel awkward  ", "initial", 0, 0, null, roomFallback("other")));
     expect(context.userDescription).toBe("  I feel awkward  ");
     expect(context.priority.indexOf("confirmed event information")).toBeLessThan(context.priority.indexOf("event goal"));
+  });
+  it.each([...ROOM_SITUATIONS, ...CONTEXTUAL_SITUATIONS])("keeps all three difficulty levels distinct for $id", ({ id }) => {
+    const levels = [0, 1, 2].map((level) => roomFallback(id, level));
+    expect(new Set(levels.map((n) => n.nextMove)).size).toBe(3);
+    expect(levels[1]?.example).toBeNull();
+    expect(levels[2]?.example).toBeNull();
+    expect(roomFallback(id, 0, 1).nextMove).not.toBe(levels[0]?.nextMove);
+  });
+  it("never allows AI personalization to increase a smaller step", () => {
+    const baseline = roomFallback("groups", 2);
+    const generated = roomFallback("groups", 0);
+    expect(personalizeRoomNudge("groups", "smaller", baseline, generated)).toEqual(baseline);
+  });
+  it("keeps the designed initial action while tailoring only the cue and optional words", () => {
+    const baseline = roomFallback("groups");
+    const generated = roomFallback("touch");
+    const result = personalizeRoomNudge("groups", "initial", baseline, generated);
+    expect(result.nextMove).toBe(baseline.nextMove);
+    expect(result.forNow).toBe(baseline.forNow);
+    expect(result.cue).toBe(generated.cue);
+  });
+  it("never adds required words to arrival orientation", () => {
+    expect(personalizeRoomNudge("arrived", "initial", roomFallback("arrived"), roomFallback("touch")).example).toBeNull();
+  });
+  it("checks added safety context even for predefined situations", () => {
+    expect(needsSafetyFallback(roomSafetyContext("groups", "", "Someone is following me"))).toBe(true);
+    expect(roomSafetyContext("other", "  I feel awkward  ", "They won't let me leave")).toBe("  I feel awkward  \nThey won't let me leave");
+    expect(roomSafetyContext("groups", "I feel unsafe", "")).toBe("");
+  });
+  it("passes added context and feedback without replacing the selected situation", () => {
+    const event = createDemoState().events[0]; if (!event) throw new Error("Missing fixture");
+    const context = JSON.parse(roomContext(event, null, "groups", "", "context", 0, 0, null, roomFallback("groups"), "  I’m beside the agenda  ", "unreceptive"));
+    expect(context.currentSituation).toBe("Everyone’s already in groups");
+    expect(context.addedContext).toBe("  I’m beside the agenda  ");
+    expect(context.feedback).toBe("unreceptive");
+  });
+  it("rejects multiple sentences or lines in optional example words", () => {
+    const base = roomFallback("groups");
+    expect(roomNudgeSchema.safeParse({ ...base, example: "Hello. What brought you here?" }).success).toBe(false);
+    expect(roomNudgeSchema.safeParse({ ...base, example: "Hello\nWhat brought you here?" }).success).toBe(false);
   });
 });
