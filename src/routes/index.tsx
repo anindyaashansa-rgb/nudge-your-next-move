@@ -1,24 +1,81 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { ArrowRight, Calendar, MapPin, Plus } from "lucide-react";
+import { useNudge } from "@/lib/nudge/store";
+import { shortTarget } from "@/lib/nudge/content";
+import { Card, PrimaryButton, Shell, Wordmark } from "@/components/nudge/ui";
 
-// No head() here: the home route inherits title/description/og/twitter from
-// __root.tsx, and ships no og:image so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "Nudge — Small steps. Real connections." },
+      { name: "description", content: "An AI networking companion that helps you prepare for events and get unstuck in the room." },
+      { property: "og:title", content: "Nudge — Small steps. Real connections." },
+      { property: "og:description", content: "Prepare in 30 seconds and get a gentle nudge when you're standing alone at an event." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: Index,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
 function Index() {
+  const { profile, events, hydrated } = useNudge();
+  if (!hydrated) return <div className="min-h-screen bg-background" />;
+  if (!profile) return <Welcome />;
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
+    <Shell>
+      <header className="flex items-center justify-between">
+        <Wordmark />
+      </header>
+      <h1 className="mt-8 font-display text-3xl leading-tight">Your events</h1>
+      <p className="mt-1 text-muted-foreground">One or two good conversations is enough.</p>
+
+      <Link to="/events/new" className="mt-6 flex items-center gap-3 rounded-3xl border-2 border-dashed border-primary/40 bg-primary/5 p-5 text-primary transition active:scale-[0.98]">
+        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground"><Plus className="h-5 w-5" /></span>
+        <span className="font-semibold">Add an event</span>
+      </Link>
+
+      <div className="mt-4 space-y-3">
+        {events.map((e) => (
+          <Card key={e.id} className="p-0">
+            <Link to="/prep/$id" params={{ id: e.id }} className="block p-5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{e.type}</p>
+              <p className="mt-1 text-lg font-semibold leading-snug">{e.name}</p>
+              <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                {e.date && <span className="inline-flex items-center gap-1"><Calendar className="h-3.5 w-3.5" />{new Date(e.date).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</span>}
+                {e.venue && <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{e.venue}</span>}
+              </div>
+              <div className="mt-3 flex items-center justify-between">
+                <span className="rounded-full bg-muted px-3 py-1 text-xs">Target: {shortTarget(e.target)}</span>
+                {e.steps > 0 && <span className="text-xs text-primary">{e.steps} step{e.steps > 1 ? "s" : ""} taken</span>}
+              </div>
+            </Link>
+            <Link to="/room/$id" params={{ id: e.id }} className="flex items-center justify-between border-t border-border px-5 py-3.5 text-sm font-semibold text-primary">
+              I'm here — give me a nudge <ArrowRight className="h-4 w-4" />
+            </Link>
+          </Card>
+        ))}
+        {events.length === 0 && <p className="pt-6 text-center text-sm text-muted-foreground">No events yet. Try a demo preset — it takes one tap.</p>}
+      </div>
+    </Shell>
+  );
+}
+
+function Welcome() {
+  const nav = useNavigate();
+  return (
+    <Shell nav={false}>
+      <div className="flex flex-1 flex-col justify-center">
+        <div className="animate-rise">
+          <Wordmark className="text-6xl" />
+          <p className="mt-3 text-xl text-muted-foreground">Small steps. Real connections.</p>
+        </div>
+        <div className="animate-rise mt-14 space-y-4 text-lg leading-relaxed [animation-delay:120ms]">
+          <p>Going to the event is only the first step.</p>
+          <p className="text-muted-foreground">Nudge helps you prepare, get unstuck in the room, and turn showing up into real conversations.</p>
+        </div>
+      </div>
+      <PrimaryButton onClick={() => nav({ to: "/onboarding" })}>Get started</PrimaryButton>
+    </Shell>
   );
 }

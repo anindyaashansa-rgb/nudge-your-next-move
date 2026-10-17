@@ -1,0 +1,141 @@
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { ArrowLeft, Loader2, Sparkles } from "lucide-react";
+import { useState } from "react";
+import { actions } from "@/lib/nudge/store";
+import { FEELINGS, GOALS, INDUSTRIES, STAGES, fallbackIntros } from "@/lib/nudge/content";
+import { ai } from "@/lib/nudge/ai.functions";
+import type { Profile } from "@/lib/nudge/types";
+import { Card, Chip, OptionButton, PrimaryButton, Shell, Wordmark } from "@/components/nudge/ui";
+
+export const Route = createFileRoute("/onboarding")({
+  head: () => ({
+    meta: [
+      { title: "Set up Nudge" },
+      { name: "description", content: "Five quick taps to tailor Nudge to you." },
+      { property: "og:title", content: "Set up Nudge" },
+      { property: "og:description", content: "Five quick taps to tailor Nudge to you." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: Onboarding,
+});
+
+function Onboarding() {
+  const nav = useNavigate();
+  const [step, setStep] = useState(0);
+  const [p, setP] = useState<Partial<Profile>>({ intro: "" });
+  const [other, setOther] = useState("");
+  const [gen, setGen] = useState<string[] | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const pick = (k: keyof Profile, v: string) => {
+    setP((x) => ({ ...x, [k]: v }));
+    setTimeout(() => setStep((s) => s + 1), 180);
+  };
+
+  const generate = async () => {
+    setLoading(true);
+    setGen(fallbackIntros(p));
+    const r = await ai<{ items: string[] }>("intros", `Profile: ${p.stage}; field: ${p.industry}; goal: ${p.goal}.`);
+    if (r?.items?.length) setGen(r.items.slice(0, 3));
+    setLoading(false);
+  };
+
+  const total = 5;
+  const Q = ({ children }: { children: React.ReactNode }) => <h1 className="font-display text-[28px] leading-tight">{children}</h1>;
+
+  return (
+    <Shell nav={false}>
+      <div className="flex items-center justify-between">
+        <button onClick={() => (step === 0 ? nav({ to: "/" }) : setStep(step - 1))} className="-ml-2 rounded-full p-2" aria-label="Back">
+          <ArrowLeft className="h-5 w-5" />
+        </button>
+        <Wordmark className="text-xl" />
+        <span className="w-9" />
+      </div>
+      {step < total && (
+        <div className="mt-5 flex gap-1.5">
+          {Array.from({ length: total }).map((_, i) => (
+            <div key={i} className={`h-1 flex-1 rounded-full transition-colors ${i <= step ? "bg-primary" : "bg-border"}`} />
+          ))}
+        </div>
+      )}
+
+      <div key={step} className="animate-rise mt-8 flex flex-1 flex-col">
+        {step === 0 && (
+          <>
+            <Q>What best describes where you are right now?</Q>
+            <div className="mt-6 space-y-2.5">{STAGES.map((o) => <OptionButton key={o} selected={p.stage === o} onClick={() => pick("stage", o)}>{o}</OptionButton>)}</div>
+          </>
+        )}
+        {step === 1 && (
+          <>
+            <Q>What field are you in, or moving into?</Q>
+            <div className="mt-6 flex flex-wrap gap-2">
+              {INDUSTRIES.map((o) => (
+                <Chip key={o} selected={p.industry === o || (o === "Other" && !!p.industry && !INDUSTRIES.includes(p.industry))} onClick={() => (o === "Other" ? setP({ ...p, industry: "Other" }) : pick("industry", o))}>{o}</Chip>
+              ))}
+            </div>
+            {p.industry === "Other" || (p.industry && !INDUSTRIES.includes(p.industry)) ? (
+              <div className="mt-5 flex gap-2">
+                <input autoFocus value={other} onChange={(e) => setOther(e.target.value)} placeholder="e.g. Urban planning" className="flex-1 rounded-2xl border border-border bg-card px-4 py-3 outline-none focus:border-primary" />
+                <button disabled={!other.trim()} onClick={() => pick("industry", other.trim())} className="rounded-2xl bg-primary px-5 font-semibold text-primary-foreground disabled:opacity-40">Next</button>
+              </div>
+            ) : null}
+          </>
+        )}
+        {step === 2 && (
+          <>
+            <Q>What's your main goal from events right now?</Q>
+            <div className="mt-6 space-y-2.5">{GOALS.map((o) => <OptionButton key={o} selected={p.goal === o} onClick={() => pick("goal", o)}>{o}</OptionButton>)}</div>
+          </>
+        )}
+        {step === 3 && (
+          <>
+            <Q>How do professional events usually feel for you?</Q>
+            <div className="mt-6 space-y-2.5">{FEELINGS.map((o) => <OptionButton key={o} selected={p.feeling === o} onClick={() => pick("feeling", o)}>{o}</OptionButton>)}</div>
+          </>
+        )}
+        {step === 4 && (
+          <>
+            <Q>When someone asks “What do you do?”, what do you usually say?</Q>
+            <textarea
+              value={p.intro}
+              onChange={(e) => setP({ ...p, intro: e.target.value })}
+              rows={3}
+              placeholder="e.g. “I’m studying data science at unimelb and interested in climate tech.”"
+              className="mt-6 w-full resize-none rounded-2xl border border-border bg-card px-4 py-3.5 text-[15px] outline-none focus:border-primary"
+            />
+            {!gen && (
+              <button onClick={generate} className="mt-3 inline-flex items-center gap-2 self-start rounded-full bg-primary/10 px-4 py-2.5 text-sm font-medium text-primary">
+                <Sparkles className="h-4 w-4" /> I don't have a good one yet — suggest 3
+              </button>
+            )}
+            {gen && (
+              <div className="mt-4 space-y-2">
+                <p className="flex items-center gap-2 text-xs font-medium text-muted-foreground">Tap one to use it {loading && <Loader2 className="h-3 w-3 animate-spin" />}</p>
+                {gen.map((g) => <OptionButton key={g} selected={p.intro === g} onClick={() => setP({ ...p, intro: g })}>{g}</OptionButton>)}
+              </div>
+            )}
+            <div className="flex-1" />
+            <PrimaryButton className="mt-6" disabled={!p.intro?.trim()} onClick={() => setStep(5)}>Continue</PrimaryButton>
+          </>
+        )}
+        {step === 5 && (
+          <>
+            <Q>You're all set.</Q>
+            <Card className="mt-6 space-y-3">
+              {[["Where you are", p.stage], ["Field", p.industry], ["Goal", p.goal], ["Your line", `“${p.intro}”`]].map(([k, v]) => (
+                <div key={k}><p className="text-xs uppercase tracking-wider text-muted-foreground">{k}</p><p className="text-[15px]">{v}</p></div>
+              ))}
+            </Card>
+            <p className="mt-6 font-display text-xl leading-snug text-primary">You don't need to work the room. You only need one or two good conversations.</p>
+            <div className="flex-1" />
+            <PrimaryButton className="mt-8" onClick={() => { actions.setProfile(p as Profile); nav({ to: "/events/new" }); }}>Add your first event</PrimaryButton>
+          </>
+        )}
+      </div>
+    </Shell>
+  );
+}
