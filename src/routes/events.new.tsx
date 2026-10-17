@@ -49,12 +49,12 @@ function AddEvent() {
     actions.setActive(id);
     const base = fallbackPrep(profile, type);
     actions.updateEvent(id, { prep: base });
+    nav({ to: "/prep/$id", params: { id } });
     const r = await ai<Prep>(
       "prep",
       `Profile: ${profile?.stage}; field: ${profile?.industry}; goal: ${profile?.goal}; feels: ${profile?.feeling}; their usual intro: "${profile?.intro}".\nEvent: ${d.name} (${type}). Topic: ${d.topic || "n/a"}. Their target: ${target}.`,
     );
     if (r?.anchors?.length) actions.updateEvent(id, { prep: { ...base, ...r } });
-    nav({ to: "/prep/$id", params: { id } });
   };
 
   if (stage === "making")
