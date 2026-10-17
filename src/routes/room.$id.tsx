@@ -63,7 +63,7 @@ function Room() {
     setTimeout(() => { setCheer(false); setSit(null); }, 2200);
   };
 
-  const card = cards[idx];
+  const card = cards[idx] ?? NUDGES[sit ?? "arrived"]![0]!;
 
   return (
     <div className="dark min-h-screen bg-background text-foreground">

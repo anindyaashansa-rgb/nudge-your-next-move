@@ -20,7 +20,7 @@ export const Route = createFileRoute("/say")({
 
 function Say() {
   const router = useRouter();
-  const [sel, setSel] = useState(INTENTS[0].id);
+  const [sel, setSel] = useState(INTENTS[0]!.id);
   const intent = INTENTS.find((i) => i.id === sel)!;
   return (
     <Shell>
