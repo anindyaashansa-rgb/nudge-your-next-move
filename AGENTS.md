@@ -10,3 +10,4 @@
 <!-- LOVABLE:END -->
 
 - Keep professional-situation validation and unknown-context handling in the shared Nudge content helpers so onboarding, preparation, and in-room prompts agree.
+- Keep primary-goal choices and validation in shared Nudge content helpers; onboarding stores the resolved single outcome so downstream prompts receive the user's answer rather than a custom-option label.
