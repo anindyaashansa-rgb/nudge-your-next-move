@@ -4,6 +4,7 @@ export type Profile = {
   exploring?: string | undefined;
   goal: string;
   feeling: string;
+  challenges?: string[] | null;
   intro: string;
 };
 

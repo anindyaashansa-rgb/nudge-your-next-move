@@ -10,3 +10,9 @@
 - [x] Use simplified goal labels without helper text in reviewable single-select cards.
 - [x] Require a custom answer for Something else and preserve back navigation.
 - [x] Test goal validation and verify onboarding selection and continuation.
+
+# Networking challenges
+
+- [ ] Add reviewable up-to-two challenge choices, count, replacement, and custom validation.
+- [ ] Preserve navigation and store skipped challenges without personality inference.
+- [ ] Test selection rules and verify onboarding continuation and saved answers.
