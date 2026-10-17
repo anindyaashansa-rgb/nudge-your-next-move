@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Loader2, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { actions } from "@/lib/nudge/store";
-import { FEELINGS, GOALS, INDUSTRIES, STAGES, STAGE_HELPERS, fallbackIntros, professionalContext, resolveStage } from "@/lib/nudge/content";
+import { FEELINGS, GOALS, INDUSTRIES, INDUSTRY_HELPERS, STAGES, STAGE_HELPERS, fallbackIntros, professionalContext, resolveStage } from "@/lib/nudge/content";
 import { ai } from "@/lib/nudge/ai.functions";
 import type { Profile } from "@/lib/nudge/types";
 import { Card, Chip, GhostButton, OptionButton, PrimaryButton, Shell, Wordmark } from "@/components/nudge/ui";

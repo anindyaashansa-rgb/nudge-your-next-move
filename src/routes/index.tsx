@@ -78,7 +78,7 @@ function Welcome() {
           <p className="mt-6 font-display text-[22px] leading-snug">Your calm companion for networking events.</p>
         </div>
         <div className="animate-rise mt-8 space-y-2.5 [animation-delay:120ms]">
-          {JOURNEY(([k, v]) => (
+          {JOURNEY.map(([k, v]) => (
             <div key={k} className="flex items-center gap-4 rounded-2xl border border-border bg-card px-4 py-3.5 shadow-soft">
               <span className="w-16 shrink-0 text-xs font-semibold uppercase tracking-[0.14em] text-primary">{k}</span>
               <span className="text-[15px] font-medium leading-snug">{v}</span>
