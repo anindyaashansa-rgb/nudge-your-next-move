@@ -2,10 +2,10 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, ChevronRight, Loader2, MessageCircle, X } from "lucide-react";
 import { useState } from "react";
 import { actions, useNudge } from "@/lib/nudge/store";
-import { NUDGES, SITUATIONS, professionalContext, shortTarget } from "@/lib/nudge/content";
+import { NUDGES, SITUATIONS, professionalContext, shortTarget, smallerNudge } from "@/lib/nudge/content";
 import { ai } from "@/lib/nudge/ai.functions";
 import type { NudgeCard } from "@/lib/nudge/types";
-import { CardLabel, SpeakButton } from "@/components/nudge/ui";
+import { CardLabel, DemoBanner, GhostButton, PrimaryButton, SpeakButton } from "@/components/nudge/ui";
 
 export const Route = createFileRoute("/room/$id")({
   head: () => ({
@@ -23,13 +23,14 @@ export const Route = createFileRoute("/room/$id")({
 
 function Room() {
   const { id } = Route.useParams();
-  const { events, profile, hydrated } = useNudge();
+  const { events, profile, hydrated, isDemo } = useNudge();
   const e = events.find((x) => x.id === id);
   const [sit, setSit] = useState<string | null>(null);
   const [cards, setCards] = useState<NudgeCard[]>([]);
   const [idx, setIdx] = useState(0);
   const [loading, setLoading] = useState(false);
   const [cheer, setCheer] = useState(false);
+  const [small, setSmall] = useState(false);
 
   if (!hydrated) return <div className="dark min-h-screen bg-background" />;
   if (!e) return <div className="dark min-h-screen bg-background p-6 text-foreground">Event not found. <Link to="/" className="text-primary">Back</Link></div>;
@@ -39,11 +40,14 @@ function Room() {
     setCards(NUDGES[s] ?? []);
     setIdx(0);
     setCheer(false);
+    setSmall(false);
   };
 
   const another = async () => {
     if (!sit) return;
+    setSmall(false);
     if (idx + 1 < cards.length) return setIdx(idx + 1);
+    if (isDemo) return setIdx(0);
     setLoading(true);
     const label = SITUATIONS.find((s) => s.id === sit)?.label;
     const r = await ai<NudgeCard>(
@@ -63,11 +67,13 @@ function Room() {
     setTimeout(() => { setCheer(false); setSit(null); }, 2200);
   };
 
-  const card = cards[idx] ?? NUDGES[sit ?? "arrived"]![0]!;
+  const card = small ? smallerNudge(sit ?? "arrived") : cards[idx] ?? NUDGES[sit ?? "arrived"]?.[0];
+  if (!card) return null;
 
   return (
     <div className="dark min-h-screen bg-background text-foreground">
       <div className="mx-auto flex min-h-screen max-w-md flex-col px-5 pb-8 pt-5">
+        <DemoBanner />
         <header className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold">{e.name}</p>
@@ -80,6 +86,7 @@ function Room() {
         </header>
 
         <p className="mt-3 text-xs text-muted-foreground">{e.steps === 0 ? "No pressure. One small step at a time." : `${e.steps} step${e.steps > 1 ? "s" : ""} taken tonight`}</p>
+        {isDemo && <p className="mt-2 text-xs text-muted-foreground">Fictional event · Fixed sample nudges</p>}
 
         {cheer ? (
           <div className="animate-rise flex flex-1 flex-col items-center justify-center text-center">
@@ -92,34 +99,38 @@ function Room() {
             <h1 className="font-display text-3xl">What's happening right now?</h1>
             <div className="mt-6 space-y-2.5">
               {SITUATIONS.map((s) => (
-                <button key={s.id} onClick={() => open(s.id)} className="flex w-full items-center justify-between gap-3 rounded-2xl border border-border bg-card px-5 py-4 text-left text-[15px] leading-snug transition active:scale-[0.98]">
+                <GhostButton key={s.id} onClick={() => open(s.id)} className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left text-[15px] leading-snug">
                   {s.label}<ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-                </button>
+                </GhostButton>
               ))}
             </div>
             <Link to="/say" className="mt-6 inline-flex items-center gap-2 text-sm text-primary"><MessageCircle className="h-4 w-4" /> Say it naturally</Link>
           </div>
         ) : (
           <div className="mt-6 flex flex-1 flex-col">
-            <button onClick={() => setSit(null)} className="-ml-1 inline-flex items-center gap-1 self-start text-sm text-muted-foreground"><ArrowLeft className="h-4 w-4" /> Back to situations</button>
+            <GhostButton onClick={() => setSit(null)} className="-ml-1 inline-flex w-auto items-center gap-1 self-start border-0 bg-transparent px-0 py-2 text-sm text-muted-foreground"><ArrowLeft className="h-4 w-4" /> Back to situations</GhostButton>
             <p className="mt-3 text-sm text-muted-foreground">{SITUATIONS.find((s) => s.id === sit)?.label}</p>
             <div key={idx} className="animate-rise mt-4 space-y-5 rounded-3xl border border-border bg-card p-6">
               <div><CardLabel>Do this now</CardLabel><p className="text-lg leading-snug">{card.action}</p></div>
-              <div>
+              {card.words && <div>
                 <CardLabel>Say</CardLabel>
                 <div className="flex items-start gap-1 rounded-2xl bg-muted p-4">
                   <p className="flex-1 pt-1.5 font-display text-xl leading-snug">“{card.words}”</p>
                   <SpeakButton text={card.words} />
                 </div>
-              </div>
+              </div>}
               <div><CardLabel>Why it works</CardLabel><p className="text-sm leading-relaxed text-muted-foreground">{card.why}</p></div>
             </div>
             <div className="flex-1" />
             <div className="mt-6 space-y-2.5">
-              <button onClick={did} className="w-full rounded-2xl bg-primary py-4 font-semibold text-primary-foreground active:scale-[0.98]">I did it!</button>
-              <button onClick={another} disabled={loading} className="flex w-full items-center justify-center gap-2 rounded-2xl border border-border py-3.5 font-medium active:scale-[0.98]">
+              <PrimaryButton onClick={did}>I did it!</PrimaryButton>
+              <GhostButton onClick={another} disabled={loading} className="flex w-full items-center justify-center gap-2 bg-transparent">
                 {loading && <Loader2 className="h-4 w-4 animate-spin" />} Give me another option
-              </button>
+              </GhostButton>
+              <GhostButton onClick={() => setSmall(true)} className="bg-transparent">Smaller step</GhostButton>
+              <GhostButton onClick={() => { setSit(null); setSmall(false); }} className="border-0 bg-transparent text-muted-foreground">That's not what I meant</GhostButton>
+              {sit !== "break" && <GhostButton onClick={() => open("break")} className="border-0 bg-transparent text-muted-foreground">Take a break</GhostButton>}
+              {sit === "break" && <GhostButton onClick={() => setSit(null)} className="bg-transparent">I'm ready to return</GhostButton>}
             </div>
           </div>
         )}

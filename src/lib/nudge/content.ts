@@ -208,9 +208,39 @@ export const SITUATIONS: Situation[] = [
   { id: "join", label: "I want to join a group of 2–3 people" },
   { id: "died", label: "The conversation died and it feels awkward" },
   { id: "leave", label: "I want to leave this conversation politely" },
+  { id: "break", label: "I need a break" },
 ];
 
+export function smallerNudge(situation: string): NudgeCard {
+  if (situation === "break") return {
+    action: "Stay where you feel comfortable. Take one slow breath.",
+    words: "",
+    why: "You can pause without deciding what comes next.",
+  };
+  return {
+    action: situation === "join"
+      ? "Notice one group with a gap. You can just observe for now; you don't need to approach."
+      : situation === "leave" || situation === "died"
+        ? "Take one breath. You don't need to fill every pause or explain yourself."
+        : "Put your phone down for a moment and look around. No conversation needed yet.",
+    words: "",
+    why: "Noticing your surroundings is a small step. Talking can wait until you're ready.",
+  };
+}
+
 export const NUDGES: Record<string, NudgeCard[]> = {
+  break: [
+    {
+      action: "Step somewhere quieter and have some water. You can return when you're ready, or leave.",
+      words: "I'm going to take a quick break. Nice chatting with you.",
+      why: "A pause is allowed. You don't owe anyone a longer conversation.",
+    },
+    {
+      action: "Find a comfortable spot away from the conversation. Let yourself stop for a few minutes.",
+      words: "I'll step away for a moment. Enjoy the evening!",
+      why: "A short, kind goodbye is enough. Rest doesn't undo the steps you've taken.",
+    },
+  ],
   arrived: [
     {
       action: "Walk to the drinks or food table. It's the easiest place to start talking.",
