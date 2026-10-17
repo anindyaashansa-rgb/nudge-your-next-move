@@ -1,5 +1,10 @@
 # Nudge copy and onboarding
 
+## Standalone in-room product test
+- [x] Test all nine requested live-event flows with the supplied confirmed sample context.
+- [x] Review naturalness, current-state isolation, and mobile usability at 375, 390, and 430px.
+- [x] Fix clear bugs only, rerun relevant checks, and report remaining limitations.
+
 ## In-Room closed support loop
 - [x] Open predefined situations in one tap and show compact context with Change.
 - [x] Group adaptation actions, collapsed example words, inline added context, and return feedback.
