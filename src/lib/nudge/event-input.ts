@@ -48,7 +48,7 @@ export function normalizeEventFacts(value: unknown, sourceText?: string): EventF
   return facts;
 }
 
-export function confirmedEvent(facts: EventFacts, source: { sourceText?: string; sourceUrl?: string; isSample?: boolean }) {
+export function confirmedEvent(facts: EventFacts, source: { sourceText?: string | undefined; sourceUrl?: string | undefined; isSample?: boolean }) {
   const name = facts.name.trim();
   if (!name) return undefined;
   return {

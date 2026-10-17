@@ -24,7 +24,7 @@
 
 # Add an event redesign
 
-- [ ] Replace competing inputs with paste-first intake, secondary screenshot upload, hidden manual entry, and one separate sample.
-- [ ] Extract supported facts, preserve unread links, review and edit missing values without fabrication.
-- [ ] Store confirmed facts and preserve the existing target and preparation journey.
-- [ ] Test deterministic rules and verify text, screenshot, manual, sample, and unsupported-link paths.
+- [x] Replace competing inputs with paste-first intake, secondary screenshot upload, hidden manual entry, and one separate sample.
+- [x] Extract supported facts, preserve unread links, review and edit missing values without fabrication.
+- [x] Store confirmed facts and preserve the existing target and preparation journey.
+- [x] Test deterministic rules and verify text, screenshot, manual, sample, and unsupported-link paths.
