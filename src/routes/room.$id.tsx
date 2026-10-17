@@ -5,6 +5,7 @@ import { actions, useNudge } from "@/lib/nudge/store";
 import { NUDGES, SITUATIONS, professionalContext, shortTarget, smallerNudge } from "@/lib/nudge/content";
 import { ai } from "@/lib/nudge/ai.functions";
 import type { NudgeCard } from "@/lib/nudge/types";
+import { DEMO_GROUP_NUDGES, DEMO_SMALLER_GROUP } from "@/lib/nudge/demo";
 import { CardLabel, DemoBanner, GhostButton, PrimaryButton, SpeakButton } from "@/components/nudge/ui";
 
 export const Route = createFileRoute("/room/$id")({
@@ -37,7 +38,7 @@ function Room() {
 
   const open = (s: string) => {
     setSit(s);
-    setCards(NUDGES[s] ?? []);
+    setCards(isDemo && s === "arrived" ? DEMO_GROUP_NUDGES : NUDGES[s] ?? []);
     setIdx(0);
     setCheer(false);
     setSmall(false);
@@ -63,11 +64,12 @@ function Room() {
 
   const did = () => {
     actions.updateEvent(e.id, { steps: e.steps + 1 });
+    if (isDemo) { setCheer(true); setSit(null); return; }
     setCheer(true);
     setTimeout(() => { setCheer(false); setSit(null); }, 2200);
   };
 
-  const card = small ? smallerNudge(sit ?? "arrived") : cards[idx] ?? NUDGES[sit ?? "arrived"]?.[0];
+  const card = small ? (isDemo && sit === "arrived" ? DEMO_SMALLER_GROUP : smallerNudge(sit ?? "arrived")) : cards[idx] ?? NUDGES[sit ?? "arrived"]?.[0];
   if (!card) return null;
 
   return (
@@ -88,7 +90,7 @@ function Room() {
         <p className="mt-3 text-xs text-muted-foreground">{e.steps === 0 ? "No pressure. One small step at a time." : `${e.steps} step${e.steps > 1 ? "s" : ""} taken tonight`}</p>
         {isDemo && <p className="mt-2 text-xs text-muted-foreground">Fictional event · Fixed sample nudges</p>}
 
-        {cheer ? (
+        {cheer && !isDemo ? (
           <div className="animate-rise flex flex-1 flex-col items-center justify-center text-center">
             <p className="font-display text-3xl">Nice work.</p>
             <p className="mt-2 text-lg text-muted-foreground">That took courage.</p>
@@ -97,10 +99,11 @@ function Room() {
         ) : !sit ? (
           <div className="animate-rise mt-8 flex-1">
             <h1 className="font-display text-3xl">What's happening right now?</h1>
+            {isDemo && cheer && <p role="status" className="mt-3 text-sm text-primary">Noted for Maya. One small step is enough.</p>}
             <div className="mt-6 space-y-2.5">
               {SITUATIONS.map((s) => (
-                <GhostButton key={s.id} onClick={() => open(s.id)} className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left text-[15px] leading-snug">
-                  {s.label}<ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                <GhostButton key={s.id} onClick={() => open(s.id)} className={`flex w-full items-center justify-between gap-3 px-5 py-4 text-left text-[15px] leading-snug ${isDemo && s.id === "arrived" ? "border-primary bg-primary/10" : ""}`}>
+                  <span>{isDemo && s.id === "arrived" ? "Everyone seems to be in groups" : s.label}{isDemo && s.id === "arrived" && <span className="mt-1 block text-xs text-primary">Try this scenario</span>}</span><ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
                 </GhostButton>
               ))}
             </div>
@@ -111,21 +114,21 @@ function Room() {
             <GhostButton onClick={() => setSit(null)} className="-ml-1 inline-flex w-auto items-center gap-1 self-start border-0 bg-transparent px-0 py-2 text-sm text-muted-foreground"><ArrowLeft className="h-4 w-4" /> Back to situations</GhostButton>
             <p className="mt-3 text-sm text-muted-foreground">{SITUATIONS.find((s) => s.id === sit)?.label}</p>
             <div key={idx} className="animate-rise mt-4 space-y-5 rounded-3xl border border-border bg-card p-6">
-              <div><CardLabel>Do this now</CardLabel><p className="text-lg leading-snug">{card.action}</p></div>
-              {card.words && <div>
-                <CardLabel>Say</CardLabel>
+              <div><CardLabel>{isDemo ? "Next step" : "Do this now"}</CardLabel><p className="text-lg leading-snug">{card.action}</p></div>
+              {(card.words || isDemo) && <div>
+                <CardLabel>{isDemo ? "Try saying" : "Say"}</CardLabel>
                 <div className="flex items-start gap-1 rounded-2xl bg-muted p-4">
-                  <p className="flex-1 pt-1.5 font-display text-xl leading-snug">“{card.words}”</p>
-                  <SpeakButton text={card.words} />
+                  <p className="flex-1 pt-1.5 font-display text-xl leading-snug">{card.words ? `“${card.words}”` : "No words needed right now."}</p>
+                  {card.words && <SpeakButton text={card.words} />}
                 </div>
               </div>}
-              <div><CardLabel>Why it works</CardLabel><p className="text-sm leading-relaxed text-muted-foreground">{card.why}</p></div>
+              <div><CardLabel>{isDemo ? "For now" : "Why it works"}</CardLabel><p className="text-sm leading-relaxed text-muted-foreground">{isDemo && sit !== "arrived" ? (small || sit === "break" ? "Give yourself a moment. No conversation needed." : "Try one small interaction, with no pressure to stay.") : card.why}</p></div>
             </div>
             <div className="flex-1" />
             <div className="mt-6 space-y-2.5">
-              <PrimaryButton onClick={did}>I did it!</PrimaryButton>
+              <PrimaryButton onClick={did}>{isDemo ? "I tried this" : "I did it!"}</PrimaryButton>
               <GhostButton onClick={another} disabled={loading} className="flex w-full items-center justify-center gap-2 bg-transparent">
-                {loading && <Loader2 className="h-4 w-4 animate-spin" />} Give me another option
+                {loading && <Loader2 className="h-4 w-4 animate-spin" />} {isDemo ? "Another option" : "Give me another option"}
               </GhostButton>
               <GhostButton onClick={() => setSmall(true)} className="bg-transparent">Smaller step</GhostButton>
               <GhostButton onClick={() => { setSit(null); setSmall(false); }} className="border-0 bg-transparent text-muted-foreground">That's not what I meant</GhostButton>
@@ -134,6 +137,7 @@ function Room() {
             </div>
           </div>
         )}
+        {isDemo && <Link to="/demo/after" className="mt-7 block border-t border-border pt-5 text-center text-sm font-semibold text-primary">Fast-forward: after the event →</Link>}
       </div>
     </div>
   );

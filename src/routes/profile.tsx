@@ -31,8 +31,8 @@ function ProfilePage() {
   };
 
   const loadDemo = () => {
-    const id = actions.startDemo();
-    void nav({ to: "/prep/$id", params: { id } });
+    actions.startDemo();
+    void nav({ to: "/demo" });
   };
 
   return (
@@ -40,7 +40,8 @@ function ProfilePage() {
       <Wordmark />
       <h1 className="mt-8 font-display text-3xl">Profile</h1>
       {isDemo && <p className="mt-2 text-sm text-muted-foreground">Fictional sample profile</p>}
-      {profile && (
+      {isDemo && <section className="mt-5"><h2 className="font-display text-2xl">Meet Maya</h2><p className="mt-2 text-[15px] text-muted-foreground">Product professional building her network in Warsaw</p><GhostButton className="mt-4" onClick={() => void nav({ to: "/demo" })}>Back to Maya’s event</GhostButton></section>}
+      {profile && !isDemo && (
         <Card className="mt-5 space-y-3">
           {[["Where you are", profile.stage], ["Field", profile.industry], ["Exploring", profile.exploring], ["Goal", profile.goal], ["Challenges", profile.challenges?.join("; ")], ["Location", profile.location], ["How events feel", profile.feeling], ["Your line", profile.intro]].filter(([, value]) => value).map(([k, v]) => (
             <div key={k}><p className="text-xs uppercase tracking-wider text-muted-foreground">{k}</p><p className="text-[15px]">{v}</p></div>

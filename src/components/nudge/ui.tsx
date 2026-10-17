@@ -21,7 +21,7 @@ export function DemoBanner() {
   const { isDemo } = useNudge();
   const navigate = useNavigate();
   if (!isDemo) return null;
-  return <div className="mb-5 flex items-center justify-between gap-3 border-b border-border pb-3">
+  return <div className="sticky top-0 z-30 mb-5 flex items-center justify-between gap-3 border-b border-border bg-background py-3">
     <span className="rounded-full bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary">Demo · Sample data</span>
     <GhostButton className="w-auto border-0 bg-transparent px-2 py-2 text-xs text-muted-foreground" onClick={() => { actions.exitDemo(); void navigate({ to: "/" }); }}>Exit demo</GhostButton>
   </div>;
