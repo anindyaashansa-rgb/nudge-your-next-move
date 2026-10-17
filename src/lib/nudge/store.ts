@@ -67,13 +67,13 @@ export const actions = {
     const event = state.events.find((item) => item.id === eventId);
     if (!note.trim() || !event?.conversations?.some((item) => item.id === captureId)) return false;
     return set({ ...state, events: state.events.map((item) => item.id === eventId
-      ? { ...item, conversations: item.conversations?.map((capture) => capture.id === captureId ? { ...capture, note } : capture) } : item) }, true);
+      ? { ...item, conversations: (item.conversations ?? []).map((capture) => capture.id === captureId ? { ...capture, note } : capture) } : item) }, true);
   },
   deleteConversation(eventId: string, captureId: string): boolean {
     load();
     if (!state.events.find((item) => item.id === eventId)?.conversations?.some((item) => item.id === captureId)) return false;
     return set({ ...state, events: state.events.map((item) => item.id === eventId
-      ? { ...item, conversations: item.conversations?.filter((capture) => capture.id !== captureId) } : item) }, true);
+      ? { ...item, conversations: (item.conversations ?? []).filter((capture) => capture.id !== captureId) } : item) }, true);
   },
   captureConversation(eventId: string, input: CaptureInput): boolean {
     load();
