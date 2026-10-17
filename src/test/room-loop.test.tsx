@@ -24,6 +24,17 @@ const tap = (name: string) => fireEvent.click(screen.getByRole("button", { name 
 afterEach(cleanup);
 
 describe("fresh in-room situation selection", () => {
+  it("asks one clarification for ambiguous input and uses the answer for a concrete move", () => {
+    render(<Room />);
+    tap("Something else");
+    fireEvent.change(screen.getByLabelText("Tell Nudge what’s happening…"), { target: { value: "I’m not sure about this" } });
+    tap("Show me one next step");
+    expect(screen.queryByRole("button", { name: "I tried it" })).toBeNull();
+    fireEvent.change(screen.getByLabelText("Tell Nudge what’s happening…"), { target: { value: "They’re already talking to three other people" } });
+    tap("Show me one next step");
+    expect(screen.getByRole("button", { name: "I tried it" })).toBeTruthy();
+    expect(screen.getByText("I’m not sure about this")).toBeTruthy();
+  });
   it.each(["Change situation", "The situation changed", "I need another nudge", "Take a break"])(
     "clears old custom context and opens a new custom field in one tap after %s",
     async (destination) => {

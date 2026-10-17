@@ -3,7 +3,7 @@ import { ChevronDown, ChevronRight, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useNudge } from "@/lib/nudge/store";
 import { aiGenerate } from "@/lib/nudge/ai.functions";
-import { BREAK_TITLE, BREAK_MESSAGE, SAFETY_MESSAGE, ROOM_FEEDBACK, roomSituations, needsSafetyFallback, feedbackDestination, roomContext, roomFallback, roomNudgeSchema, smallerLevel, personalizeRoomNudge, roomSafetyContext, type RoomFeedback, type RoomMode, type RoomNudge, type RoomSituation } from "@/lib/nudge/room-content";
+import { BREAK_TITLE, BREAK_MESSAGE, SAFETY_MESSAGE, ROOM_FEEDBACK, CUSTOM_ROOM_QUESTION, customRoomFallback, isConcreteCustomNudge, roomSituations, needsSafetyFallback, feedbackDestination, roomContext, roomFallback, roomNudgeSchema, smallerLevel, personalizeRoomNudge, roomSafetyContext, type RoomFeedback, type RoomMode, type RoomNudge, type RoomSituation } from "@/lib/nudge/room-content";
 import { CardLabel, DemoBanner, GhostButton, PrimaryButton, Wordmark } from "@/components/nudge/ui";
 
 export const Route = createFileRoute("/room/$id")({
@@ -16,7 +16,7 @@ export const Route = createFileRoute("/room/$id")({
   ] }), component: Room,
 });
 
-type View = "situations" | "nudge" | "feedback" | "worked" | "awkward" | "unreceptive" | "break" | "done" | "safety";
+type View = "situations" | "clarify" | "nudge" | "feedback" | "worked" | "awkward" | "unreceptive" | "break" | "done" | "safety";
 function Room() {
   const { id } = Route.useParams();
   const { events, profile, hydrated, isDemo } = useNudge();
@@ -25,6 +25,7 @@ function Room() {
   const [situation, setSituation] = useState<RoomSituation>("arrived");
   const [customOpen, setCustomOpen] = useState(false);
   const [description, setDescription] = useState("");
+  const [clarification, setClarification] = useState("");
   const [addedContext, setAddedContext] = useState("");
   const [contextDraft, setContextDraft] = useState("");
   const [contextOpen, setContextOpen] = useState(false);
@@ -42,26 +43,30 @@ function Room() {
 
   const cancelUpdate = () => { generation.current += 1; setLoading(false); setStatus(""); };
   const chooseSituations = (question = "What’s happening right now?") => { cancelUpdate(); setView("situations"); setSituation("arrived"); setNudge(roomFallback("arrived")); setLevel(0); setStrategy(0); setCustomOpen(false); setDescription(""); setSafetyText(""); setFeedbackKind(null); setAddedContext(""); setContextDraft(""); setContextOpen(false); setWordsOpen(false); setSituationQuestion(question); };
-  const request = async (s: RoomSituation, mode: RoomMode = "initial", nextLevel = 0, nextStrategy = 0, context = mode === "initial" ? "" : addedContext) => {
+  const request = async (s: RoomSituation, mode: RoomMode = "initial", nextLevel = 0, nextStrategy = 0, context = mode === "initial" ? "" : addedContext, customDescription = description) => {
     if (!event) return;
-    const safetyContext = roomSafetyContext(s, description, context);
+    const safetyContext = roomSafetyContext(s, customDescription, context);
     if (needsSafetyFallback(safetyContext)) {
       cancelUpdate(); setSafetyText(safetyContext); setView("safety"); return;
     }
     const previous = mode === "initial" ? null : nudge;
     const reportedOutcome = mode === "initial" ? null : feedbackKind;
-    const fallback = mode === "context" ? nudge : reportedOutcome === "unreceptive" && mode === "alternative" ? roomFallback("alone", 0, 1) : roomFallback(s, nextLevel, nextStrategy);
+    const custom = s === "other" && nextLevel === 0 && (mode === "initial" || mode === "context");
+    const concreteFallback = custom ? customRoomFallback([customDescription, context].join("\n")) : null;
+    const fallback = concreteFallback ?? (mode === "context" ? nudge : reportedOutcome === "unreceptive" && mode === "alternative" ? roomFallback("alone", 0, 1) : roomFallback(s, nextLevel, nextStrategy));
     const token = ++generation.current;
-    setSituation(s); setLevel(nextLevel); setStrategy(nextStrategy); setNudge(fallback); setView("nudge"); setStatus(""); setFeedbackKind(null); setWordsOpen(false); setContextOpen(false); setAddedContext(context); setContextDraft(context);
+    setSituation(s); setLevel(nextLevel); setStrategy(nextStrategy); setNudge(fallback); setView(custom && !concreteFallback ? "clarify" : "nudge"); setClarification(""); setStatus(""); setFeedbackKind(null); setWordsOpen(false); setContextOpen(false); setAddedContext(context); setContextDraft(context);
     if (mode === "smaller" || isDemo) { setLoading(false); if (isDemo && mode === "context") setStatus("Context kept for this sample; demo nudges use fixed wording."); return; }
     setLoading(true);
     try {
-      const result = await aiGenerate({ data: { kind: "nudge", context: roomContext(event, profile, s, description, mode, nextLevel, nextStrategy, previous, fallback, context, reportedOutcome) } });
+      const result = await aiGenerate({ data: { kind: "nudge", context: roomContext(event, profile, s, customDescription, mode, nextLevel, nextStrategy, previous, fallback, context, reportedOutcome) } });
       if (token !== generation.current) return;
       if (!result.ok) { setStatus(result.error); return; }
       const parsed = roomNudgeSchema.safeParse(JSON.parse(result.json));
       if (!parsed.success) { setStatus("Using a ready-made nudge for now."); return; }
+      if (custom && !isConcreteCustomNudge(parsed.data)) return;
       setNudge(nextLevel > 0 ? fallback : personalizeRoomNudge(s, mode, fallback, parsed.data));
+      setView("nudge");
     } catch {
       if (token === generation.current) setStatus("Using a ready-made nudge for now.");
     } finally { if (token === generation.current) setLoading(false); }
@@ -105,12 +110,12 @@ function Room() {
       </section>}
 
       {view === "nudge" && <section className="mt-6 animate-rise">
-        <div className="flex items-start justify-between gap-3"><p className="min-w-0 break-words text-sm text-muted-foreground">{situation === "other" ? description : situations.find((s) => s.id === situation)?.label}</p><GhostButton onClick={() => chooseSituations()} aria-label="Change situation" className="w-auto shrink-0 border-0 bg-transparent px-0 py-0 text-sm text-primary">Change</GhostButton></div>
+        <div className="flex items-start justify-between gap-3"><p className="min-w-0 break-words text-sm text-muted-foreground">{situation === "other" ? description : situations.find((s) => s.id === situation)?.label}</p><GhostButton onClick={() => chooseSituations()} aria-label="Change situation" className="-my-3 flex min-h-11 w-auto shrink-0 items-center border-0 bg-transparent px-0 py-0 text-sm text-primary">Change</GhostButton></div>
         <div className="mt-6 border-b border-border pb-6" aria-live="polite" aria-busy={loading}>
           <CardLabel>Try this now</CardLabel>
           <h1 className="text-[22px] font-semibold leading-snug">{nudge.nextMove}</h1>
           <div className="mt-6"><CardLabel>Conversation cue</CardLabel><p className="text-[15px] leading-relaxed">{nudge.cue}</p>
-            {nudge.example && <div className="mt-3"><GhostButton onClick={() => setWordsOpen(!wordsOpen)} aria-expanded={wordsOpen} aria-controls="room-words" className="flex w-auto items-center gap-1 border-0 bg-transparent px-0 py-2 text-sm text-muted-foreground">Need words?<ChevronDown className={`h-4 w-4 ${wordsOpen ? "rotate-180" : ""}`} /></GhostButton>{wordsOpen && <p id="room-words" className="mt-1 border-l-2 border-primary/30 pl-4 text-[15px] leading-relaxed">“{nudge.example}”</p>}</div>}
+            {nudge.example && <div className="mt-3"><GhostButton onClick={() => setWordsOpen(!wordsOpen)} aria-expanded={wordsOpen} aria-controls="room-words" className="-my-1 flex min-h-11 w-auto items-center gap-1 border-0 bg-transparent px-0 py-2 text-sm text-muted-foreground">Need words?<ChevronDown className={`h-4 w-4 ${wordsOpen ? "rotate-180" : ""}`} /></GhostButton>{wordsOpen && <p id="room-words" className="mt-1 border-l-2 border-primary/30 pl-4 text-[15px] leading-relaxed">“{nudge.example}”</p>}</div>}
           </div>
           <div className="mt-6"><CardLabel>For now</CardLabel><p className="text-sm leading-relaxed text-muted-foreground">{nudge.forNow}</p></div>
         </div>
@@ -130,6 +135,17 @@ function Room() {
         <div className="mt-6 border-t border-border pt-5"><CardLabel>When you’re back</CardLabel><PrimaryButton onClick={() => { cancelUpdate(); setView("feedback"); }}>I tried it</PrimaryButton></div>
         <GhostButton onClick={() => { cancelUpdate(); setView("break"); }} className="mt-3 border-0 bg-transparent text-sm text-muted-foreground">Take a break</GhostButton>
         {(loading || status) && <p role="status" className="mt-4 text-xs leading-relaxed text-muted-foreground">{loading ? "This ready-made step is here while Nudge tailors it." : status}</p>}
+      </section>}
+
+      {view === "clarify" && <section className="mt-6 animate-rise">
+        <p className="break-words text-sm text-muted-foreground">{description}</p>
+        <h1 className="mt-6 text-[22px] font-semibold leading-snug">{CUSTOM_ROOM_QUESTION}</h1>
+        <form className="mt-5 space-y-3" onSubmit={(e) => { e.preventDefault(); if (!clarification.trim()) return; const resolved = [addedContext, clarification.trim()].filter(Boolean).join("\n").slice(0, 300); void request("other", "initial", 0, 0, resolved); }}>
+          <label htmlFor="room-clarification" className="text-sm text-muted-foreground">Tell Nudge what’s happening…</label>
+          <textarea id="room-clarification" value={clarification} onChange={(e) => setClarification(e.target.value)} rows={2} maxLength={200} className="w-full resize-y rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:border-primary" />
+          <PrimaryButton type="submit" disabled={!clarification.trim() || loading}>Show me one next step</PrimaryButton>
+        </form>
+        <GhostButton onClick={() => chooseSituations()} aria-label="Change situation" className="mt-3 min-h-11 w-auto border-0 bg-transparent px-0 text-sm text-primary">Change</GhostButton>
       </section>}
 
       {view === "feedback" && <section className="mt-8 animate-rise">

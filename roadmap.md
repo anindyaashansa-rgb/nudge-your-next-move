@@ -1,5 +1,9 @@
 # Nudge copy and onboarding
 
+## Two final in-room refinements
+- [x] Ground custom-situation actions in the description, with one clarification when ambiguous.
+- [x] Enlarge only Change and Need words tap areas and verify at 375, 390, and 430px.
+
 ## Standalone in-room product test
 - [x] Test all nine requested live-event flows with the supplied confirmed sample context.
 - [x] Review naturalness, current-state isolation, and mobile usability at 375, 390, and 430px.
