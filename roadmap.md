@@ -1,5 +1,11 @@
 # Nudge copy and onboarding
 
+## In-Room closed support loop
+- [x] Open predefined situations in one tap and show compact context with Change.
+- [x] Group adaptation actions, collapsed example words, inline added context, and return feedback.
+- [x] Enforce deterministic difficulty ladders, appropriate outcome routing, and safety before AI.
+- [x] Verify the six requested flows and layouts at 375, 390, and 430px.
+
 ## In-Room situation selection refinement
 - [x] Update default and contextual choices, selection state, and header only in room flow.
 - [x] Add shared deterministic break and safety handling; preserve ordinary free text.
