@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowRight, ChevronDown, Loader2, Pencil } from "lucide-react";
+import { ChevronDown, Loader2, Pencil } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { actions, useNudge } from "@/lib/nudge/store";
 import { fallbackPrep, professionalContext } from "@/lib/nudge/content";
@@ -95,16 +95,16 @@ Confirmed event: ${confirmed.name}. Topics: ${confirmed.topic || "not specified"
         <label htmlFor={`event-${key}`} className="mb-1.5 block text-sm font-medium">{key === "name" ? "Title" : key === "topic" ? "Topics" : label}{key !== "name" && <span className="ml-1 text-xs text-muted-foreground">(optional)</span>}</label>
         <input id={`event-${key}`} value={facts[key]} disabled={saving} onChange={(e) => editField(key, e.target.value)} maxLength={300} placeholder={key === "name" ? "Event name" : "Not specified"} className={inputClass} />
       </div>)}</div> : <>
-        <h3 className="mt-3 break-words font-display text-2xl leading-snug">{facts.name || "Not specified"}</h3>
+        <h3 className="mt-3 break-words font-display text-2xl leading-snug">{facts.name || <span className="text-muted-foreground/80">Not specified</span>}</h3>
         {topicChips(facts.topic).length > 0 && <div className="mt-3 flex flex-wrap gap-2">{topicChips(facts.topic).map((topic) => <span key={topic} className="max-w-full break-words rounded-full bg-primary/10 px-3 py-1.5 text-xs text-primary">{topic}</span>)}</div>}
         <dl className="mt-5 space-y-4">
-          <div><dt className="text-xs font-semibold uppercase text-muted-foreground">When</dt><dd className="mt-1 break-words text-[15px]">{facts.dateText || "Not specified"}{facts.networkingText && <p className="mt-1">Networking from {facts.networkingText}</p>}{facts.registrationText && <p className="mt-1 text-sm text-muted-foreground">Registration {facts.registrationText}</p>}</dd></div>
-          <div><dt className="text-xs font-semibold uppercase text-muted-foreground">Where</dt><dd className="mt-1 break-words text-[15px]">{facts.venue || "Not specified"}</dd></div>
-          <div><dt className="text-xs font-semibold uppercase text-muted-foreground">Language</dt><dd className="mt-1 break-words text-[15px]">{facts.language || "Not specified"}</dd></div>
+          <div><dt className="text-xs font-semibold uppercase text-muted-foreground">When</dt><dd className="mt-1 break-words text-[15px]">{facts.dateText || <span className="text-muted-foreground/80">Not specified</span>}{facts.networkingText && <p className="mt-1">Networking from {facts.networkingText}</p>}{facts.registrationText && <p className="mt-1 text-sm text-muted-foreground">Registration {facts.registrationText}</p>}</dd></div>
+          <div><dt className="text-xs font-semibold uppercase text-muted-foreground">Where</dt><dd className="mt-1 break-words text-[15px]">{facts.venue || <span className="text-muted-foreground/80">Not specified</span>}</dd></div>
+          <div><dt className="text-xs font-semibold uppercase text-muted-foreground">Language</dt><dd className="mt-1 break-words text-[15px]">{facts.language || <span className="text-muted-foreground/80">Not specified</span>}</dd></div>
         </dl>
       </>}
       {!facts.name.trim() && <p className="mt-3 text-sm text-muted-foreground">Add a title to prepare for your event.</p>}
-      <PrimaryButton disabled={!facts.name.trim() || busy || saving} onClick={() => void finish()} className="mt-6 flex items-center justify-center gap-2">Looks right — prep me <ArrowRight className="h-4 w-4" /></PrimaryButton>
+      <PrimaryButton disabled={!facts.name.trim() || busy || saving} onClick={() => void finish()} className="mt-6 flex items-center justify-center gap-2">Looks right — prep me</PrimaryButton>
       <GhostButton disabled={busy || saving} onClick={() => setEditing(!editing)} className="mt-2 flex items-center justify-center gap-2 border-0 bg-transparent text-muted-foreground"><Pencil className="h-4 w-4" /> {editing ? "Done editing" : "Edit details"}</GhostButton>
     </section>}
   </Shell>;
