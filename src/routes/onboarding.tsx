@@ -26,6 +26,9 @@ function Onboarding() {
   const [step, setStep] = useState(0);
   const [p, setP] = useState<Partial<Profile>>({ intro: "" });
   const [other, setOther] = useState("");
+  const [fieldSelection, setFieldSelection] = useState<string | null>(null);
+  const [otherField, setOtherField] = useState("");
+  const [exploring, setExploring] = useState<string | null>(null);
   const [otherStage, setOtherStage] = useState("");
   const [stageSelection, setStageSelection] = useState<string | null | undefined>(undefined);
   const [gen, setGen] = useState<string[] | null>(null);
