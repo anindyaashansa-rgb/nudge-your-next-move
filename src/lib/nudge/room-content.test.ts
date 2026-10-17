@@ -81,7 +81,7 @@ describe("moment coaching rules", () => {
     expect(visible({ ...event, confirmed: false })).toBe(false);
     expect(visible({ ...withoutPrep, eventGoal: "Talk to a speaker" })).toBe(true);
   });
-  it.each(["I feel unsafe", "Someone threatened me", "I am being followed", "Someone is following me", "I was harassed", "Someone touched me without consent", "I cannot leave", "They won't let me leave", "I'm in danger"])("stops networking for explicit safety context: %s", (text) => {
+  it.each(["I feel unsafe", "Someone threatened me", "I am being followed", "Someone followed me", "Someone is following me", "I was harassed", "Someone touched me without consent", "Someone touched me without my permission", "I cannot leave", "They won't let me leave", "I'm in danger"])("stops networking for explicit safety context: %s", (text) => {
     expect(needsSafetyFallback(text)).toBe(true);
   });
   it.each(["I feel awkward", "I feel uncomfortable starting a conversation", "I'm nervous", "I'm not unsafe, just unsure how to start", "I don't feel threatened", "I followed the agenda"])("keeps ordinary social context in normal coaching: %s", (text) => {

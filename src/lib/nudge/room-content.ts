@@ -26,7 +26,7 @@ export function needsSafetyFallback(text: string) {
   const normalized = text.toLowerCase().replace(/[’]/g, "'");
   // Explicit negation must not turn ordinary discomfort into a safety assessment.
   const affirmative = normalized.replace(/\b(?:not|don't feel|do not feel|don't think i(?:'m| am))\s+(?:unsafe|threatened|in danger)\b/g, "");
-  return /\b(?:unsafe|threatened|threatening|harassed|harassing|in danger|(?:being|getting|am|i'm|someone is)\s+followed|following me|(?:cannot|can't|can not|not allowed to|won't let me)\s+leave|(?:touched|touching|touches|grabbed|groped)\s+(?:me\s+)?without\s+(?:my\s+)?consent|groped)\b/.test(affirmative);
+  return /\b(?:unsafe|threatened|threatening|harassed|harassing|in danger|(?:being|getting|am|i'm|someone is)\s+followed|followed me|following me|(?:cannot|can't|can not|not allowed to|won't let me)\s+leave|prevented from leaving|(?:touched|touching|touches|grabbed|groped)\s+(?:me\s+)?without\s+(?:my\s+)?(?:consent|permission)|groped)\b/.test(affirmative);
 }
 export function roomSituations(event: NudgeEvent, description = "") {
   const language = event.confirmed ? event.language?.trim() ?? "" : null;
