@@ -1,6 +1,7 @@
 export type Profile = {
   stage: string | null;
   industry: string;
+  exploring?: string | undefined;
   goal: string;
   feeling: string;
   intro: string;
