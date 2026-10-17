@@ -122,7 +122,7 @@ function Onboarding() {
         )}
         {step === 2 && (
           <>
-            <Q>What are you hoping networking will lead to right now?</Q>
+            <Q>What do you want most from networking right now?</Q>
             <div role="radiogroup" aria-label="Primary networking goal" className="mt-6 space-y-2.5">
               {GOALS.map((o) => (
                 <OptionButton key={o} showCheck selected={goalSelection === o} onClick={() => setGoalSelection(o)}>
@@ -137,12 +137,14 @@ function Onboarding() {
               </div>
             )}
             <div className="flex-1" />
-            <PrimaryButton className="mt-6" disabled={resolveGoal(goalSelection, otherGoal) === undefined} onClick={() => {
+            <div className="sticky bottom-0 -mx-5 mt-6 bg-gradient-to-t from-background via-background to-transparent px-5 pb-2 pt-4">
+            <PrimaryButton disabled={resolveGoal(goalSelection, otherGoal) === undefined} onClick={() => {
               const goal = resolveGoal(goalSelection, otherGoal);
               if (goal === undefined) return;
               setP((x) => ({ ...x, goal }));
               setStep(3);
             }}>Continue</PrimaryButton>
+            </div>
           </>
         )}
         {step === 3 && (

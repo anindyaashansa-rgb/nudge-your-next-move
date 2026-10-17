@@ -49,12 +49,11 @@ export const INDUSTRY_HELPERS: Record<string, string> = {
 };
 export const GOALS = [
   "Understand the local professional scene",
-  "Build relationships with peers",
-  "Explore jobs and career opportunities",
-  "Get advice from experienced people",
-  "Find collaborators or project partners",
-  "Share and discuss what I’m building",
-  "Feel more comfortable networking",
+  "Meet peers in my field",
+  "Explore career opportunities",
+  "Get advice or mentorship",
+  "Find collaborators",
+  "Share what I’m building",
   "Something else",
 ];
 
