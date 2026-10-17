@@ -68,7 +68,8 @@ function PrepPage() {
       </div> :
       <button onClick={() => setDeeperOpen(true)} className="mt-1 inline-flex items-center gap-2 py-2 text-sm font-semibold text-primary"><Sparkles className="h-4 w-4" /> Go deeper</button>}
     </div>}
-    <PrimaryButton className="mt-7" onClick={goHere}>Help me with my next move</PrimaryButton>
+    <p className="mt-7 text-center text-xs text-muted-foreground">At the event?</p>
+    <PrimaryButton className="mt-2" onClick={goHere}>Help me with my next move</PrimaryButton>
     <GhostButton className="mt-2 border-0 text-muted-foreground" onClick={() => void nav({ to: "/demo" })}>Back to Maya’s event</GhostButton>
   </Shell>;
 
@@ -138,6 +139,7 @@ function PrepPage() {
       </div>
 
       <div className="mt-6 space-y-2.5">
+        <p className="text-center text-xs text-muted-foreground">At the event?</p>
         <PrimaryButton onClick={goHere}>Help me with my next move</PrimaryButton>
         <GhostButton onClick={() => { actions.updateEvent(e.id, { prep }); setSaved(true); }} className="flex items-center justify-center gap-2 border-0 bg-transparent text-muted-foreground">
           {saved ? <><Check className="h-4 w-4 text-primary" /> Saved</> : "Save prep"}
