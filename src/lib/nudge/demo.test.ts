@@ -22,9 +22,10 @@ describe("judging demo", () => {
   it("keeps real data hidden and unchanged during demo updates and restores it on exit", () => {
     actions.exitDemo();
     actions.reset();
-    const real = { ...createDemoState().profile, stage: "Working professional", industry: "Healthcare" };
-    if (!real.goal) throw new Error("Missing fixture goal");
-    actions.setProfile(real as NonNullable<ReturnType<typeof createDemoState>["profile"]>);
+    const sampleProfile = createDemoState().profile;
+    if (!sampleProfile) throw new Error("Missing fixture profile");
+    const real = { ...sampleProfile, stage: "Working professional", industry: "Healthcare" };
+    actions.setProfile(real);
     const realId = actions.addEvent({ name: "Private real event", type: "Meetup" });
     const original = localStorage.getItem("nudge.v1");
     const { result, unmount } = renderHook(() => useNudge());
@@ -56,7 +57,7 @@ describe("judging demo", () => {
     expect(smallerNudge("join").action).toContain("don't need to approach");
   });
   it("offers a break without adding progress", () => {
-    expect(NUDGES.break?.[0]?.action).toContain("return when you're ready, or leave");
+    expect(NUDGES["break"]?.[0]?.action).toContain("return when you're ready, or leave");
     expect(createDemoState().events[0]?.steps).toBe(0);
   });
 });

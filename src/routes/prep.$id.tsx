@@ -60,7 +60,7 @@ function PrepPage() {
         </Card>
         <Card>
           <CardLabel>First move</CardLabel>
-          <p className="text-[15px] leading-relaxed">{NUDGES.arrived?.[0]?.action}</p>
+          <p className="text-[15px] leading-relaxed">{NUDGES["arrived"]?.[0]?.action}</p>
           <Link to="/room/$id" params={{ id: e.id }} className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-primary">I'm here — give me a nudge <ArrowRight className="h-4 w-4" /></Link>
         </Card>
         <Card className="[animation-delay:180ms]">
