@@ -13,6 +13,6 @@
 
 # Networking challenges
 
-- [ ] Add reviewable up-to-two challenge choices, count, replacement, and custom validation.
-- [ ] Preserve navigation and store skipped challenges without personality inference.
-- [ ] Test selection rules and verify onboarding continuation and saved answers.
+- [x] Add reviewable up-to-two challenge choices, count, replacement, and custom validation.
+- [x] Preserve navigation and store skipped challenges without personality inference.
+- [x] Test selection rules and verify onboarding continuation and saved answers.
