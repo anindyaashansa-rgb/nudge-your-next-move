@@ -169,9 +169,9 @@ export function fallbackIntros(p: Partial<Profile>): string[] {
   const field = industryShort(p.industry).toLowerCase();
   const base = p.stage ? (STAGE_PHRASE[p.stage] ?? "I'm here to meet people") : "I'm here to meet people";
   return [
-    `${base}, and I'm really interested in ${field}.`,
-    `I'm new to the ${field} scene here, so I'm mostly here to listen and learn.`,
-    `${base}. I'm curious how people here got into ${field}.`,
+    `${base} around ${field}, and I've been getting more interested in where it's heading.`,
+    `I'm still getting to know the ${field} scene here, so I'm mostly here to listen and learn.`,
+    `${base}. ${field.charAt(0).toUpperCase() + field.slice(1)} is where most of my curiosity is right now.`,
   ];
 }
 
