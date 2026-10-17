@@ -1,20 +1,20 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowRight, ChevronDown, ImagePlus, Loader2, Pencil } from "lucide-react";
+import { ArrowRight, ChevronDown, Loader2, Pencil } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { actions, useNudge } from "@/lib/nudge/store";
 import { fallbackPrep, professionalContext } from "@/lib/nudge/content";
 import { ai, aiGenerate } from "@/lib/nudge/ai.functions";
-import { EMPTY_EVENT, EVENT_FIELDS, applyEventOverrides, confirmedEvent, eventSource, normalizeEventFacts, screenshotError, topicChips, type EventFacts } from "@/lib/nudge/event-input";
+import { EMPTY_EVENT, EVENT_FIELDS, applyEventOverrides, confirmedEvent, eventSource, normalizeEventFacts, topicChips, type EventFacts } from "@/lib/nudge/event-input";
 import type { Prep } from "@/lib/nudge/types";
 import { GhostButton, PrimaryButton, Shell } from "@/components/nudge/ui";
 
 export const Route = createFileRoute("/events/new")({
   head: () => ({ meta: [
     { title: "Add an event — Nudge" },
-    { name: "description", content: "Bring your event details or screenshot and review what matters before your networking prep." },
+    { name: "description", content: "Bring your event details and review what matters before your networking prep." },
     { property: "og:title", content: "Add an event — Nudge" },
-    { property: "og:description", content: "Bring your event details or screenshot and review what matters before your networking prep." },
+    { property: "og:description", content: "Bring your event details and review what matters before your networking prep." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
   ] }),
   component: AddEvent,
@@ -27,13 +27,10 @@ function AddEvent() {
   const extract = useServerFn(aiGenerate);
   const { profile, isDemo } = useNudge();
   useEffect(() => { if (isDemo) actions.exitDemo(); }, [isDemo]);
-  const fileInput = useRef<HTMLInputElement>(null);
   const overrides = useRef<Partial<EventFacts>>({});
   const quickCheck = useRef<HTMLElement>(null);
   const [facts, setFacts] = useState<EventFacts>({ ...EMPTY_EVENT });
   const [paste, setPaste] = useState("");
-  const [image, setImage] = useState("");
-  const [imageName, setImageName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [review, setReview] = useState(false);
@@ -42,22 +39,6 @@ function AddEvent() {
   const [saving, setSaving] = useState(false);
   const source = eventSource(paste);
 
-  async function chooseImage(file?: File) {
-    if (!file) return;
-    const problem = screenshotError(file);
-    if (problem) { setError(problem); return; }
-    setError("");
-    try {
-      const dataUrl = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Image unreadable"));
-        reader.onerror = () => reject(new Error("Image unreadable"));
-        reader.readAsDataURL(file);
-      });
-      setImage(dataUrl); setImageName(file.name);
-    } catch { setError("Couldn’t open this screenshot. Choose another image."); }
-  }
-
   function showReview(manual = false) {
     setReview(true); setExpanded(false); setEditing(manual);
     requestAnimationFrame(() => quickCheck.current?.scrollIntoView({ block: "nearest", behavior: "instant" }));
@@ -65,16 +46,14 @@ function AddEvent() {
 
   async function submit() {
     setError("");
-    if (!source.details && !image) {
-      setError("I can’t read that link directly yet. Paste the event description or upload a screenshot. Your link is saved here.");
-      return;
-    }
+    const details = paste.trim();
+    if (!details) return;
     setBusy(true);
     try {
-      const result = await extract({ data: { kind: "parse", context: source.details, ...(image ? { image } : {}) } });
+      const result = await extract({ data: { kind: "parse", context: details } });
       if (!result.ok) { setError(result.error); return; }
-      const next = normalizeEventFacts(JSON.parse(result.json), image ? undefined : source.details);
-      if (!Object.values(next).some(Boolean)) { setError("I couldn’t find event details. Paste more information, upload another screenshot, or enter manually."); return; }
+      const next = normalizeEventFacts(JSON.parse(result.json), details);
+      if (!Object.values(next).some(Boolean)) { setError("I couldn’t find event details. Paste more information or enter them manually."); return; }
       setFacts(applyEventOverrides(next, overrides.current)); showReview();
     } catch { setError("Couldn’t read these details. Your input is still here; you can enter them manually."); }
     finally { setBusy(false); }
@@ -102,17 +81,13 @@ Confirmed event: ${confirmed.name}. Topics: ${confirmed.topic || "not specified"
   return <Shell>
     <h1 className="font-display text-3xl">Add an event</h1>
     <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">Drop in whatever you have. Nudge will pull out what matters.</p>
-    {expanded ? <div className={review ? "mt-4" : "mt-7"}>
-      <label htmlFor="event-source" className="mb-2 block text-sm font-semibold">Paste a link or event details</label>
-      <textarea id="event-source" value={paste} maxLength={12000} disabled={busy || saving} onChange={(e) => { setPaste(e.target.value); setError(""); }} rows={review ? 3 : 6} placeholder="LinkedIn, Meetup, Luma, Eventbrite, an agenda…" className={inputClass + " resize-y leading-relaxed"} />
-      {image && <div className="mt-3 flex items-center gap-3"><img src={image} alt="Selected event screenshot" className="h-16 w-16 rounded-lg border border-border object-contain" /><p className="min-w-0 flex-1 break-all text-sm text-muted-foreground">{imageName}</p><GhostButton disabled={busy} className="w-auto px-3 py-2 text-xs" onClick={() => { setImage(""); setImageName(""); if (fileInput.current) fileInput.current.value = ""; }}>Remove</GhostButton></div>}
-      {review ? <GhostButton disabled={busy || (!paste.trim() && !image)} onClick={submit} className="mt-3 flex items-center justify-center gap-2">{busy ? <><Loader2 className="h-4 w-4 animate-spin" /> Reading event details…</> : "Read updated source"}</GhostButton> : <PrimaryButton disabled={busy || (!paste.trim() && !image)} onClick={submit} className="mt-4 flex items-center justify-center gap-2">{busy ? <><Loader2 className="h-4 w-4 animate-spin" /> Reading event details…</> : <>Continue <ArrowRight className="h-4 w-4" /></>}</PrimaryButton>}
-    </div> : <GhostButton onClick={() => setExpanded(true)} className="mt-5 flex items-center justify-between gap-3 border-0 bg-muted/50 px-3 py-3 text-left text-xs text-muted-foreground"><span className="min-w-0 truncate">{paste.trim() || imageName || "Paste a link or event details"}</span><ChevronDown className="h-4 w-4 shrink-0" /></GhostButton>}
-    <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" aria-label="Event screenshot" onChange={(e) => void chooseImage(e.target.files?.[0])} />
-    <div className="mt-2 grid grid-cols-2 gap-2">
-      <GhostButton disabled={busy || saving} onClick={() => { setExpanded(true); fileInput.current?.click(); }} className="flex items-center justify-center gap-2 border-0 bg-transparent px-1 text-[13px] text-muted-foreground shadow-none"><ImagePlus className="h-4 w-4 shrink-0" /> Upload screenshot</GhostButton>
-      <GhostButton disabled={busy || saving} onClick={() => { showReview(true); setError(""); }} className="flex items-center justify-center gap-2 border-0 bg-transparent px-1 text-[13px] text-muted-foreground shadow-none"><Pencil className="h-4 w-4 shrink-0" /> Enter manually</GhostButton>
-    </div>
+    {expanded ? <div className={review ? "mt-4" : "mt-6"}>
+      <label htmlFor="event-source" className="mb-2 block text-sm font-semibold">Paste event details</label>
+      <textarea id="event-source" value={paste} maxLength={12000} disabled={busy || saving} onChange={(e) => { setPaste(e.target.value); setError(""); }} rows={review ? 3 : 5} placeholder="Event description, agenda, invite text…" className={inputClass + " max-h-72 resize-y leading-relaxed"} />
+      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Not sure what to paste? Copy the event description, agenda, or invite text.</p>
+      {review ? <GhostButton disabled={busy || !paste.trim()} onClick={submit} className="mt-4 flex items-center justify-center gap-2">{busy ? <><Loader2 className="h-4 w-4 animate-spin" /> Reading event details…</> : "Read updated details"}</GhostButton> : <PrimaryButton disabled={busy || !paste.trim()} onClick={submit} className="mt-5 flex items-center justify-center gap-2">{busy ? <><Loader2 className="h-4 w-4 animate-spin" /> Reading event details…</> : "Pull out the key details"}</PrimaryButton>}
+    </div> : <GhostButton onClick={() => setExpanded(true)} className="mt-5 flex items-center justify-between gap-3 border-0 bg-muted/50 px-3 py-3 text-left text-xs text-muted-foreground"><span className="min-w-0 truncate">{paste.trim() || "Paste event details"}</span><ChevronDown className="h-4 w-4 shrink-0" /></GhostButton>}
+    {!review && <button type="button" disabled={busy || saving} onClick={() => { showReview(true); setError(""); }} className="mx-auto mt-3 flex items-center gap-1.5 px-2 py-2 text-[13px] text-muted-foreground underline-offset-4 hover:underline disabled:opacity-50"><Pencil className="h-3.5 w-3.5" /> Enter manually</button>}
     {error && <p role="alert" className="mt-3 text-sm leading-relaxed text-foreground">{error}</p>}
     {review && <section ref={quickCheck} className="mt-5 border-t border-border pt-5">
       <h2 className="text-sm font-semibold text-primary">Quick check</h2>
