@@ -67,7 +67,7 @@ function AddEvent() {
     const eventGoal = resolveEventGoal(goalChoice, profile?.goal);
     const id = actions.addEvent({ ...confirmed, eventGoal });
     actions.setActive(id);
-    const base = fallbackPrep(profile, confirmed.type, confirmed);
+    const base = fallbackPrep(profile, confirmed.type, { ...confirmed, eventGoal });
     actions.updateEvent(id, { prep: base });
     void nav({ to: "/prep/$id", params: { id } });
     const result = await ai<Prep>("prep", `${professionalContext(profile?.stage)}; field: ${profile?.industry}; industry or specialty: ${profile?.specialty || profile?.exploring || "not specified"}; goal tonight: ${eventGoal || profile?.goal || "not specified"}; self-reported challenges: ${profile?.challenges?.join("; ") || "not specified"}. Do not infer personality traits. Their usual intro: "${profile?.intro || "not specified"}".
