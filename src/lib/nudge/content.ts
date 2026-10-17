@@ -261,7 +261,7 @@ export function wordCount(s: string) {
 export function guessEvent(text: string) {
   const lower = text.toLowerCase();
   const type =
-    EVENT_TYPES.find((t) => lower.includes(t.toLowerCase().split(" ")[0])) ??
+    EVENT_TYPES.find((t) => lower.includes(t.toLowerCase().split(" ")[0]!)) ??
     (lower.includes("drinks") || lower.includes("networking") ? "Mixer" : lower.includes("panel") ? "Panel discussion" : "Meetup");
   const firstLine = text.split("\n").map((l) => l.trim()).find((l) => l.length > 3 && !l.startsWith("http")) ?? "";
   return { name: firstLine.slice(0, 70), type, topic: "" };

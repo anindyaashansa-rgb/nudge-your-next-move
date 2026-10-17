@@ -36,7 +36,7 @@ function Room() {
 
   const open = (s: string) => {
     setSit(s);
-    setCards(NUDGES[s]);
+    setCards(NUDGES[s] ?? []);
     setIdx(0);
     setCheer(false);
   };
