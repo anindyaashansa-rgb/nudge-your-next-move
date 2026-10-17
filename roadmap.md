@@ -7,6 +7,6 @@
 
 # Primary networking goal
 
-- [x] Replace goal choices and add reviewable single-select cards with helper text.
+- [x] Use simplified goal labels without helper text in reviewable single-select cards.
 - [x] Require a custom answer for Something else and preserve back navigation.
 - [x] Test goal validation and verify onboarding selection and continuation.

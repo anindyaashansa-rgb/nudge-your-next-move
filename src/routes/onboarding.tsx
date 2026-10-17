@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Loader2, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { actions } from "@/lib/nudge/store";
-import { FEELINGS, GOALS, GOAL_HELPERS, INDUSTRIES, INDUSTRY_HELPERS, STAGES, STAGE_HELPERS, fallbackIntros, professionalContext, resolveGoal, resolveStage } from "@/lib/nudge/content";
+import { FEELINGS, GOALS, INDUSTRIES, INDUSTRY_HELPERS, STAGES, STAGE_HELPERS, fallbackIntros, professionalContext, resolveGoal, resolveStage } from "@/lib/nudge/content";
 import { ai } from "@/lib/nudge/ai.functions";
 import type { Profile } from "@/lib/nudge/types";
 import { Card, Chip, GhostButton, OptionButton, PrimaryButton, Shell, Wordmark } from "@/components/nudge/ui";
@@ -138,7 +138,6 @@ function Onboarding() {
               {GOALS.map((o) => (
                 <OptionButton key={o} showCheck selected={goalSelection === o} onClick={() => setGoalSelection(o)}>
                   <span className="block font-semibold">{o}</span>
-                  {GOAL_HELPERS[o] && <span className="mt-1 block text-sm text-muted-foreground">{GOAL_HELPERS[o]}</span>}
                 </OptionButton>
               ))}
             </div>

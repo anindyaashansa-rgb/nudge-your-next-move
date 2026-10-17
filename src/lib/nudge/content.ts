@@ -48,24 +48,15 @@ export const INDUSTRY_HELPERS: Record<string, string> = {
   "Design & UX": "UX/UI, research, service design",
 };
 export const GOALS = [
-  "Understand the local ecosystem",
+  "Understand the local professional scene",
   "Build relationships with peers",
-  "Explore career opportunities",
-  "Learn from experienced people",
-  "Find collaborators",
-  "Share what I’m building",
-  "Get more comfortable networking",
+  "Explore jobs and career opportunities",
+  "Get advice from experienced people",
+  "Find collaborators or project partners",
+  "Share and discuss what I’m building",
+  "Feel more comfortable networking",
   "Something else",
 ];
-export const GOAL_HELPERS: Record<string, string> = {
-  "Understand the local ecosystem": "Learn how the industry, companies and community work here",
-  "Build relationships with peers": "Meet people doing similar work and stay connected",
-  "Explore career opportunities": "Learn about roles, teams and where you might fit",
-  "Learn from experienced people": "Get perspective, advice or mentorship",
-  "Find collaborators": "Meet people you could build or work with",
-  "Share what I’m building": "Get feedback, visibility or meet interested people",
-  "Get more comfortable networking": "Make professional events feel easier over time",
-};
 
 export function resolveGoal(selection: string | null | undefined, other = ""): string | undefined {
   if (!selection || !GOALS.includes(selection)) return undefined;
