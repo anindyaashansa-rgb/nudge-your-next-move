@@ -58,7 +58,7 @@ const bounded = (maxWords: number, maxSentences: number) => z.string().trim().mi
   .refine((s) => (s.match(/[.!?]+(?:[”’"']|$|\s)/g) ?? []).length <= maxSentences);
 export const roomNudgeSchema = z.object({
   nextMove: bounded(38, 2), cue: bounded(24, 1),
-  example: bounded(19, 1).max(160).refine((s) => !/[\r\n]/.test(s)).nullable(),
+  example: z.string().trim().min(1).max(160).refine((s) => words(s) < 20 && !/[\r\n]/.test(s) && (s.match(/[.!?]+(?:[”’"']|$|\s)/g) ?? []).length <= 1).nullable(),
   forNow: bounded(24, 1),
 }).strict().refine((n) => words([n.nextMove, n.cue, n.example ?? "", n.forNow].join(" ")) <= 80);
 export const ROOM_OUTPUT_SCHEMA = {
