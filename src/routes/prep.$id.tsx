@@ -33,7 +33,7 @@ function PrepPage() {
   const anchor = prep.anchors[alt % prep.anchors.length] ?? "";
 
   if (isDemo) return <Shell nav={false}>
-    <p className="text-xs text-muted-foreground">Fixed sample preparation · Maya</p>
+    <p className="text-xs text-muted-foreground">{e.demoReflectionApproved ? "Fixed sample preparation · Maya’s approved reflection" : "Fixed sample preparation · Maya"}</p>
     <h1 className="mt-3 font-display text-3xl">30-second prep</h1>
     <p className="mt-2 text-sm text-muted-foreground">{e.name}</p>
     <div className="mt-6 space-y-5">
@@ -41,7 +41,7 @@ function PrepPage() {
       <section><CardLabel>How to start</CardLabel><Phrase text={DEMO_STORY.opener} /></section>
       <section><CardLabel>If they ask “What do you do?”</CardLabel><Phrase text={DEMO_STORY.intro} /></section>
       <section><CardLabel>Two easy questions</CardLabel><div className="space-y-2">{prep.keepGoing.slice(0, 2).map(q => <Phrase key={q} text={q} />)}</div></section>
-      <section><CardLabel>Your first move</CardLabel><p className="text-[15px] leading-relaxed">{DEMO_STORY.firstMove}</p></section>
+      <section><CardLabel>Your first move</CardLabel><p className="text-[15px] leading-relaxed">{e.demoReflectionApproved ? DEMO_STORY.nextTime : DEMO_STORY.firstMove}</p></section>
     </div>
     <PrimaryButton className="mt-7" onClick={() => { actions.setActive(e.id); void nav({ to: "/room/$id", params: { id: e.id } }); }}>I’m here — give me a nudge</PrimaryButton>
     <GhostButton className="mt-2 border-0 text-muted-foreground" onClick={() => void nav({ to: "/demo" })}>Back to Maya’s event</GhostButton>

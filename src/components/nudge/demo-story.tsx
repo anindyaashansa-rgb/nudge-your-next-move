@@ -63,6 +63,7 @@ export function DemoNextTime() {
     <section className="mt-6"><CardLabel>Try next time</CardLabel><p className="text-[15px] leading-relaxed">{DEMO_STORY.nextTime}</p></section>
     <PrimaryButton className="mt-8" onClick={() => actions.updateEvent(DEMO_EVENT_ID, { demoReflectionApproved: !approved })}>{approved ? <><Check className="mr-2 inline h-4 w-4" />Saved for Maya’s next event</> : "Keep this for next time"}</PrimaryButton>
     {approved && <p role="status" className="mt-3 text-sm text-muted-foreground">Maya’s approved reflection · Demo only</p>}
+    {approved && <GhostButton className="mt-3 border-primary/40 bg-primary/5" onClick={() => void nav({ to: "/prep/$id", params: { id: DEMO_EVENT_ID } })}>See Maya’s next prep</GhostButton>}
     <GhostButton className="mt-3" onClick={() => { actions.startDemo(); void nav({ to: "/demo" }); }}>Restart demo</GhostButton>
     <GhostButton className="mt-2 border-0 text-muted-foreground" onClick={() => { actions.exitDemo(); void nav({ to: "/onboarding" }); }}>Get started with my own profile</GhostButton>
   </>;
