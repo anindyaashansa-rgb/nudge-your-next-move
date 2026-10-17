@@ -16,3 +16,8 @@
 - [x] Add reviewable up-to-two challenge choices, count, replacement, and custom validation.
 - [x] Preserve navigation and store skipped challenges without personality inference.
 - [x] Test selection rules and verify onboarding continuation and saved answers.
+
+# City selection
+
+- [x] Allow selecting any typed city while retaining starter suggestions.
+- [x] Test custom cities and verify onboarding summary readback.

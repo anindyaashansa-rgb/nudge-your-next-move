@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { actions } from "@/lib/nudge/store";
-import { CHALLENGES, GOALS, INDUSTRIES, INDUSTRY_HELPERS, PLACE_TENURES, STAGES, STAGE_HELPERS, replaceChallenge, resolveChallenges, resolveGoal, resolveStage, searchCities, toggleChallenge } from "@/lib/nudge/content";
+import { CHALLENGES, GOALS, INDUSTRIES, INDUSTRY_HELPERS, PLACE_TENURES, STAGES, STAGE_HELPERS, cityOptions, replaceChallenge, resolveChallenges, resolveGoal, resolveStage, toggleChallenge } from "@/lib/nudge/content";
 import type { Profile } from "@/lib/nudge/types";
 import { Card, Chip, GhostButton, OptionButton, PrimaryButton, Shell, Wordmark } from "@/components/nudge/ui";
 
@@ -37,7 +37,7 @@ function Onboarding() {
   const [cityQuery, setCityQuery] = useState("");
   const [location, setLocation] = useState<string | null>(null);
   const [tenure, setTenure] = useState<string | null>(null);
-  const cityMatches = location ? [] : searchCities(cityQuery);
+  const cityMatches = location ? [] : cityOptions(cityQuery);
   const total = 5;
   const Q = ({ children }: { children: React.ReactNode }) => <h1 className="font-display text-[28px] leading-tight">{children}</h1>;
 
@@ -209,8 +209,8 @@ function Onboarding() {
               {cityMatches.length > 0 && (
                 <ul id="city-list" role="listbox" className="absolute inset-x-0 top-full z-10 mt-1 overflow-hidden rounded-2xl border border-border bg-card shadow-soft">
                   {cityMatches.map((c) => (
-                    <li key={c} role="option" aria-selected={false}>
-                      <button type="button" onClick={() => { setLocation(c); setCityQuery(c); }} className="w-full px-4 py-3 text-left text-[15px] hover:bg-muted">{c}</button>
+                    <li key={c} role="presentation">
+                      <GhostButton type="button" role="option" aria-selected={false} onClick={() => { setLocation(c); setCityQuery(c); }} className="rounded-none border-0 px-4 py-3 text-left text-[15px] hover:bg-muted">{c === cityQuery.trim() ? `Use “${c}”` : c}</GhostButton>
                     </li>
                   ))}
                 </ul>

@@ -86,8 +86,24 @@ describe("guardrail: suggested phrases stay under 20 words", () => {
   });
 });
 
-import { searchCities as _sc } from "./content";
+import { cityOptions, searchCities as _sc } from "./content";
 describe("searchCities", () => {
   it("finds Warsaw, Poland", () => { expect(_sc("wars")[0]).toBe("Warsaw, Poland"); });
   it("returns nothing for empty query", () => { expect(_sc("  ")).toEqual([]); });
+});
+
+describe("city selection", () => {
+  it("allows selecting a city outside the starter list", () => {
+    expect(cityOptions("  Łowicz, Poland  ")).toEqual(["Łowicz, Poland"]);
+  });
+  it("keeps a typed city selectable even when starter suggestions match", () => {
+    expect(cityOptions("York")).toContain("New York, United States");
+    expect(cityOptions("York")).toContain("York");
+  });
+  it("does not duplicate an exact starter city regardless of case", () => {
+    expect(cityOptions("warsaw, poland")).toEqual(["Warsaw, Poland"]);
+  });
+  it("does not allow selecting a blank city", () => {
+    expect(cityOptions("   ")).toEqual([]);
+  });
 });
