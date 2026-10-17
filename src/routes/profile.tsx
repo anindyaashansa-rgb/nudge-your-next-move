@@ -2,7 +2,6 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Moon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
 import { actions, useNudge } from "@/lib/nudge/store";
-import { PRESETS, fallbackPrep } from "@/lib/nudge/content";
 import { Card, GhostButton, Shell, Wordmark } from "@/components/nudge/ui";
 
 export const Route = createFileRoute("/profile")({
@@ -20,7 +19,7 @@ export const Route = createFileRoute("/profile")({
 });
 
 function ProfilePage() {
-  const { profile } = useNudge();
+  const { profile, isDemo } = useNudge();
   const nav = useNavigate();
   const [dark, setDark] = useState(false);
   useEffect(() => setDark(document.documentElement.classList.contains("dark")), []);
@@ -32,25 +31,21 @@ function ProfilePage() {
   };
 
   const loadDemo = () => {
-    const p = profile ?? { stage: "International student", industry: "Technology", goal: "Meet peers in similar roles", feeling: "I find it hard to start conversations", intro: "I'm studying data science and I'm curious about climate tech." };
-    actions.setProfile(p);
-    PRESETS.slice(0, 2).forEach((pr, i) => {
-      const id = actions.addEvent({ ...pr, target: i === 0 ? "Have 1 real conversation" : "Have 2–3 conversations" });
-      actions.updateEvent(id, { prep: fallbackPrep(p, pr.type) });
-    });
-    nav({ to: "/" });
+    const id = actions.startDemo();
+    void nav({ to: "/prep/$id", params: { id } });
   };
 
   return (
     <Shell>
       <Wordmark />
       <h1 className="mt-8 font-display text-3xl">Profile</h1>
+      {isDemo && <p className="mt-2 text-sm text-muted-foreground">Fictional sample profile</p>}
       {profile && (
         <Card className="mt-5 space-y-3">
-          {[["Where you are", profile.stage], ["Field", profile.industry], ["Goal", profile.goal], ["How events feel", profile.feeling], ["Your line", `“${profile.intro}”`]].map(([k, v]) => (
+          {[["Where you are", profile.stage], ["Field", profile.industry], ["Exploring", profile.exploring], ["Goal", profile.goal], ["Challenges", profile.challenges?.join("; ")], ["Location", profile.location], ["How events feel", profile.feeling], ["Your line", profile.intro]].filter(([, value]) => value).map(([k, v]) => (
             <div key={k}><p className="text-xs uppercase tracking-wider text-muted-foreground">{k}</p><p className="text-[15px]">{v}</p></div>
           ))}
-          <Link to="/onboarding" className="inline-block pt-1 text-sm font-medium text-primary">Edit profile</Link>
+          {!isDemo && <Link to="/onboarding" className="inline-block pt-1 text-sm font-medium text-primary">Edit profile</Link>}
         </Card>
       )}
       <Link to="/say" className="mt-3 flex items-center justify-between rounded-3xl border border-border bg-card p-5">
@@ -61,8 +56,8 @@ function ProfilePage() {
         <GhostButton onClick={toggle} className="flex items-center justify-between">
           <span>{dark ? "Dark mode" : "Light mode"}</span>{dark ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
         </GhostButton>
-        <GhostButton onClick={loadDemo}>Load demo events</GhostButton>
-        <GhostButton onClick={() => { if (confirm("Reset all Nudge data?")) { actions.reset(); nav({ to: "/" }); } }} className="text-destructive">Reset demo data</GhostButton>
+        <GhostButton onClick={loadDemo}>{isDemo ? "Restart demo" : "Try the demo"}</GhostButton>
+        {!isDemo && <GhostButton onClick={() => { if (confirm("Reset all Nudge data?")) { actions.reset(); nav({ to: "/" }); } }} className="text-destructive">Reset Nudge data</GhostButton>}
       </div>
     </Shell>
   );

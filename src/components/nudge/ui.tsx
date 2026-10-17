@@ -1,8 +1,8 @@
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { Check, Copy, Home, Mic2, Sparkles, User, Volume2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { useNudge } from "@/lib/nudge/store";
+import { actions, useNudge } from "@/lib/nudge/store";
 
 export function Wordmark({ className }: { className?: string }) {
   return <span className={cn("font-display text-2xl tracking-tight text-foreground", className)}>Nudge<span className="text-primary">.</span></span>;
@@ -11,10 +11,20 @@ export function Wordmark({ className }: { className?: string }) {
 export function Shell({ children, nav = true, className }: { children: ReactNode; nav?: boolean; className?: string }) {
   return (
     <div className={cn("min-h-screen bg-background text-foreground", className)}>
-      <div className={cn("mx-auto flex min-h-screen max-w-md flex-col px-5 pt-6", nav ? "pb-28" : "pb-8")}>{children}</div>
+      <div className={cn("mx-auto flex min-h-screen max-w-md flex-col px-5 pt-6", nav ? "pb-28" : "pb-8")}><DemoBanner />{children}</div>
       {nav && <BottomNav />}
     </div>
   );
+}
+
+export function DemoBanner() {
+  const { isDemo } = useNudge();
+  const navigate = useNavigate();
+  if (!isDemo) return null;
+  return <div className="mb-5 flex items-center justify-between gap-3 border-b border-border pb-3">
+    <span className="rounded-full bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary">Demo · Sample data</span>
+    <GhostButton className="w-auto border-0 bg-transparent px-2 py-2 text-xs text-muted-foreground" onClick={() => { actions.exitDemo(); void navigate({ to: "/" }); }}>Exit demo</GhostButton>
+  </div>;
 }
 
 function BottomNav() {

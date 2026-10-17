@@ -9,7 +9,19 @@ export const eventFactsSchema = z.object({
   format: z.string().nullable(),
   languageEvidence: z.string().nullable(),
   formatEvidence: z.string().nullable(),
+  networkingText: z.string().nullable().optional(),
+  networkingEvidence: z.string().nullable().optional(),
+  registrationText: z.string().nullable().optional(),
+  registrationEvidence: z.string().nullable().optional(),
 }).strict();
+
+const EXTRACTION_KEYS = ["name", "dateText", "venue", "topic", "language", "format", "languageEvidence", "formatEvidence", "networkingText", "networkingEvidence", "registrationText", "registrationEvidence"];
+export const eventExtractionSchema = {
+  type: "object",
+  properties: Object.fromEntries(EXTRACTION_KEYS.map((key) => [key, { type: ["string", "null"] }])),
+  required: EXTRACTION_KEYS,
+  additionalProperties: false,
+};
 
 export type EventFacts = {
   name: string;
@@ -18,16 +30,19 @@ export type EventFacts = {
   topic: string;
   language: string;
   format: string;
+  networkingText: string;
+  registrationText: string;
 };
 
-export const EMPTY_EVENT: EventFacts = { name: "", dateText: "", venue: "", topic: "", language: "", format: "" };
+export const EMPTY_EVENT: EventFacts = { name: "", dateText: "", venue: "", topic: "", language: "", format: "", networkingText: "", registrationText: "" };
 export const EVENT_FIELDS: { key: keyof EventFacts; label: string }[] = [
   { key: "name", label: "Event title" },
   { key: "dateText", label: "Date/time" },
   { key: "venue", label: "Venue/city" },
   { key: "topic", label: "Main topic(s)" },
   { key: "language", label: "Event language" },
-  { key: "format", label: "Event format" },
+  { key: "networkingText", label: "Networking from" },
+  { key: "registrationText", label: "Registration" },
 ];
 
 export const SAMPLE_EVENT: EventFacts = { ...EMPTY_EVENT, name: "Product & AI Community Night", venue: "Sample community space", topic: "Product and AI", format: "Short talks and networking" };
@@ -41,11 +56,21 @@ export function normalizeEventFacts(value: unknown, sourceText?: string): EventF
   const parsed = eventFactsSchema.parse(value);
   const facts = { ...EMPTY_EVENT };
   for (const { key } of EVENT_FIELDS) facts[key] = parsed[key]?.trim() ?? "";
-  for (const key of ["language", "format"] as const) {
-    const evidence = parsed[key === "language" ? "languageEvidence" : "formatEvidence"]?.trim();
+  facts.format = parsed.format?.trim() ?? "";
+  const evidenceKeys = { language: "languageEvidence", format: "formatEvidence", networkingText: "networkingEvidence", registrationText: "registrationEvidence" } as const;
+  for (const key of ["language", "format", "networkingText", "registrationText"] as const) {
+    const evidence = parsed[evidenceKeys[key]]?.trim();
     if (!evidence || (sourceText !== undefined && !sourceText.toLowerCase().includes(evidence.toLowerCase()))) facts[key] = "";
   }
   return facts;
+}
+
+export function topicChips(topic: string): string[] {
+  return [...new Set(topic.split(/[,;\n|]+/).map((item) => item.trim()).filter(Boolean))].slice(0, 3);
+}
+
+export function applyEventOverrides(extracted: EventFacts, overrides: Partial<EventFacts>): EventFacts {
+  return { ...extracted, ...overrides };
 }
 
 export function confirmedEvent(facts: EventFacts, source: { sourceText?: string | undefined; sourceUrl?: string | undefined; isSample?: boolean }) {
@@ -59,6 +84,8 @@ export function confirmedEvent(facts: EventFacts, source: { sourceText?: string 
     topic: facts.topic.trim() || undefined,
     language: facts.language.trim() || undefined,
     format: facts.format.trim() || undefined,
+    networkingText: facts.networkingText.trim() || undefined,
+    registrationText: facts.registrationText.trim() || undefined,
     confirmed: true as const,
     ...source,
   };

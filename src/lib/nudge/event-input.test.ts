@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EMPTY_EVENT, SAMPLE_EVENT, confirmedEvent, eventSource, normalizeEventFacts, screenshotError } from "./event-input";
+import { EMPTY_EVENT, SAMPLE_EVENT, applyEventOverrides, confirmedEvent, eventSource, normalizeEventFacts, screenshotError, topicChips } from "./event-input";
 
 const extracted = { name: "Community Night", dateText: null, venue: null, topic: "AI", language: null, format: null, languageEvidence: null, formatEvidence: null };
 
@@ -37,5 +37,25 @@ describe("event intake facts", () => {
     expect(screenshotError({ type: "image/png", size: 0 })).not.toBeNull();
     expect(screenshotError({ type: "image/png", size: 5 * 1024 * 1024 + 1 })).not.toBeNull();
     expect(screenshotError({ type: "image/heic", size: 1000 })).not.toBeNull();
+  });
+  it("keeps at most three concise distinct topics", () => {
+    expect(topicChips("Product; AI; Careers; Design; AI")).toEqual(["Product", "AI", "Careers"]);
+  });
+  it("does not invent networking timing from an event start time", () => {
+    expect(normalizeEventFacts({ ...extracted, networkingText: "18:00" }, "Event starts at 18:00").networkingText).toBe("");
+  });
+  it("keeps explicit agenda networking periods with source evidence", () => {
+    expect(normalizeEventFacts({ ...extracted, networkingText: "19:30", networkingEvidence: "19:30 Networking" }, "18:00 Talks\n19:30 Networking").networkingText).toBe("19:30");
+  });
+  it("keeps registration timing only with explicit source evidence", () => {
+    expect(normalizeEventFacts({ ...extracted, registrationText: "17:45", registrationEvidence: "17:45 Registration" }, "17:45 Registration").registrationText).toBe("17:45");
+    expect(normalizeEventFacts({ ...extracted, registrationText: "17:45", registrationEvidence: "17:45 Registration" }, "Event starts 18:00").registrationText).toBe("");
+  });
+  it("lets user edits including cleared values override later extraction", () => {
+    const updated = applyEventOverrides({ ...EMPTY_EVENT, name: "AI title", venue: "AI venue" }, { name: "My corrected title", venue: "" });
+    expect(confirmedEvent(updated, {})).toMatchObject({ name: "My corrected title", venue: undefined });
+  });
+  it("allows preparation without a date, venue, or language", () => {
+    expect(confirmedEvent({ ...EMPTY_EVENT, name: "An event" }, {})).toMatchObject({ name: "An event", dateText: undefined, venue: undefined, language: undefined });
   });
 });

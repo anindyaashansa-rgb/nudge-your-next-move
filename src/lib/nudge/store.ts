@@ -1,17 +1,26 @@
 import { useSyncExternalStore } from "react";
 import type { NudgeEvent, NudgeState, Profile } from "./types";
+import { createDemoState, DEMO_EVENT_ID } from "./demo";
 
 const KEY = "nudge.v1";
+const DEMO_KEY = "nudge.demo.v1";
 const EMPTY: NudgeState = { profile: null, events: [], activeEventId: null };
 
 let state: NudgeState = EMPTY;
 let loaded = false;
+let demo = false;
 const listeners = new Set<() => void>();
 
 function load() {
   if (loaded || typeof window === "undefined") return;
   loaded = true;
   try {
+    const sample = sessionStorage.getItem(DEMO_KEY);
+    if (sample) {
+      state = JSON.parse(sample);
+      demo = true;
+      return;
+    }
     const raw = localStorage.getItem(KEY);
     if (raw) state = { ...EMPTY, ...JSON.parse(raw) };
   } catch {
@@ -22,7 +31,8 @@ function load() {
 function set(next: NudgeState) {
   state = next;
   try {
-    localStorage.setItem(KEY, JSON.stringify(state));
+    if (demo) sessionStorage.setItem(DEMO_KEY, JSON.stringify(state));
+    else localStorage.setItem(KEY, JSON.stringify(state));
   } catch {
     /* ignore */
   }
@@ -46,10 +56,27 @@ export function useNudge() {
     () => true,
     () => false,
   );
-  return { ...s, hydrated };
+  return { ...s, hydrated, isDemo: hydrated && demo };
 }
 
 export const actions = {
+  startDemo() {
+    load();
+    demo = true;
+    set(createDemoState());
+    return DEMO_EVENT_ID;
+  },
+  exitDemo() {
+    demo = false;
+    state = EMPTY;
+    try {
+      sessionStorage.removeItem(DEMO_KEY);
+      const raw = localStorage.getItem(KEY);
+      if (raw) state = { ...EMPTY, ...JSON.parse(raw) };
+    } catch { /* ignore */ }
+    loaded = true;
+    listeners.forEach((l) => l());
+  },
   setProfile(profile: Profile) {
     set({ ...state, profile });
   },

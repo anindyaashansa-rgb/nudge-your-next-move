@@ -24,6 +24,8 @@ export type NudgeEvent = {
   type: string;
   date?: string | undefined;
   dateText?: string | undefined;
+  networkingText?: string | undefined;
+  registrationText?: string | undefined;
   language?: string | undefined;
   format?: string | undefined;
   sourceText?: string | undefined;

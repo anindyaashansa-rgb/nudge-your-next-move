@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Check, MessageCircle, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { actions, useNudge } from "@/lib/nudge/store";
-import { fallbackPrep, shortTarget } from "@/lib/nudge/content";
+import { fallbackPrep, NUDGES, shortTarget } from "@/lib/nudge/content";
 import { Card, CardLabel, CopyButton, GhostButton, Phrase, PrimaryButton, Shell, SpeakButton } from "@/components/nudge/ui";
 
 export const Route = createFileRoute("/prep/$id")({
@@ -22,7 +22,7 @@ export const Route = createFileRoute("/prep/$id")({
 function PrepPage() {
   const { id } = Route.useParams();
   const nav = useNavigate();
-  const { events, profile, hydrated } = useNudge();
+  const { events, profile, hydrated, isDemo } = useNudge();
   const [alt, setAlt] = useState(0);
   const [saved, setSaved] = useState(false);
   const e = events.find((x) => x.id === id);
@@ -35,24 +35,33 @@ function PrepPage() {
     <Shell>
       <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">30-second prep · {e.type}</p>
       <h1 className="mt-1 font-display text-3xl leading-tight">{e.name}</h1>
+      {isDemo && <>
+        <p className="mt-2 text-xs text-muted-foreground">Fictional event · Fixed sample preparation</p>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{e.dateText}<br />{e.venue}<br />{e.format} · {e.language}</p>
+      </>}
       <p className="mt-2 inline-flex self-start rounded-full bg-muted px-3 py-1 text-xs">Target: {shortTarget(e.target)}</p>
 
       <div className="mt-6 space-y-3">
         <Card>
-          <CardLabel>Your anchor line</CardLabel>
+          <CardLabel>Answer to “What do you do?”</CardLabel>
           <p key={alt} className="animate-rise font-display text-xl leading-snug">“{anchor}”</p>
           <div className="mt-3 flex items-center justify-between">
-            <button onClick={() => setAlt(alt + 1)} className="inline-flex items-center gap-1.5 text-sm font-medium text-primary"><RefreshCw className="h-3.5 w-3.5" /> See alternative</button>
+            <GhostButton onClick={() => setAlt(alt + 1)} className="inline-flex w-auto items-center gap-1.5 border-0 bg-transparent px-0 py-2 text-sm font-medium text-primary"><RefreshCw className="h-3.5 w-3.5" /> See alternative</GhostButton>
             <div className="flex"><SpeakButton text={anchor} /><CopyButton text={anchor} /></div>
           </div>
         </Card>
         <Card className="[animation-delay:60ms]">
-          <CardLabel>3 easy openers</CardLabel>
+          <CardLabel>How to start</CardLabel>
           <div className="space-y-2">{prep.openers.slice(0, 3).map((o) => <Phrase key={o} text={o} />)}</div>
         </Card>
         <Card className="[animation-delay:120ms]">
-          <CardLabel>Keep it going</CardLabel>
+          <CardLabel>{e.isSample ? "Two event-specific questions" : "Keep it going"}</CardLabel>
           <div className="space-y-2">{prep.keepGoing.slice(0, 2).map((o) => <Phrase key={o} text={o} />)}</div>
+        </Card>
+        <Card>
+          <CardLabel>First move</CardLabel>
+          <p className="text-[15px] leading-relaxed">{NUDGES["arrived"]?.[0]?.action}</p>
+          <Link to="/room/$id" params={{ id: e.id }} className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-primary">I'm here — give me a nudge <ArrowRight className="h-4 w-4" /></Link>
         </Card>
         <Card className="[animation-delay:180ms]">
           <CardLabel>Graceful exit</CardLabel>
