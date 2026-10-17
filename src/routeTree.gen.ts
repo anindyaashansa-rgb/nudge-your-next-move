@@ -10,10 +10,12 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ConversationsRouteImport } from './routes/conversations'
 import { Route as DemoRouteImport } from './routes/demo'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as SayRouteImport } from './routes/say'
+import { Route as ConversationsIdRouteImport } from './routes/conversations_.$id'
 import { Route as DemoIndexRouteImport } from './routes/demo.index'
 import { Route as DemoAfterRouteImport } from './routes/demo.after'
 import { Route as DemoFollowUpRouteImport } from './routes/demo.follow-up'
@@ -25,6 +27,11 @@ import { Route as RoomIdRouteImport } from './routes/room.$id'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConversationsRoute = ConversationsRouteImport.update({
+  id: '/conversations',
+  path: '/conversations',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DemoRoute = DemoRouteImport.update({
@@ -45,6 +52,11 @@ const ProfileRoute = ProfileRouteImport.update({
 const SayRoute = SayRouteImport.update({
   id: '/say',
   path: '/say',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConversationsIdRoute = ConversationsIdRouteImport.update({
+  id: '/conversations_/$id',
+  path: '/conversations/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DemoIndexRoute = DemoIndexRouteImport.update({
@@ -85,10 +97,12 @@ const RoomIdRoute = RoomIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/conversations': typeof ConversationsRoute
   '/demo': typeof DemoRouteWithChildren
   '/onboarding': typeof OnboardingRoute
   '/profile': typeof ProfileRoute
   '/say': typeof SayRoute
+  '/conversations/$id': typeof ConversationsIdRoute
   '/demo/after': typeof DemoAfterRoute
   '/demo/follow-up': typeof DemoFollowUpRoute
   '/demo/next-time': typeof DemoNextTimeRoute
@@ -99,9 +113,11 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/conversations': typeof ConversationsRoute
   '/onboarding': typeof OnboardingRoute
   '/profile': typeof ProfileRoute
   '/say': typeof SayRoute
+  '/conversations/$id': typeof ConversationsIdRoute
   '/demo/after': typeof DemoAfterRoute
   '/demo/follow-up': typeof DemoFollowUpRoute
   '/demo/next-time': typeof DemoNextTimeRoute
@@ -113,10 +129,12 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/conversations': typeof ConversationsRoute
   '/demo': typeof DemoRouteWithChildren
   '/onboarding': typeof OnboardingRoute
   '/profile': typeof ProfileRoute
   '/say': typeof SayRoute
+  '/conversations_/$id': typeof ConversationsIdRoute
   '/demo/after': typeof DemoAfterRoute
   '/demo/follow-up': typeof DemoFollowUpRoute
   '/demo/next-time': typeof DemoNextTimeRoute
@@ -129,10 +147,12 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/conversations'
     | '/demo'
     | '/onboarding'
     | '/profile'
     | '/say'
+    | '/conversations/$id'
     | '/demo/after'
     | '/demo/follow-up'
     | '/demo/next-time'
@@ -143,9 +163,11 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/conversations'
     | '/onboarding'
     | '/profile'
     | '/say'
+    | '/conversations/$id'
     | '/demo/after'
     | '/demo/follow-up'
     | '/demo/next-time'
@@ -156,10 +178,12 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/conversations'
     | '/demo'
     | '/onboarding'
     | '/profile'
     | '/say'
+    | '/conversations_/$id'
     | '/demo/after'
     | '/demo/follow-up'
     | '/demo/next-time'
@@ -171,10 +195,12 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ConversationsRoute: typeof ConversationsRoute
   DemoRoute: typeof DemoRouteWithChildren
   OnboardingRoute: typeof OnboardingRoute
   ProfileRoute: typeof ProfileRoute
   SayRoute: typeof SayRoute
+  ConversationsIdRoute: typeof ConversationsIdRoute
   EventsNewRoute: typeof EventsNewRoute
   PrepIdRoute: typeof PrepIdRoute
   RoomIdRoute: typeof RoomIdRoute
@@ -187,6 +213,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/conversations': {
+      id: '/conversations'
+      path: '/conversations'
+      fullPath: '/conversations'
+      preLoaderRoute: typeof ConversationsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/demo': {
@@ -215,6 +248,13 @@ declare module '@tanstack/react-router' {
       path: '/say'
       fullPath: '/say'
       preLoaderRoute: typeof SayRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/conversations_/$id': {
+      id: '/conversations_/$id'
+      path: '/conversations/$id'
+      fullPath: '/conversations/$id'
+      preLoaderRoute: typeof ConversationsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/demo/': {
@@ -287,10 +327,12 @@ const DemoRouteWithChildren = DemoRoute._addFileChildren(DemoRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ConversationsRoute: ConversationsRoute,
   DemoRoute: DemoRouteWithChildren,
   OnboardingRoute: OnboardingRoute,
   ProfileRoute: ProfileRoute,
   SayRoute: SayRoute,
+  ConversationsIdRoute: ConversationsIdRoute,
   EventsNewRoute: EventsNewRoute,
   PrepIdRoute: PrepIdRoute,
   RoomIdRoute: RoomIdRoute,
