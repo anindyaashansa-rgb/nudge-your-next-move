@@ -32,7 +32,7 @@ function ProfilePage() {
   };
 
   const loadDemo = () => {
-    const p = profile ?? { stage: "International student", industry: "Tech / Software", goal: "Meet peers in similar roles", feeling: "I find it hard to start conversations", intro: "I'm studying data science and I'm curious about climate tech." };
+    const p = profile ?? { stage: "International student", industry: "Technology", goal: "Meet peers in similar roles", feeling: "I find it hard to start conversations", intro: "I'm studying data science and I'm curious about climate tech." };
     actions.setProfile(p);
     PRESETS.slice(0, 2).forEach((pr, i) => {
       const id = actions.addEvent({ ...pr, target: i === 0 ? "Have 1 real conversation" : "Have 2–3 conversations" });
