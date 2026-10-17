@@ -1,0 +1,268 @@
+import type { NudgeCard, Prep, Profile, Situation } from "./types";
+
+export const STAGES = [
+  "International student",
+  "Recent graduate",
+  "Professional new to this city / country",
+  "Career changer",
+  "Other",
+];
+export const INDUSTRIES = [
+  "Tech / Software",
+  "Product & Design",
+  "Business & Finance",
+  "Marketing & Comms",
+  "Healthcare & Life Sciences",
+  "Engineering",
+  "Creative / Arts",
+  "Other",
+];
+export const GOALS = [
+  "Get a feel for the local professional scene",
+  "Meet peers in similar roles",
+  "Find mentors or career advice",
+  "Discover opportunities without pitching myself",
+  "Practice speaking English / professional communication",
+  "Expand my broader network",
+];
+export const FEELINGS = [
+  "I dread them and feel awkward",
+  "I find it hard to start conversations",
+  "I do okay once talking, but approach feels hard",
+  "I am fine, but want better quality conversations",
+];
+export const EVENT_TYPES = [
+  "Meetup",
+  "Panel discussion",
+  "Mixer",
+  "Conference",
+  "Careers night",
+  "Workshop",
+  "Other",
+];
+
+export const PRESETS = [
+  { name: "Melbourne AI Founders Mixer", type: "Mixer", topic: "AI startups and founders", venue: "Collins St, Melbourne" },
+  { name: "Product Management Community Night", type: "Meetup", topic: "Product management", venue: "Cremorne" },
+  { name: "Women in Tech Networking Drinks", type: "Mixer", topic: "Women in technology", venue: "Southbank" },
+  { name: "Early Career Finance & Consulting Panel", type: "Panel discussion", topic: "Finance and consulting careers", venue: "CBD" },
+];
+
+export function industryShort(industry?: string) {
+  if (!industry || industry === "Other") return "your field";
+  return industry.split(" / ")[0].split(" & ")[0];
+}
+
+export function targetOptions(profile: Profile | null) {
+  return [
+    "Just stay for 45 minutes and observe",
+    "Have 1 real conversation",
+    "Have 2–3 conversations",
+    `Connect with someone working in ${industryShort(profile?.industry)}`,
+    "Find someone to ask 1 specific question to",
+  ];
+}
+
+export function shortTarget(t?: string) {
+  if (!t) return "Be curious";
+  if (t.startsWith("Just stay")) return "45 min, just observe";
+  if (t.startsWith("Have 1")) return "1 real conversation";
+  if (t.startsWith("Have 2")) return "2–3 conversations";
+  if (t.startsWith("Connect")) return t.replace("Connect with someone working in", "Meet someone in");
+  return "Ask 1 good question";
+}
+
+const STAGE_PHRASE: Record<string, string> = {
+  "International student": "I'm studying here",
+  "Recent graduate": "I just finished my degree",
+  "Professional new to this city / country": "I recently moved here",
+  "Career changer": "I'm moving into a new field",
+  Other: "I'm exploring what's next",
+};
+
+export function fallbackIntros(p: Partial<Profile>): string[] {
+  const field = industryShort(p.industry).toLowerCase();
+  const base = STAGE_PHRASE[p.stage ?? "Other"] ?? "I'm exploring what's next";
+  return [
+    `${base}, and I'm really interested in ${field}.`,
+    `I'm new to the ${field} scene here, so I'm mostly here to listen and learn.`,
+    `${base}. I'm curious how people here got into ${field}.`,
+  ];
+}
+
+const OPENERS: Record<string, string[]> = {
+  "Panel discussion": [
+    "What did you think of the panel so far?",
+    "Did any point from the speakers stay with you?",
+    "Have you been to one of these panels before?",
+  ],
+  Conference: [
+    "Which talk has been your favourite so far?",
+    "Is this your first time at this conference?",
+    "What made you pick this session?",
+  ],
+  Workshop: [
+    "Have you done a workshop like this before?",
+    "What are you hoping to take away today?",
+    "Did that last exercise make sense to you?",
+  ],
+  "Careers night": [
+    "Which companies have you chatted with so far?",
+    "Is this your first careers night here?",
+    "What area are you most curious about?",
+  ],
+};
+const DEFAULT_OPENERS = [
+  "Have you been to one of these before?",
+  "What brought you along tonight?",
+  "How do you know the organisers?",
+];
+
+export function fallbackPrep(p: Profile | null, eventType: string): Prep {
+  const anchors = p?.intro ? [p.intro, ...fallbackIntros(p ?? {}).slice(0, 2)] : fallbackIntros(p ?? {});
+  return {
+    anchors,
+    openers: OPENERS[eventType] ?? DEFAULT_OPENERS,
+    keepGoing: ["How did you get into that?", "What's keeping you busy at the moment?"],
+    exit: "Really nice meeting you. I'm going to grab a drink, but let's connect on LinkedIn.",
+    reality:
+      "Most people here feel slightly awkward too. You don't need to impress anyone, just be curious.",
+  };
+}
+
+export const SITUATIONS: Situation[] = [
+  { id: "arrived", label: "I just arrived and everyone is in groups" },
+  { id: "alone", label: "I'm standing alone holding a drink / looking at my phone" },
+  { id: "join", label: "I want to join a group of 2–3 people" },
+  { id: "died", label: "The conversation died and it feels awkward" },
+  { id: "leave", label: "I want to leave this conversation politely" },
+];
+
+export const NUDGES: Record<string, NudgeCard[]> = {
+  arrived: [
+    {
+      action: "Walk to the drinks or food table. It's the easiest place to start talking.",
+      words: "Hi! Have you tried any of the food yet?",
+      why: "People at the food table are waiting too, so a small comment feels normal.",
+    },
+    {
+      action: "Find the name-tag or welcome desk and ask a quick question.",
+      words: "Hi, is this your first time at this event?",
+      why: "Others near the entrance are often new as well and glad to chat.",
+    },
+    {
+      action: "Look for someone else standing alone near the edge of the room.",
+      words: "Hi, I'm new here. Mind if I say hello?",
+      why: "Someone alone is usually relieved when another person makes the first move.",
+    },
+  ],
+  alone: [
+    {
+      action: "Put your phone away and turn your body toward the room.",
+      words: "Hi, how's your evening going so far?",
+      why: "An open posture tells people you're happy to talk.",
+    },
+    {
+      action: "Step next to someone also standing alone. Smile first.",
+      words: "Do you know many people here tonight?",
+      why: "It's a shared situation, so the question feels friendly, not forward.",
+    },
+    {
+      action: "Comment on something you can both see: the venue, the talk, the food.",
+      words: "This place is nice. Have you been here before?",
+      why: "Shared surroundings are the lowest-pressure topic there is.",
+    },
+  ],
+  join: [
+    {
+      action: "Find a group of 3 standing in a loose, open shape. Stand at the gap.",
+      words: "Hi, mind if I join you?",
+      why: "Open groups of three almost always welcome a fourth person.",
+    },
+    {
+      action: "Stand close and listen for a moment. Nod. Wait for a pause.",
+      words: "Sorry to jump in, that sounds interesting. What are you discussing?",
+      why: "Listening first shows respect, so people make room for you.",
+    },
+    {
+      action: "Make eye contact with the person facing you and smile.",
+      words: "Hi, I'm new here. Is this a good group to join?",
+      why: "A little honesty makes people want to include you.",
+    },
+  ],
+  died: [
+    {
+      action: "Take a breath. A short pause is normal, not a failure.",
+      words: "So what's keeping you busy at the moment?",
+      why: "Open questions give the other person something easy to talk about.",
+    },
+    {
+      action: "Go back to something they said earlier.",
+      words: "You mentioned your work earlier. How did you get into that?",
+      why: "People enjoy being remembered. It shows you were listening.",
+    },
+    {
+      action: "Bring in the event itself.",
+      words: "What did you think of tonight so far?",
+      why: "The event is a shared topic you can always return to.",
+    },
+  ],
+  leave: [
+    {
+      action: "Wait for a natural pause, then smile and offer a handshake.",
+      words: "Really nice meeting you. I'm going to grab a drink. Enjoy the night!",
+      why: "A warm, clear exit feels kind to both people.",
+    },
+    {
+      action: "Suggest staying in touch before you step away.",
+      words: "I've enjoyed this. Could we connect on LinkedIn?",
+      why: "Ending with a next step makes the goodbye feel positive.",
+    },
+    {
+      action: "Mention you want to meet a few more people. That's normal here.",
+      words: "Great chatting! I'll go say hello to a few more people.",
+      why: "Everyone expects people to move around at events.",
+    },
+  ],
+};
+
+export const INTENTS: { id: string; label: string; phrases: string[] }[] = [
+  {
+    id: "ask",
+    label: "Ask what someone does, without sounding transactional",
+    phrases: ["What kind of work keeps you busy these days?", "What are you working on at the moment?"],
+  },
+  {
+    id: "join",
+    label: "Join a group of 2–3 people already talking",
+    phrases: ["Hi, mind if I join you?", "Sorry to jump in. That sounds interesting!"],
+  },
+  {
+    id: "clarify",
+    label: "Clarify something you didn't understand",
+    phrases: ["Sorry, could you say that again?", "I'm not sure I followed. What do you mean by that?"],
+  },
+  {
+    id: "linkedin",
+    label: "Ask for someone's LinkedIn gracefully",
+    phrases: ["I've enjoyed this. Would you like to connect on LinkedIn?", "Could I find you on LinkedIn to stay in touch?"],
+  },
+  {
+    id: "exit",
+    label: "Step away from a conversation politely",
+    phrases: ["It was lovely meeting you. I'll let you mingle.", "Great chatting! I'm going to grab a drink."],
+  },
+];
+
+export function wordCount(s: string) {
+  return s.trim().split(/\s+/).filter(Boolean).length;
+}
+
+export function guessEvent(text: string) {
+  const lower = text.toLowerCase();
+  const type =
+    EVENT_TYPES.find((t) => lower.includes(t.toLowerCase().split(" ")[0])) ??
+    (lower.includes("drinks") || lower.includes("networking") ? "Mixer" : lower.includes("panel") ? "Panel discussion" : "Meetup");
+  const firstLine = text.split("\n").map((l) => l.trim()).find((l) => l.length > 3 && !l.startsWith("http")) ?? "";
+  return { name: firstLine.slice(0, 70), type, topic: "" };
+}
