@@ -4,7 +4,16 @@ import { useState } from "react";
 import { actions, useNudge } from "@/lib/nudge/store";
 import { fallbackPrep, NUDGES, shortTarget } from "@/lib/nudge/content";
 import { DEMO_STORY } from "@/lib/nudge/demo";
-import { Card, CardLabel, CopyButton, GhostButton, Phrase, PrimaryButton, Shell, SpeakButton } from "@/components/nudge/ui";
+import { Card, CardLabel, CopyButton, GhostButton, PrimaryButton, Shell } from "@/components/nudge/ui";
+
+function PrepLine({ text, quiet }: { text: string; quiet?: boolean }) {
+  return (
+    <div className={`flex items-start gap-1 rounded-2xl px-4 py-3 ${quiet ? "bg-muted/60" : "bg-muted"}`}>
+      <p className="flex-1 pt-2 text-[15px] leading-snug">“{text}”</p>
+      <CopyButton text={text} />
+    </div>
+  );
+}
 
 export const Route = createFileRoute("/prep/$id")({
   head: () => ({
