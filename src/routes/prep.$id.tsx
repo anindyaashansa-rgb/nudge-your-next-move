@@ -85,7 +85,7 @@ function PrepPage() {
             <button onClick={() => setChangingAim(!changingAim)} className="-mt-1 text-sm font-medium text-primary">{changingAim ? "Cancel" : "Change"}</button>
           </div>
           {changingAim ? <div className="space-y-2">
-            <p className="text-sm text-muted-foreground">What would make tonight worthwhile?</p>
+            <p className="text-sm text-muted-foreground">What would make this event feel worthwhile?</p>
             {EVENT_GOALS.map((g) => <OptionButton key={g} onClick={() => pickAim(g)}>{g}</OptionButton>)}
           </div> : <p className="text-[17px] font-medium leading-snug">{prep.goalTonight ?? aimForIntention(e.eventGoal, profile?.industry)}</p>}
         </Card>
