@@ -1,5 +1,10 @@
 # Nudge copy and onboarding
 
+## Saved Conversations navigation
+- [x] Add Conversations navigation and event-grouped saved note list with empty state.
+- [x] Add conversation detail, same-record note edits, and confirmed deletion.
+- [x] Verify automatic appearance after capture, reopening persistence, event grouping, and demo isolation.
+
 ## Fast conversation capture
 - [x] Add restrained main-screen and contextual conversation capture entries only.
 - [x] Save name, raw note, optional connection status, event reference, and timestamp with isolated demo persistence.

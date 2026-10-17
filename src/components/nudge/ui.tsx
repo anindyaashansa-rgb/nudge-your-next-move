@@ -1,5 +1,5 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { Check, Copy, Home, Mic2, Sparkles, User, Volume2 } from "lucide-react";
+import { Check, Copy, Home, Mic2, NotebookPen, Sparkles, User, Volume2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { actions, useNudge } from "@/lib/nudge/store";
@@ -40,14 +40,15 @@ function BottomNav() {
       ? { to: `/room/${latest.id}`, label: "In the room", icon: Mic2, match: (p: string) => p.startsWith("/room") }
       : { to: "/events/new", label: "In the room", icon: Mic2, match: () => false },
     { to: "/profile", label: "Profile", icon: User, match: (p: string) => p.startsWith("/profile") || p === "/say" },
+    { to: "/conversations", label: "Conversations", icon: NotebookPen, match: (p: string) => p.startsWith("/conversations") },
   ];
   return (
     <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background/90 backdrop-blur">
-      <div className="mx-auto grid max-w-md grid-cols-4 px-2 pb-[env(safe-area-inset-bottom)]">
+      <div className="mx-auto grid max-w-md grid-cols-5 px-2 pb-[env(safe-area-inset-bottom)]">
         {items.map((it) => {
           const active = it.match(path);
           return (
-            <Link key={it.label} to={it.to} className={cn("flex flex-col items-center gap-1 py-3 text-[11px] font-medium transition-colors", active ? "text-primary" : "text-muted-foreground")}>
+            <Link key={it.label} to={it.to} aria-current={active ? "page" : undefined} className={cn("flex min-w-0 flex-col items-center gap-1 py-3 text-[10px] font-medium transition-colors", active ? "text-primary" : "text-muted-foreground")}>
               <it.icon className="h-5 w-5" strokeWidth={active ? 2.4 : 1.8} />
               {it.label}
             </Link>

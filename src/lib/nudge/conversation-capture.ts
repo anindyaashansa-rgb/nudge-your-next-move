@@ -1,4 +1,4 @@
-import type { ConnectionStatus } from "./types";
+import type { ConnectionStatus, NudgeEvent } from "./types";
 
 export const CONNECTION_STATUSES: ConnectionStatus[] = ["LinkedIn", "Other", "Not yet"];
 export type CaptureInput = { name: string; note: string; connectionStatus: ConnectionStatus | null };
@@ -6,4 +6,15 @@ export type CaptureInput = { name: string; note: string; connectionStatus: Conne
 export function validCapture(input: CaptureInput): boolean {
   return Boolean(input.name.trim() && input.note.trim()) &&
     (input.connectionStatus === null || CONNECTION_STATUSES.includes(input.connectionStatus));
+}
+
+export function conversationGroups(events: NudgeEvent[]) {
+  return events.filter((event) => event.conversations?.length).map((event) => ({
+    event,
+    conversations: [...(event.conversations ?? [])].sort((a, b) => b.capturedAt - a.capturedAt),
+  }));
+}
+
+export function connectionLabel(status: ConnectionStatus | null): string | null {
+  return status === "LinkedIn" ? "LinkedIn connected" : status === "Other" ? "Connected elsewhere" : status === "Not yet" ? "Not yet connected" : null;
 }
