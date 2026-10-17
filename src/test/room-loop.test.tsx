@@ -1,0 +1,49 @@
+import { fireEvent, render, screen, cleanup, waitFor } from "@testing-library/react";
+import type { ComponentType } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@tanstack/react-router", () => ({
+  createFileRoute: () => (options: unknown) => ({ options, useParams: () => ({ id: "room-test" }) }),
+  Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
+  useNavigate: () => vi.fn(),
+  useRouterState: () => ({ location: { pathname: "/room/room-test" } }),
+}));
+vi.mock("@/lib/nudge/store", () => ({
+  useNudge: () => ({
+    hydrated: true, isDemo: true, profile: null,
+    events: [{ id: "room-test", name: "Product & AI Community Night", confirmed: true, language: "English" }],
+  }),
+  actions: { exitDemo: vi.fn() },
+}));
+vi.mock("@/lib/nudge/ai.functions", () => ({ aiGenerate: vi.fn() }));
+
+import { Route } from "@/routes/room.$id";
+
+const Room = Route.options.component as ComponentType;
+const tap = (name: string) => fireEvent.click(screen.getByRole("button", { name, exact: true }));
+afterEach(cleanup);
+
+describe("fresh in-room situation selection", () => {
+  it.each(["Change situation", "The situation changed", "I need another nudge", "Take a break"])(
+    "clears old custom context and opens a new custom field in one tap after %s",
+    async (destination) => {
+      render(<Room />);
+      tap("Something else");
+      fireEvent.change(screen.getByLabelText("Tell Nudge what’s happening…"), {
+        target: { value: "People are speaking another language" },
+      });
+      tap("Show me one next step");
+      if (destination === "The situation changed" || destination === "I need another nudge") {
+        tap("I tried it"); tap(destination);
+      } else if (destination === "Take a break") {
+        tap(destination); tap("Give me another nudge");
+      } else tap(destination);
+
+      expect(screen.queryByRole("button", { name: "People around me are speaking another language" })).toBeNull();
+      expect(screen.queryByLabelText("Tell Nudge what’s happening…")).toBeNull();
+      tap("Something else");
+      await waitFor(() => expect((screen.getByLabelText("Tell Nudge what’s happening…") as HTMLTextAreaElement).value).toBe(""));
+      expect((screen.getByRole("button", { name: "Show me one next step" }) as HTMLButtonElement).disabled).toBe(true);
+    },
+  );
+});

@@ -41,7 +41,7 @@ function Room() {
   useEffect(() => () => { generation.current += 1; }, []);
 
   const cancelUpdate = () => { generation.current += 1; setLoading(false); setStatus(""); };
-  const chooseSituations = (question = "What’s happening right now?") => { cancelUpdate(); setView("situations"); setFeedbackKind(null); setAddedContext(""); setContextDraft(""); setContextOpen(false); setWordsOpen(false); setSituationQuestion(question); };
+  const chooseSituations = (question = "What’s happening right now?") => { cancelUpdate(); setView("situations"); setSituation("arrived"); setNudge(roomFallback("arrived")); setLevel(0); setStrategy(0); setCustomOpen(false); setDescription(""); setSafetyText(""); setFeedbackKind(null); setAddedContext(""); setContextDraft(""); setContextOpen(false); setWordsOpen(false); setSituationQuestion(question); };
   const request = async (s: RoomSituation, mode: RoomMode = "initial", nextLevel = 0, nextStrategy = 0, context = mode === "initial" ? "" : addedContext) => {
     if (!event) return;
     const safetyContext = roomSafetyContext(s, description, context);
