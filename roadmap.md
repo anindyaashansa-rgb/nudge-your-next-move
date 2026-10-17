@@ -43,3 +43,10 @@
 - [x] Show title, up to three topics, explicit timing, venue and language; omit format and unnecessary fields.
 - [x] Go directly to prep with “Looks right — prep me”, without a target or extra confirmation step.
 - [x] Test missing facts, explicit agenda timing, overrides, and the paste-to-prep journey.
+
+# Complete Maya demo journey
+
+- [ ] Add compact Maya/event entry and preserve real onboarding and event intake.
+- [ ] Show five-part sample preparation and recommended in-room scenario with genuinely smaller steps.
+- [ ] Add optional after-event note, editable unsent follow-up, and approved reflection story.
+- [ ] Verify new-user journey, all controls, isolation, reloads, and mobile layout; report fixed outputs and limitations.
