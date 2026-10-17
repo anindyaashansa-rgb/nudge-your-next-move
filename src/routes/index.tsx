@@ -61,20 +61,33 @@ function Index() {
   );
 }
 
+const JOURNEY: [string, string][] = [
+  ["Before", "30-second event prep"],
+  ["During", "One small next step"],
+  ["After", "Remember & follow up"],
+];
+
 function Welcome() {
   const nav = useNavigate();
   return (
     <Shell nav={false}>
-      <div className="flex flex-1 flex-col justify-center">
+      <div className="flex flex-1 flex-col justify-center py-6">
         <div className="animate-rise">
-          <Wordmark className="text-6xl" />
-          <p className="mt-3 text-xl text-muted-foreground">Small steps. Real connections.</p>
+          <Wordmark className="text-5xl" />
+          <p className="mt-2 text-lg text-muted-foreground">Small steps. Real connections.</p>
+          <p className="mt-6 font-display text-[22px] leading-snug">Your calm companion for networking events.</p>
         </div>
-        <div className="animate-rise mt-14 space-y-4 text-lg leading-relaxed [animation-delay:120ms]">
-          <p className="text-muted-foreground">Networking can feel hard when you’re starting somewhere new. Nudge helps you navigate the room, make genuine connections, and turn each event into a step toward your goals.</p>
+        <div className="animate-rise mt-8 space-y-2.5 [animation-delay:120ms]">
+          {JOURNEY.map(([k, v]) => (
+            <div key={k} className="flex items-center gap-4 rounded-2xl border border-border bg-card px-4 py-3.5 shadow-soft">
+              <span className="w-16 shrink-0 text-xs font-semibold uppercase tracking-[0.14em] text-primary">{k}</span>
+              <span className="text-[15px] font-medium leading-snug">{v}</span>
+            </div>
+          ))}
         </div>
       </div>
       <PrimaryButton onClick={() => nav({ to: "/onboarding" })}>Get started</PrimaryButton>
+      <p className="mt-3 text-center text-sm text-muted-foreground">Takes less than a minute to set up.</p>
     </Shell>
   );
 }
