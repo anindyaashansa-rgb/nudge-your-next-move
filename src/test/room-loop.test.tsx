@@ -20,7 +20,7 @@ vi.mock("@/lib/nudge/ai.functions", () => ({ aiGenerate: vi.fn() }));
 import { Route } from "@/routes/room.$id";
 
 const Room = Route.options.component as ComponentType;
-const tap = (name: string) => fireEvent.click(screen.getByRole("button", { name, exact: true }));
+const tap = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 afterEach(cleanup);
 
 describe("fresh in-room situation selection", () => {
