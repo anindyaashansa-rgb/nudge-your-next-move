@@ -169,9 +169,9 @@ export function fallbackIntros(p: Partial<Profile>): string[] {
   const field = industryShort(p.industry).toLowerCase();
   const base = p.stage ? (STAGE_PHRASE[p.stage] ?? "I'm here to meet people") : "I'm here to meet people";
   return [
-    `${base}, and I'm really interested in ${field}.`,
-    `I'm new to the ${field} scene here, so I'm mostly here to listen and learn.`,
-    `${base}. I'm curious how people here got into ${field}.`,
+    `${base} around ${field}, and I've been getting more interested in where it's heading.`,
+    `I'm still getting to know the ${field} scene here, so I'm mostly here to listen and learn.`,
+    `${base}. ${field.charAt(0).toUpperCase() + field.slice(1)} is where most of my curiosity is right now.`,
   ];
 }
 
@@ -241,18 +241,19 @@ export function fallbackPrep(p: Profile | null, eventType: string, event?: { top
   const knowBefore = [
     event?.topic,
     event?.networkingText ? `Networking from ${event.networkingText}` : "",
-    event?.venue,
   ].filter((x): x is string => !!x).slice(0, 3);
   return {
     anchors,
     openers: OPENERS[eventType] ?? DEFAULT_OPENERS,
-    keepGoing: ["How did you get into that?", "What's keeping you busy at the moment?"],
+    keepGoing: ["What did you think of the last session?", `Are you working with ${field} already, or mostly exploring it?`],
     exit: "Really nice meeting you. I'm going to grab a drink, but let's connect on LinkedIn.",
     reality:
       "Most people here feel slightly awkward too. You don't need to impress anyone, just be curious.",
     goalTonight: aimForIntention(event?.eventGoal, p?.industry),
     secondIsSpeaker: false,
-    firstMove: "After the first talk or session, say something to one person nearby before groups form.",
+    startTip: "Start with the shared context — the session, the venue, what's happening around you — rather than introducing yourself straight away.",
+    firstMove: "Look for a small group with space for another person. Listen for a moment, then join when there's a natural pause.",
+    firstMoveWords: "Mind if I join?",
     knowBefore,
     deeper: {
       angle: `Your interest in ${field} is a natural connection point at this event.`,

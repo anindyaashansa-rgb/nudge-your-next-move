@@ -32,6 +32,10 @@ export type Prep = {
   /** True only when confirmed speaker/session info exists, so keepGoing[1] is a speaker question. */
   secondIsSpeaker?: boolean;
   firstMove?: string;
+  /** Optional example wording for the first move; the action stands alone without it. */
+  firstMoveWords?: string;
+  /** Short conversational strategy shown before any example opener. */
+  startTip?: string;
   knowBefore?: string[];
   deeper?: DeeperPrep;
 };

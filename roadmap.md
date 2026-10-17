@@ -70,3 +70,9 @@
 - [x] Intention: "What would make this event feel worthwhile?" + "Choose what matters most tonight.", 7 renamed options, single select, one tap → prep
 - [x] Prep primary CTA renamed "Help me with my next move" (real + demo prep)
 - [x] Verified in browser: intention screen, prep, room flow; 59 tests pass
+
+## Quick Prep content & hierarchy (done)
+- [x] Aim wording human/behavior-based; How to start = strategy + optional opener; intros natural, no forced trailing question
+- [x] Know the room: theme/speaker/timing, no repeated logistics, max 3 bullets; conversational attendee questions
+- [x] First move = action first + optional "If you need words"; AI schema/prompt updated (startTip, firstMoveWords); demo story matches sample
+- [x] 59 tests pass; demo prep verified in browser

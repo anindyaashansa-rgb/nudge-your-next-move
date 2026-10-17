@@ -65,7 +65,7 @@ describe("professional situation", () => {
     expect(resolveStage(null, "Researcher")).toBeNull();
   });
   it("does not infer a situation for skipped profiles", () => {
-    expect(fallbackIntros({ stage: null, industry: "Tech / Software" })[0]).toBe("I'm here to meet people, and I'm really interested in tech.");
+    expect(fallbackIntros({ stage: null, industry: "Tech / Software" })[0]).toBe("I'm here to meet people around tech, and I've been getting more interested in where it's heading.");
     expect(professionalContext(null)).toContain("Do not infer or invent");
   });
   it("supports event preparation after skipping", () => {
