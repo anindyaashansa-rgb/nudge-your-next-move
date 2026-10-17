@@ -219,7 +219,7 @@ function Onboarding() {
             </div>
             <div className="mt-8">
               <div className="flex items-baseline justify-between">
-                <p className="text-sm font-medium">How new is this place to you?</p>
+                <p className="text-sm font-medium">How established is your professional network here?</p>
                 <span className="text-xs text-muted-foreground">Optional</span>
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
@@ -229,33 +229,35 @@ function Onboarding() {
               </div>
               <button type="button" onClick={() => setTenure(null)} className="mt-3 px-1 py-1 text-sm text-muted-foreground">Skip</button>
             </div>
+            {location && (
+              <section aria-label="Your Nudge" className="animate-rise mt-8 border-t border-border pt-6">
+                <h2 className="font-display text-xl">Your Nudge</h2>
+                <div className="mt-4 rounded-3xl border border-border bg-card p-5 shadow-soft">
+                  {[p.stage, p.industry].filter((v) => v && v.trim()).length > 0 && (
+                    <p className="text-[16px] font-semibold leading-snug">{[p.stage, p.industry].filter((v) => v && v.trim()).join(" · ")}</p>
+                  )}
+                  {p.specialty?.trim() && <p className="mt-0.5 text-sm text-muted-foreground">{p.specialty}</p>}
+                  <dl className="mt-4 space-y-3">
+                    {([
+                      ["Goal", p.goal],
+                      ["Focus", p.challenges?.length ? p.challenges.join(" · ") : null],
+                      ["Building your network in", location],
+                    ] as [string, string | null | undefined][]).filter(([, v]) => v && v.trim()).map(([k, v]) => (
+                      <div key={k}><dt className="text-xs text-muted-foreground">{k}</dt><dd className="mt-0.5 text-[15px] font-medium leading-snug">{v}</dd></div>
+                    ))}
+                  </dl>
+                </div>
+              </section>
+            )}
             <div className="flex-1" />
-            <PrimaryButton className="mt-6" disabled={!location} onClick={() => {
-              if (!location) return;
-              setP((x) => ({ ...x, location, placeTenure: tenure }));
-              setStep(5);
-            }}>Continue</PrimaryButton>
-          </>
-        )}
-        {step === 5 && (
-          <>
-            <Q>You're all set.</Q>
-            <dl className="mt-6 space-y-4">
-              {([
-                ["Building your network in", p.location],
-                ["Where you are professionally", p.stage],
-                ["Your field", p.industry],
-                ["Industry or specialty", p.specialty],
-                ["What you want from networking", p.goal],
-                ["Nudge will help most with", p.challenges?.length ? p.challenges.join(" · ") : null],
-              ] as [string, string | null | undefined][]).filter(([, v]) => v && v.trim()).map(([k, v]) => (
-                <div key={k}><dt className="text-xs text-muted-foreground">{k}</dt><dd className="mt-0.5 text-[16px] font-semibold leading-snug">{v}</dd></div>
-              ))}
-            </dl>
-            <p className="mt-7 font-display text-lg leading-snug text-primary">We'll help you keep networking natural, focused and easier to act on — one event at a time.</p>
-            <div className="flex-1" />
-            <PrimaryButton className="mt-8" onClick={() => { actions.setProfile(p as Profile); nav({ to: "/events/new" }); }}>Add my first event</PrimaryButton>
-            <GhostButton className="mt-3" onClick={() => setStep(0)}>Edit profile</GhostButton>
+            <div className="sticky bottom-0 -mx-5 mt-6 bg-gradient-to-t from-background via-background to-transparent px-5 pb-2 pt-4">
+              <PrimaryButton disabled={!location} onClick={() => {
+                if (!location) return;
+                actions.setProfile({ ...p, location, placeTenure: tenure } as Profile);
+                nav({ to: "/events/new" });
+              }}>Add my first event</PrimaryButton>
+              {location && <GhostButton className="mt-2" onClick={() => setStep(0)}>Edit answers</GhostButton>}
+            </div>
           </>
         )}
       </div>
