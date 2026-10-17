@@ -57,7 +57,7 @@ function PrepPage() {
       <section><CardLabel>Two questions to have ready</CardLabel><div className="space-y-3">{questions.map((q, i) => <div key={q}><p className="mb-1 text-xs text-muted-foreground">{i === 1 && prep.secondIsSpeaker ? "If you speak to a speaker" : "For someone you meet"}</p><PrepLine text={q} /></div>)}</div></section>
       <section><CardLabel>Your first move</CardLabel><p className="text-[15px] leading-relaxed">{e.demoReflectionApproved ? DEMO_STORY.nextTime : DEMO_STORY.firstMove}</p></section>
     </div>
-    <PrimaryButton className="mt-7" onClick={goHere}>I’m here — give me a nudge</PrimaryButton>
+    <PrimaryButton className="mt-7" onClick={goHere}>Help me with my next move</PrimaryButton>
     <GhostButton className="mt-2 border-0 text-muted-foreground" onClick={() => void nav({ to: "/demo" })}>Back to Maya’s event</GhostButton>
   </Shell>;
 
@@ -124,7 +124,7 @@ function PrepPage() {
       </div>
 
       <div className="mt-6 space-y-2.5">
-        <PrimaryButton onClick={goHere}>I’m here — give me a nudge</PrimaryButton>
+        <PrimaryButton onClick={goHere}>Help me with my next move</PrimaryButton>
         <GhostButton onClick={() => { actions.updateEvent(e.id, { prep }); setSaved(true); }} className="flex items-center justify-center gap-2 border-0 bg-transparent text-muted-foreground">
           {saved ? <><Check className="h-4 w-4 text-primary" /> Saved</> : "Save prep"}
         </GhostButton>
