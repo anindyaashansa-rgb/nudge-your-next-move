@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, ClipboardPaste, Loader2, Zap } from "lucide-react";
 import { useState } from "react";
 import { actions, useNudge } from "@/lib/nudge/store";
-import { EVENT_TYPES, PRESETS, fallbackPrep, guessEvent, targetOptions } from "@/lib/nudge/content";
+import { EVENT_TYPES, PRESETS, fallbackPrep, guessEvent, professionalContext, targetOptions } from "@/lib/nudge/content";
 import { ai } from "@/lib/nudge/ai.functions";
 import type { Prep } from "@/lib/nudge/types";
 import { Chip, OptionButton, PrimaryButton, Shell } from "@/components/nudge/ui";
@@ -52,7 +52,7 @@ function AddEvent() {
     nav({ to: "/prep/$id", params: { id } });
     const r = await ai<Prep>(
       "prep",
-      `Profile: ${profile?.stage}; field: ${profile?.industry}; goal: ${profile?.goal}; feels: ${profile?.feeling}; their usual intro: "${profile?.intro}".\nEvent: ${d.name} (${type}). Topic: ${d.topic || "n/a"}. Their target: ${target}.`,
+      `${professionalContext(profile?.stage)}; field: ${profile?.industry}; goal: ${profile?.goal}; feels: ${profile?.feeling}; their usual intro: "${profile?.intro}".\nEvent: ${d.name} (${type}). Topic: ${d.topic || "n/a"}. Their target: ${target}.`,
     );
     if (r?.anchors?.length) actions.updateEvent(id, { prep: { ...base, ...r } });
   };

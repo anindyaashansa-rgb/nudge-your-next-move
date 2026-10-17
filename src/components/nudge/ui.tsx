@@ -48,16 +48,19 @@ function BottomNav() {
   );
 }
 
-export function OptionButton({ selected, onClick, children }: { selected?: boolean; onClick: () => void; children: ReactNode }) {
+export function OptionButton({ selected, onClick, children, showCheck = false }: { selected?: boolean; onClick: () => void; children: ReactNode; showCheck?: boolean }) {
   return (
     <button
       onClick={onClick}
+      role={showCheck ? "radio" : undefined}
+      aria-checked={showCheck ? !!selected : undefined}
       className={cn(
         "w-full rounded-2xl border px-5 py-4 text-left text-[15px] leading-snug transition-all active:scale-[0.98]",
+        showCheck && "flex items-center justify-between gap-3",
         selected ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card hover:border-primary/40",
       )}
     >
-      {children}
+      {showCheck ? <><span className="min-w-0 flex-1">{children}</span><span className="flex h-5 w-5 shrink-0 items-center justify-center">{selected && <Check aria-hidden="true" className="h-5 w-5 text-primary" />}</span></> : children}
     </button>
   );
 }
