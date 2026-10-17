@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, Calendar, MapPin, Plus } from "lucide-react";
+import { ArrowRight, Calendar, Compass, MapPin, NotebookPen, Plus } from "lucide-react";
 import { actions, useNudge } from "@/lib/nudge/store";
 import { shortTarget } from "@/lib/nudge/content";
 import { Card, GhostButton, PrimaryButton, Shell, Wordmark } from "@/components/nudge/ui";
@@ -62,35 +62,36 @@ function Index() {
   );
 }
 
-const JOURNEY: [string, string][] = [
-  ["Before", "30-second event prep"],
-  ["During", "One small next step"],
-  ["After", "Remember & follow up"],
+const JOURNEY = [
+  { label: "Before", text: "30-second event prep", icon: Calendar },
+  { label: "During", text: "One small next step", icon: Compass },
+  { label: "After", text: "Remember & follow up", icon: NotebookPen },
 ];
 
 function Welcome() {
   const nav = useNavigate();
   return (
-    <Shell nav={false}>
-      <div className="flex flex-1 flex-col justify-center py-6">
-        <div className="animate-rise">
-          <Wordmark className="text-5xl" />
-          <p className="mt-2 text-lg text-muted-foreground">Small steps. Real connections.</p>
-          <p className="mt-6 font-display text-[22px] leading-snug">Your calm companion for networking events.</p>
-        </div>
-        <div className="animate-rise mt-8 space-y-2.5 [animation-delay:120ms]">
-          {JOURNEY.map(([k, v]) => (
-            <div key={k} className="flex items-center gap-4 rounded-2xl border border-border bg-card px-4 py-3.5 shadow-soft">
-              <span className="w-16 shrink-0 text-xs font-semibold uppercase tracking-[0.14em] text-primary">{k}</span>
-              <span className="text-[15px] font-medium leading-snug">{v}</span>
-            </div>
-          ))}
-        </div>
+    <main className="mx-auto flex min-h-svh max-w-md flex-col justify-center gap-5 px-5 py-5 text-foreground">
+      <header className="motion-safe:animate-rise">
+        <h1><Wordmark className="text-5xl tracking-normal" /></h1>
+        <p className="mt-2 text-lg text-muted-foreground">Small steps. Real connections.</p>
+        <p className="mt-5 font-display text-[22px] leading-snug">Your calm companion for networking events.</p>
+      </header>
+      <ol aria-label="Your event journey" className="grid grid-cols-3 gap-3 border-y border-border py-5">
+        {JOURNEY.map(({ label, text, icon: Icon }) => (
+          <li key={label} className="min-w-0">
+            <Icon aria-hidden="true" className="mb-3 h-6 w-6 text-primary" strokeWidth={1.7} />
+            <p className="text-xs font-semibold uppercase text-primary">{label}</p>
+            <p className="mt-1.5 text-sm font-medium leading-snug">{text}</p>
+          </li>
+        ))}
+      </ol>
+      <div>
+        <PrimaryButton className="hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring" onClick={() => nav({ to: "/onboarding" })}>Get started</PrimaryButton>
+        <p className="mt-2 text-center text-sm text-muted-foreground">Set up in about a minute.</p>
+        <GhostButton className="mt-4 hover:border-primary/40 hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring" onClick={() => { actions.startDemo(); void nav({ to: "/demo" }); }}>Try the demo</GhostButton>
+        <p className="mt-2 text-center text-xs text-muted-foreground">No sign-up · Sample data</p>
       </div>
-      <PrimaryButton onClick={() => nav({ to: "/onboarding" })}>Get started</PrimaryButton>
-      <p className="mt-3 text-center text-sm text-muted-foreground">Takes less than a minute to set up.</p>
-      <GhostButton className="mt-4 border-primary/40 bg-primary/5" onClick={() => { actions.startDemo(); void nav({ to: "/demo" }); }}>Try the demo</GhostButton>
-      <p className="mt-2 text-center text-xs text-muted-foreground">No sign-up · Uses fictional sample data</p>
-    </Shell>
+    </main>
   );
 }
