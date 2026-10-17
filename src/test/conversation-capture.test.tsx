@@ -17,7 +17,7 @@ import { aiGenerate } from "@/lib/nudge/ai.functions";
 import { Route } from "@/routes/room.$id";
 
 const Room = Route.options.component as ComponentType;
-const tap = (name: string) => fireEvent.click(screen.getByRole("button", { name, exact: true }));
+const tap = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 const rawNote = "  Lena, fintech product. She’d like to see my project when ready.\nNo promise from me.  ";
 const input = { name: "Lena", note: rawNote, connectionStatus: null };
 beforeEach(() => {

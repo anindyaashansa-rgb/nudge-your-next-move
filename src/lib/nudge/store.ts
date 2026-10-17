@@ -31,8 +31,8 @@ function load() {
 
 function set(next: NudgeState, requirePersistence = false) {
   try {
-    if (demo) sessionStorage.setItem(DEMO_KEY, JSON.stringify(state));
-    else localStorage.setItem(KEY, JSON.stringify(state));
+    if (demo) sessionStorage.setItem(DEMO_KEY, JSON.stringify(next));
+    else localStorage.setItem(KEY, JSON.stringify(next));
   } catch {
     if (requirePersistence) return false;
   }
