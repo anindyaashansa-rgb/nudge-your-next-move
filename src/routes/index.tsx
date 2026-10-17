@@ -71,7 +71,7 @@ const JOURNEY = [
 function Welcome() {
   const nav = useNavigate();
   return (
-    <main className="mx-auto flex min-h-svh max-w-md flex-col justify-center gap-7 px-5 py-8 text-foreground">
+    <main className="mx-auto flex min-h-svh max-w-md flex-col justify-center gap-6 px-5 py-6 text-foreground">
       <header className="motion-safe:animate-rise">
         <h1><Wordmark className="text-5xl tracking-normal" /></h1>
         <p className="mt-2 text-lg text-muted-foreground">Small steps. Real connections.</p>
