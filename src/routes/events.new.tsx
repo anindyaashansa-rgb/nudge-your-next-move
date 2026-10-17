@@ -111,7 +111,7 @@ Confirmed event: ${confirmed.name}. Topics: ${confirmed.topic || "not specified"
     </section>}
     {goalStep && <section className="mt-5 border-t border-border pt-5">
       <h2 className="text-sm font-semibold text-primary">What matters most to you tonight?</h2>
-      <div className="mt-4 space-y-2">{EVENT_GOALS.map((goal) => <OptionButton key={goal} disabled={saving} onClick={() => void finish(goal)}>{goal}</OptionButton>)}</div>
+      <div className="mt-4 space-y-2">{EVENT_GOALS.map((goal) => <OptionButton key={goal} onClick={() => { if (!saving) void finish(goal); }}>{goal}</OptionButton>)}</div>
     </section>}
   </Shell>;
 }
