@@ -5,11 +5,13 @@ export const DEMO_EVENT_ID = "shebuilds-sample";
 
 export const DEMO_STORY = {
   name: "Maya",
-  goal: "Have one conversation with someone working around AI or product and learn what brought them here.",
-  opener: "Hey, I’m Maya. I work in product and I’m exploring AI. What brought you here?",
-  intro: "I work in product. I’m figuring out my next move here in Warsaw, with a growing interest in AI.",
-  questions: ["What did you think of the last session?", "Are you working with AI in your product already?"],
-  firstMove: "After a session ends, say something to one person nearby before everyone disperses.",
+  goal: "Have one useful conversation about how AI is changing product work and notice where your interests might fit.",
+  startTip: "Start with the shared context rather than introducing yourself straight away.",
+  opener: "What brought you to this event?",
+  intro: "I’m figuring out my next step around product, and I’ve been getting more interested in AI product work.",
+  questions: ["Are you already working with AI in your product, or mostly exploring it?", "What did you think of the last session?"],
+  firstMove: "Look for a small group with space for another person. Listen for a moment, then join when there’s a natural pause.",
+  firstMoveWords: "Mind if I join?",
   note: "Met Lena, who works in fintech product. We talked about my AI project. She said she’d like to see it when it’s ready.",
   discussed: "AI product + fintech",
   interest: "She’d be interested in seeing the project when it’s ready.",
@@ -65,6 +67,9 @@ export function createDemoState(): NudgeState {
         anchors: [DEMO_STORY.intro],
         openers: [DEMO_STORY.opener],
         keepGoing: [...DEMO_STORY.questions],
+        startTip: DEMO_STORY.startTip,
+        firstMove: DEMO_STORY.firstMove,
+        firstMoveWords: DEMO_STORY.firstMoveWords,
       },
     }],
   };
