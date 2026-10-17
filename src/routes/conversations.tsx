@@ -1,0 +1,47 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ChevronRight } from "lucide-react";
+import { Shell, Wordmark } from "@/components/nudge/ui";
+import { useNudge } from "@/lib/nudge/store";
+import { connectionLabel, conversationGroups } from "@/lib/nudge/conversation-capture";
+
+export const Route = createFileRoute("/conversations")({
+  head: () => ({ meta: [
+    { title: "Conversations — Nudge" },
+    { name: "description", content: "Return to the people and conversations you wanted to remember, grouped by event." },
+    { property: "og:title", content: "Conversations — Nudge" },
+    { property: "og:description", content: "Keep your conversation notes and event context together." },
+    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
+  ] }), component: Conversations,
+});
+
+function Conversations() {
+  const { events, activeEventId, hydrated } = useNudge();
+  if (!hydrated) return <div className="min-h-screen bg-background" />;
+  const groups = conversationGroups(events);
+  const active = events.find((event) => event.id === activeEventId);
+  return <Shell>
+    <Wordmark />
+    <h1 className="mt-8 font-display text-3xl">Conversations</h1>
+    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">People and conversations you wanted to remember.</p>
+    {groups.length === 0 ? <section className="mt-12 border-t border-border pt-6">
+      <h2 className="text-lg font-semibold">No conversations saved yet</h2>
+      <p className="mt-3 text-sm leading-relaxed text-muted-foreground">After a conversation at an event, save a quick note so you can remember what mattered later.</p>
+      {active && <Link to="/room/$id" params={{ id: active.id }} className="mt-5 inline-flex min-h-11 items-center text-sm font-medium text-primary">Back to Nudge</Link>}
+    </section> : <div className="mt-8 space-y-8">
+      {groups.map(({ event, conversations }) => <section key={event.id}>
+        <h2 className="break-words text-xs font-semibold uppercase leading-relaxed text-primary">{event.name}</h2>
+        {(event.dateText || event.date) && <p className="mt-1 text-xs text-muted-foreground">{event.dateText || event.date}</p>}
+        <div className="mt-3 divide-y divide-border border-y border-border">
+          {conversations.map((capture) => <Link key={capture.id} to="/conversations/$id" params={{ id: capture.id }} className="flex min-h-11 items-center gap-3 py-4">
+            <div className="min-w-0 flex-1">
+              <h3 className="break-words text-base font-semibold">{capture.name}</h3>
+              <p className="mt-1 line-clamp-2 break-words text-sm leading-relaxed text-muted-foreground">{capture.note}</p>
+              {connectionLabel(capture.connectionStatus) && <p className="mt-2 text-xs text-muted-foreground">{connectionLabel(capture.connectionStatus)}</p>}
+            </div>
+            <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground" />
+          </Link>)}
+        </div>
+      </section>)}
+    </div>}
+  </Shell>;
+}

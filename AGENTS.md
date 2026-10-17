@@ -24,3 +24,4 @@
 - Keep custom-situation concrete fallbacks and vague-output rejection in the shared room helpers; unknown custom context uses a single inline clarification instead of displaying an abstract fallback.
 - Store raw conversation captures on their existing event through the Nudge store, requiring successful persistence before confirming a save; optional event arrays preserve legacy profiles and demo storage isolation without AI or contact enrichment.
 - Keep the capture screen in a dedicated presentation component within the room route; this preserves coaching logic and returns directly to fresh situation selection.
+- Conversations routes read existing event-owned captures directly; edit/delete actions persist the same IDs through the Nudge store, so capture needs no second save and demo isolation remains intact.
