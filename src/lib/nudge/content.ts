@@ -352,3 +352,11 @@ export function searchCities(query: string, limit = 6): string[] {
   const contains = CITIES.filter((c) => !starts.includes(c) && c.toLowerCase().includes(q));
   return [...starts, ...contains].slice(0, limit);
 }
+
+export function cityOptions(query: string): string[] {
+  const city = query.trim();
+  if (!city) return [];
+  const matches = searchCities(city);
+  if (matches.some((match) => match.toLowerCase() === city.toLowerCase())) return matches;
+  return [...matches, city];
+}

@@ -1,5 +1,10 @@
 # Nudge copy and onboarding
 
+# City selection
+
+- [ ] Allow selecting any typed city while retaining starter suggestions.
+- [ ] Test custom cities and verify onboarding summary readback.
+
 - [x] Replace welcome copy while preserving title and tagline.
 - [x] Add reviewable professional-situation cards, conditional Other answer, and skip.
 - [x] Preserve skipped situation as null without inference or preparation blockers.
