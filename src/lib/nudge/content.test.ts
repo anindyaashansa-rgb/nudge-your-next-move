@@ -85,3 +85,9 @@ describe("guardrail: suggested phrases stay under 20 words", () => {
     for (const p of all) expect(wordCount(p), p).toBeLessThan(20);
   });
 });
+
+import { searchCities as _sc } from "./content";
+describe("searchCities", () => {
+  it("finds Warsaw, Poland", () => { expect(_sc("wars")[0]).toBe("Warsaw, Poland"); });
+  it("returns nothing for empty query", () => { expect(_sc("  ")).toEqual([]); });
+});
