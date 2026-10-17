@@ -1,0 +1,37 @@
+export type Profile = {
+  stage: string;
+  industry: string;
+  goal: string;
+  feeling: string;
+  intro: string;
+};
+
+export type Prep = {
+  anchors: string[];
+  openers: string[];
+  keepGoing: string[];
+  exit: string;
+  reality: string;
+};
+
+export type NudgeEvent = {
+  id: string;
+  name: string;
+  type: string;
+  date?: string | undefined;
+  venue?: string | undefined;
+  topic?: string | undefined;
+  target?: string | undefined;
+  prep?: Prep;
+  steps: number;
+  createdAt: number;
+};
+
+export type Situation = { id: string; label: string };
+export type NudgeCard = { action: string; words: string; why: string };
+
+export type NudgeState = {
+  profile: Profile | null;
+  events: NudgeEvent[];
+  activeEventId: string | null;
+};

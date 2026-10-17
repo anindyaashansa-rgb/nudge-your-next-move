@@ -1,0 +1,84 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { ArrowRight, Check, MessageCircle, RefreshCw } from "lucide-react";
+import { useState } from "react";
+import { actions, useNudge } from "@/lib/nudge/store";
+import { fallbackPrep, shortTarget } from "@/lib/nudge/content";
+import { Card, CardLabel, CopyButton, GhostButton, Phrase, PrimaryButton, Shell, SpeakButton } from "@/components/nudge/ui";
+
+export const Route = createFileRoute("/prep/$id")({
+  head: () => ({
+    meta: [
+      { title: "30-second prep — Nudge" },
+      { name: "description", content: "Your anchor line, openers and a graceful exit, ready in 30 seconds." },
+      { property: "og:title", content: "30-second prep — Nudge" },
+      { property: "og:description", content: "Your anchor line, openers and a graceful exit, ready in 30 seconds." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: PrepPage,
+});
+
+function PrepPage() {
+  const { id } = Route.useParams();
+  const nav = useNavigate();
+  const { events, profile, hydrated } = useNudge();
+  const [alt, setAlt] = useState(0);
+  const [saved, setSaved] = useState(false);
+  const e = events.find((x) => x.id === id);
+  if (!hydrated) return <Shell><span /></Shell>;
+  if (!e) return <Shell><p>Event not found.</p><Link to="/" className="mt-4 text-primary">Back to events</Link></Shell>;
+  const prep = e.prep ?? fallbackPrep(profile, e.type);
+  const anchor = prep.anchors[alt % prep.anchors.length] ?? "";
+
+  return (
+    <Shell>
+      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">30-second prep · {e.type}</p>
+      <h1 className="mt-1 font-display text-3xl leading-tight">{e.name}</h1>
+      <p className="mt-2 inline-flex self-start rounded-full bg-muted px-3 py-1 text-xs">Target: {shortTarget(e.target)}</p>
+
+      <div className="mt-6 space-y-3">
+        <Card>
+          <CardLabel>Your anchor line</CardLabel>
+          <p key={alt} className="animate-rise font-display text-xl leading-snug">“{anchor}”</p>
+          <div className="mt-3 flex items-center justify-between">
+            <button onClick={() => setAlt(alt + 1)} className="inline-flex items-center gap-1.5 text-sm font-medium text-primary"><RefreshCw className="h-3.5 w-3.5" /> See alternative</button>
+            <div className="flex"><SpeakButton text={anchor} /><CopyButton text={anchor} /></div>
+          </div>
+        </Card>
+        <Card className="[animation-delay:60ms]">
+          <CardLabel>3 easy openers</CardLabel>
+          <div className="space-y-2">{prep.openers.slice(0, 3).map((o) => <Phrase key={o} text={o} />)}</div>
+        </Card>
+        <Card className="[animation-delay:120ms]">
+          <CardLabel>Keep it going</CardLabel>
+          <div className="space-y-2">{prep.keepGoing.slice(0, 2).map((o) => <Phrase key={o} text={o} />)}</div>
+        </Card>
+        <Card className="[animation-delay:180ms]">
+          <CardLabel>Graceful exit</CardLabel>
+          <div className="flex items-start gap-1">
+            <p className="flex-1 pt-2 text-[15px] leading-snug">“{prep.exit}”</p>
+            <SpeakButton text={prep.exit} /><CopyButton text={prep.exit} />
+          </div>
+        </Card>
+        <div className="animate-rise rounded-3xl bg-primary/10 p-5 [animation-delay:240ms]">
+          <CardLabel>Reality check</CardLabel>
+          <p className="text-[15px] leading-relaxed">{prep.reality}</p>
+        </div>
+        <Link to="/say" className="flex items-center justify-between rounded-3xl border border-border bg-card p-5">
+          <span className="flex items-center gap-3"><MessageCircle className="h-5 w-5 text-primary" /><span><span className="block font-medium">Say it naturally</span><span className="text-sm text-muted-foreground">Polite phrases you can listen to</span></span></span>
+          <ArrowRight className="h-4 w-4 text-muted-foreground" />
+        </Link>
+      </div>
+
+      <div className="mt-6 space-y-2.5">
+        <PrimaryButton onClick={() => { actions.setActive(e.id); nav({ to: "/room/$id", params: { id: e.id } }); }} className="flex items-center justify-center gap-2">
+          I'm at the event now <ArrowRight className="h-4 w-4" />
+        </PrimaryButton>
+        <GhostButton onClick={() => { actions.updateEvent(e.id, { prep }); setSaved(true); }} className="flex items-center justify-center gap-2">
+          {saved ? <><Check className="h-4 w-4 text-primary" /> Saved</> : "Save prep"}
+        </GhostButton>
+      </div>
+    </Shell>
+  );
+}
