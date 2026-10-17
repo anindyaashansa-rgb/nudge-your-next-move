@@ -88,7 +88,7 @@ function Room() {
       <DemoBanner />
       <header className="flex items-center justify-between gap-3">
         <Wordmark />
-        {view === "capture" ? <GhostButton onClick={() => chooseSituations()} aria-label="Back to the event" className="flex h-11 w-11 items-center justify-center border-0 bg-transparent p-0 text-muted-foreground"><X className="h-5 w-5" /></GhostButton> : <Link to="/prep/$id" params={{ id }} aria-label="Back to quick prep" title="Back to quick prep" className="flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground"><X className="h-5 w-5" /></Link>}
+        {view === "capture" ? <GhostButton onClick={() => chooseSituations()} aria-label="Close conversation capture" className="flex h-11 w-11 items-center justify-center border-0 bg-transparent p-0 text-muted-foreground"><X className="h-5 w-5" /></GhostButton> : <Link to="/prep/$id" params={{ id }} aria-label="Back to quick prep" title="Back to quick prep" className="flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground"><X className="h-5 w-5" /></Link>}
       </header>
       <p className="mt-2 text-sm text-muted-foreground">At {event.name}</p>
       {isDemo && <p className="mt-2 text-xs text-muted-foreground">Fictional event · Fixed sample nudges</p>}
