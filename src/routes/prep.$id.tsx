@@ -1,10 +1,10 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, Check, RefreshCw, Sparkles } from "lucide-react";
+import { Check, Pencil, RefreshCw, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { actions, useNudge } from "@/lib/nudge/store";
-import { fallbackPrep } from "@/lib/nudge/content";
+import { aimForIntention, EVENT_GOALS, fallbackPrep, resolveEventGoal } from "@/lib/nudge/content";
 import { DEMO_STORY } from "@/lib/nudge/demo";
-import { Card, CardLabel, CopyButton, GhostButton, PrepLine, PrimaryButton, Shell } from "@/components/nudge/ui";
+import { Card, CardLabel, GhostButton, OptionButton, PrepLine, PrimaryButton, Shell } from "@/components/nudge/ui";
 
 export const Route = createFileRoute("/prep/$id")({
   head: () => ({
@@ -27,6 +27,9 @@ function PrepPage() {
   const [alt, setAlt] = useState(0);
   const [saved, setSaved] = useState(false);
   const [deeperOpen, setDeeperOpen] = useState(false);
+  const [changingAim, setChangingAim] = useState(false);
+  const [editingIntro, setEditingIntro] = useState(false);
+  const [introDraft, setIntroDraft] = useState("");
   const e = events.find((x) => x.id === id);
   if (!hydrated) return <Shell><span /></Shell>;
   if (!e) return <Shell><p>Event not found.</p><Link to="/" className="mt-4 text-primary">Back to events</Link></Shell>;
@@ -35,81 +38,115 @@ function PrepPage() {
   const opener = prep.openers[0] ?? "";
   const questions = prep.keepGoing.slice(0, 2);
   const deeper = prep.deeper;
+  const goHere = () => { actions.setActive(e.id); void nav({ to: "/room/$id", params: { id: e.id } }); };
+
+  const header = <>
+    <h1 className="font-display text-3xl leading-tight">Your quick prep</h1>
+    <p className="mt-1 text-sm text-muted-foreground">{e.name} · About a minute</p>
+    <p className="mt-3 text-sm italic text-muted-foreground">You don’t need to impress anyone. Just be curious.</p>
+  </>;
 
   if (isDemo) return <Shell nav={false}>
-    <p className="text-xs text-muted-foreground">{e.demoReflectionApproved ? "Fixed sample preparation · Maya’s approved reflection" : "Fixed sample preparation · Maya"}</p>
-    <h1 className="mt-3 font-display text-3xl">Your quick prep</h1>
-    <p className="mt-2 text-sm text-muted-foreground">{e.name}</p>
+    <p className="mb-3 text-xs text-muted-foreground">{e.demoReflectionApproved ? "Fixed sample preparation · Maya’s approved reflection" : "Fixed sample preparation · Maya"}</p>
+    {header}
     <div className="mt-6 space-y-5">
-      <section><CardLabel>Your goal tonight</CardLabel><p className="text-[15px] leading-relaxed">{DEMO_STORY.goal}</p></section>
+      <section><CardLabel>Tonight’s aim</CardLabel><p className="text-[17px] font-medium leading-snug">{DEMO_STORY.goal}</p></section>
       <section><CardLabel>How to start</CardLabel><PrepLine text={DEMO_STORY.opener} /></section>
-      <section><CardLabel>If they ask “What do you do?”</CardLabel><PrepLine text={DEMO_STORY.intro} /></section>
-      <section><CardLabel>Two questions worth asking</CardLabel><div className="space-y-2">{questions.map(q => <PrepLine key={q} text={q} />)}</div></section>
+      <section><CardLabel>If they ask about you</CardLabel><PrepLine text={DEMO_STORY.intro} /></section>
+      {prep.knowBefore && prep.knowBefore.length > 0 && <section><CardLabel>Know the room</CardLabel><ul className="list-disc space-y-1 pl-5 text-[15px] leading-snug">{prep.knowBefore.slice(0, 3).map((f) => <li key={f}>{f}</li>)}</ul></section>}
+      <section><CardLabel>Two questions to have ready</CardLabel><div className="space-y-3">{questions.map((q, i) => <div key={q}><p className="mb-1 text-xs text-muted-foreground">{i === 1 && prep.secondIsSpeaker ? "If you speak to a speaker" : "For someone you meet"}</p><PrepLine text={q} /></div>)}</div></section>
       <section><CardLabel>Your first move</CardLabel><p className="text-[15px] leading-relaxed">{e.demoReflectionApproved ? DEMO_STORY.nextTime : DEMO_STORY.firstMove}</p></section>
     </div>
-    <PrimaryButton className="mt-7" onClick={() => { actions.setActive(e.id); void nav({ to: "/room/$id", params: { id: e.id } }); }}>I’m here — give me a nudge</PrimaryButton>
+    <PrimaryButton className="mt-7" onClick={goHere}>I’m here — give me a nudge</PrimaryButton>
     <GhostButton className="mt-2 border-0 text-muted-foreground" onClick={() => void nav({ to: "/demo" })}>Back to Maya’s event</GhostButton>
   </Shell>;
 
+  const linkBtn = "inline-flex items-center gap-1.5 py-2 text-sm font-medium text-primary";
+  const pickAim = (choice: string) => {
+    const eventGoal = resolveEventGoal(choice, profile?.goal);
+    actions.updateEvent(e.id, { eventGoal, prep: { ...prep, goalTonight: aimForIntention(eventGoal, profile?.industry) } });
+    setChangingAim(false);
+  };
+  const saveIntro = () => {
+    const text = introDraft.trim();
+    if (text) actions.updateEvent(e.id, { prep: { ...prep, anchors: [text, ...prep.anchors.filter((a) => a !== text)] } });
+    setAlt(0);
+    setEditingIntro(false);
+  };
+
   return (
     <Shell>
-      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Your quick prep · About a minute</p>
-      <h1 className="mt-1 font-display text-3xl leading-tight">{e.name}</h1>
+      {header}
 
       <div className="mt-6 space-y-3">
-        <Card>
-          <CardLabel>Your goal tonight</CardLabel>
-          <p className="text-[15px] leading-relaxed">{prep.goalTonight ?? "Have one genuine conversation and learn one thing you didn't know before."}</p>
+        <Card className="border-primary/30 bg-primary/5">
+          <div className="flex items-start justify-between gap-3">
+            <CardLabel>Tonight’s aim</CardLabel>
+            <button onClick={() => setChangingAim(!changingAim)} className="-mt-1 text-sm font-medium text-primary">{changingAim ? "Cancel" : "Change"}</button>
+          </div>
+          {changingAim ? <div className="space-y-2">
+            <p className="text-sm text-muted-foreground">What would make tonight worthwhile?</p>
+            {EVENT_GOALS.map((g) => <OptionButton key={g} onClick={() => pickAim(g)}>{g}</OptionButton>)}
+          </div> : <p className="text-[17px] font-medium leading-snug">{prep.goalTonight ?? aimForIntention(e.eventGoal, profile?.industry)}</p>}
         </Card>
         <Card className="[animation-delay:60ms]">
           <CardLabel>How to start</CardLabel>
           <PrepLine text={opener} />
         </Card>
         <Card className="[animation-delay:120ms]">
-          <CardLabel>If they ask “What do you do?”</CardLabel>
-          <p key={alt} className="animate-rise text-[15px] leading-snug">“{anchor}”</p>
-          <div className="mt-3 flex items-center justify-between">
-            <GhostButton onClick={() => setAlt(alt + 1)} className="inline-flex w-auto items-center gap-1.5 border-0 bg-transparent px-0 py-2 text-sm font-medium text-primary"><RefreshCw className="h-3.5 w-3.5" /> See alternative</GhostButton>
-            <CopyButton text={anchor} />
-          </div>
+          <CardLabel>If they ask about you</CardLabel>
+          {editingIntro ? <>
+            <textarea aria-label="Your answer" value={introDraft} maxLength={240} onChange={(x) => setIntroDraft(x.target.value)} rows={3} className="w-full rounded-2xl border border-input bg-background px-4 py-3 text-[15px] leading-snug outline-none focus:border-primary" />
+            <div className="mt-2 flex gap-4"><button className={linkBtn} disabled={!introDraft.trim()} onClick={saveIntro}>Save</button><button className="py-2 text-sm text-muted-foreground" onClick={() => setEditingIntro(false)}>Cancel</button></div>
+          </> : <>
+            <PrepLine key={alt} text={anchor} />
+            <div className="mt-1 flex items-center gap-5">
+              <button className={linkBtn} onClick={() => { setIntroDraft(anchor); setEditingIntro(true); }}><Pencil className="h-3.5 w-3.5" /> Edit</button>
+              {prep.anchors.length > 1 && <button className={linkBtn} onClick={() => setAlt(alt + 1)}><RefreshCw className="h-3.5 w-3.5" /> See alternative</button>}
+            </div>
+          </>}
         </Card>
-        {prep.knowBefore && prep.knowBefore.length > 0 && <Card className="[animation-delay:180ms]">
-          <CardLabel>Know before you go</CardLabel>
-          <ul className="list-disc space-y-1.5 pl-5 text-[15px] leading-snug">{prep.knowBefore.slice(0, 3).map((fact) => <li key={fact}>{fact}</li>)}</ul>
+        {prep.knowBefore && prep.knowBefore.length > 0 && <Card className="[animation-delay:180ms] py-4">
+          <CardLabel>Know the room</CardLabel>
+          <ul className="list-disc space-y-1 pl-5 text-[15px] leading-snug">{prep.knowBefore.slice(0, 3).map((fact) => <li key={fact}>{fact}</li>)}</ul>
         </Card>}
         <Card className="[animation-delay:240ms]">
-          <CardLabel>Two questions worth asking</CardLabel>
-          <div className="space-y-2">{questions.map((o) => <PrepLine key={o} text={o} />)}</div>
+          <CardLabel>Two questions to have ready</CardLabel>
+          <div className="space-y-3">{questions.map((q, i) => <div key={q}>
+            <p className="mb-1 text-xs text-muted-foreground">{i === 1 && prep.secondIsSpeaker ? "If you speak to a speaker" : "For someone you meet"}</p>
+            <PrepLine text={q} />
+          </div>)}</div>
         </Card>
-        <Card className="[animation-delay:300ms]">
+        <Card className="[animation-delay:300ms] py-4">
           <CardLabel>Your first move</CardLabel>
           <p className="text-[15px] leading-relaxed">{prep.firstMove ?? "After the first talk or session, say something to one person nearby before groups form."}</p>
         </Card>
       </div>
 
-      {deeper && (deeperOpen ? (
-        <Card className="mt-4 space-y-5">
-          <section><CardLabel>Your relevant angle</CardLabel><p className="text-[15px] leading-relaxed">{deeper.angle}</p></section>
-          <section><CardLabel>What to listen for</CardLabel><p className="text-[15px] leading-relaxed">{deeper.listenFor}</p></section>
-          <section><CardLabel>Who to look for</CardLabel><p className="text-[15px] leading-relaxed">{deeper.whoToLookFor}</p></section>
-          <section><CardLabel>Exit line</CardLabel><PrepLine quiet text={deeper.exitLine} /></section>
-          <section><CardLabel>When to connect</CardLabel><p className="text-[15px] leading-relaxed">{deeper.whenToConnect}</p></section>
-          <section><CardLabel>Success for tonight</CardLabel><p className="text-[15px] leading-relaxed">{deeper.success}</p></section>
-        </Card>
-      ) : (
-        <GhostButton onClick={() => setDeeperOpen(true)} className="mt-4 flex items-center justify-center gap-2 border-0 bg-transparent text-sm text-muted-foreground">
-          <Sparkles className="h-4 w-4" /> Have 3 more minutes? Go deeper
-        </GhostButton>
-      ))}
-
       <div className="mt-6 space-y-2.5">
-        <PrimaryButton onClick={() => { actions.setActive(e.id); nav({ to: "/room/$id", params: { id: e.id } }); }} className="flex items-center justify-center gap-2">
-          I'm here — give me a nudge <ArrowRight className="h-4 w-4" />
-        </PrimaryButton>
-        <GhostButton onClick={() => { actions.updateEvent(e.id, { prep }); setSaved(true); }} className="flex items-center justify-center gap-2">
+        <PrimaryButton onClick={goHere}>I’m here — give me a nudge</PrimaryButton>
+        <GhostButton onClick={() => { actions.updateEvent(e.id, { prep }); setSaved(true); }} className="flex items-center justify-center gap-2 border-0 bg-transparent text-muted-foreground">
           {saved ? <><Check className="h-4 w-4 text-primary" /> Saved</> : "Save prep"}
         </GhostButton>
       </div>
+
+      {deeper && <div className="mt-6 border-t border-border pt-5">
+        {deeperOpen ? <div className="space-y-5">
+          <section><CardLabel>Your relevant angle</CardLabel><p className="text-[15px] leading-relaxed">{deeper.angle}</p></section>
+          <section><CardLabel>What to listen for</CardLabel><p className="text-[15px] leading-relaxed">{deeper.listenFor}</p></section>
+          <section><CardLabel>Who to look for</CardLabel><p className="text-[15px] leading-relaxed">{deeper.whoToLookFor}</p></section>
+          {prep.secondIsSpeaker && ((deeper.speakerQuestions?.length ?? 0) > 0 || deeper.speakerListen) && <section><CardLabel>Deeper speaker prep</CardLabel>
+            <div className="space-y-2">{deeper.speakerQuestions?.slice(0, 2).map((q) => <PrepLine key={q} quiet text={q} />)}</div>
+            {deeper.speakerListen && <p className="mt-2 text-[15px] leading-relaxed">Listen for: {deeper.speakerListen}</p>}
+          </section>}
+          <section><CardLabel>Exit line</CardLabel><PrepLine quiet text={deeper.exitLine} /></section>
+          <section><CardLabel>When to connect</CardLabel><p className="text-[15px] leading-relaxed">{deeper.whenToConnect}</p></section>
+          <section><CardLabel>Success for tonight</CardLabel><p className="text-[15px] leading-relaxed">{deeper.success}</p></section>
+        </div> : <div className="text-center">
+          <p className="text-sm text-muted-foreground">Have 3 more minutes?</p>
+          <button onClick={() => setDeeperOpen(true)} className="mt-1 inline-flex items-center gap-2 py-2 text-sm font-semibold text-primary"><Sparkles className="h-4 w-4" /> Go deeper</button>
+        </div>}
+      </div>}
     </Shell>
   );
 }

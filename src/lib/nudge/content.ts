@@ -207,9 +207,9 @@ export const EVENT_GOALS = [
   "Meet people in my field",
   "Learn about the topic",
   "Explore opportunities",
-  "Meet potential collaborators",
+  "Find collaborators",
   "Talk to speakers",
-  "Just get comfortable networking",
+  "Get more comfortable networking",
   "Use my usual goal",
 ];
 
@@ -218,7 +218,24 @@ export function resolveEventGoal(selection: string | undefined, usualGoal?: stri
   return selection === "Use my usual goal" ? usualGoal : selection;
 }
 
-export function fallbackPrep(p: Profile | null, eventType: string, event?: { topic?: string | undefined; networkingText?: string | undefined; venue?: string | undefined }): Prep {
+const AIMS: Record<string, string> = {
+  "Meet people in my field": "Have one conversation with someone in {field} and learn what they're working on.",
+  "Learn about the topic": "Take away one idea from the talks and ask one person what they thought of it.",
+  "Explore opportunities": "Have one conversation about where someone's team or field is heading.",
+  "Find collaborators": "Find one person working on something close to your interests and learn what they're building.",
+  "Talk to speakers": "Ask one speaker a short question about something they said.",
+  "Get more comfortable networking": "Start one conversation, however short, and notice that it went fine.",
+};
+
+/** Deterministic: turns the user's chosen event intention into one small behavioral aim (no quotas). */
+export function aimForIntention(intention: string | undefined, industry?: string): string {
+  const template = intention ? AIMS[intention] : undefined;
+  if (!template) return "Have one genuine conversation and learn one thing you didn't know before.";
+  const field = industry && industry !== "Other" ? industryShort(industry).toLowerCase() : "your field";
+  return template.replace("{field}", field);
+}
+
+export function fallbackPrep(p: Profile | null, eventType: string, event?: { topic?: string | undefined; networkingText?: string | undefined; venue?: string | undefined; eventGoal?: string | undefined }): Prep {
   const anchors = p?.intro ? [p.intro, ...fallbackIntros(p ?? {}).slice(0, 2)] : fallbackIntros(p ?? {});
   const field = industryShort(p?.industry).toLowerCase();
   const knowBefore = [
@@ -233,13 +250,16 @@ export function fallbackPrep(p: Profile | null, eventType: string, event?: { top
     exit: "Really nice meeting you. I'm going to grab a drink, but let's connect on LinkedIn.",
     reality:
       "Most people here feel slightly awkward too. You don't need to impress anyone, just be curious.",
-    goalTonight: "Have one genuine conversation and learn one thing you didn't know before.",
+    goalTonight: aimForIntention(event?.eventGoal, p?.industry),
+    secondIsSpeaker: false,
     firstMove: "After the first talk or session, say something to one person nearby before groups form.",
     knowBefore,
     deeper: {
       angle: `Your interest in ${field} is a natural connection point at this event.`,
       listenFor: "Listen for one concrete example or story you could ask about afterward.",
       whoToLookFor: "Someone who asked a practical question, or someone standing alone like you.",
+      speakerQuestions: [],
+      speakerListen: "",
       exitLine: "Really nice talking — I'm going to grab a seat for the next session.",
       whenToConnect: "If there's a real reason to continue the conversation, suggest connecting.",
       success: "One meaningful conversation and one reason to follow up is enough.",

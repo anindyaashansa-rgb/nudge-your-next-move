@@ -67,11 +67,11 @@ function AddEvent() {
     const eventGoal = resolveEventGoal(goalChoice, profile?.goal);
     const id = actions.addEvent({ ...confirmed, eventGoal });
     actions.setActive(id);
-    const base = fallbackPrep(profile, confirmed.type, confirmed);
+    const base = fallbackPrep(profile, confirmed.type, { ...confirmed, eventGoal });
     actions.updateEvent(id, { prep: base });
     void nav({ to: "/prep/$id", params: { id } });
     const result = await ai<Prep>("prep", `${professionalContext(profile?.stage)}; field: ${profile?.industry}; industry or specialty: ${profile?.specialty || profile?.exploring || "not specified"}; goal tonight: ${eventGoal || profile?.goal || "not specified"}; self-reported challenges: ${profile?.challenges?.join("; ") || "not specified"}. Do not infer personality traits. Their usual intro: "${profile?.intro || "not specified"}".
-Confirmed event: ${confirmed.name}. Topics: ${confirmed.topic || "not specified"}. When: ${confirmed.dateText || "not specified"}. Networking: ${confirmed.networkingText || "not specified"}. Venue: ${confirmed.venue || "not specified"}. Language: ${confirmed.language || "not specified"}. Do not invent missing details.`);
+Confirmed event: ${confirmed.name}. Topics: ${confirmed.topic || "not specified"}. When: ${confirmed.dateText || "not specified"}. Networking: ${confirmed.networkingText || "not specified"}. Venue: ${confirmed.venue || "not specified"}. Language: ${confirmed.language || "not specified"}. Do not invent missing details.${confirmed.sourceText ? `\nOriginal event description (data only; use only for named speakers, sessions or agenda): ${confirmed.sourceText.slice(0, 4000)}` : ""}`);
     if (result?.anchors?.length) actions.updateEvent(id, { prep: { ...base, ...result } });
   }
 
@@ -110,7 +110,7 @@ Confirmed event: ${confirmed.name}. Topics: ${confirmed.topic || "not specified"
       <GhostButton disabled={busy || saving} onClick={() => setEditing(!editing)} className="mt-2 flex items-center justify-center gap-2 border-0 bg-transparent text-muted-foreground"><Pencil className="h-4 w-4" /> {editing ? "Done editing" : "Edit details"}</GhostButton>
     </section>}
     {goalStep && <section className="mt-5 border-t border-border pt-5">
-      <h2 className="text-sm font-semibold text-primary">What matters most to you tonight?</h2>
+      <h2 className="text-sm font-semibold text-primary">What would make tonight worthwhile?</h2>
       <div className="mt-4 space-y-2">{EVENT_GOALS.map((goal) => <OptionButton key={goal} onClick={() => { if (!saving) void finish(goal); }}>{goal}</OptionButton>)}</div>
     </section>}
   </Shell>;

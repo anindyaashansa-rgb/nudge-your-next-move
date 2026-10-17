@@ -108,3 +108,13 @@ describe("city selection", () => {
     expect(cityOptions("   ")).toEqual([]);
   });
 });
+
+import { aimForIntention as aimRule } from "./content";
+describe("aimForIntention", () => {
+  it("maps field intention to one field-specific conversation, no quotas", () => {
+    expect(aimRule("Meet people in my field", "Product")).toBe("Have one conversation with someone in product and learn what they're working on.");
+  });
+  it("falls back to a generic single conversation for unknown intentions", () => {
+    expect(aimRule(undefined)).toBe("Have one genuine conversation and learn one thing you didn't know before.");
+  });
+});
