@@ -1,5 +1,11 @@
 # Nudge copy and onboarding
 
+## Fast conversation capture
+- [ ] Add restrained main-screen and contextual conversation capture entries only.
+- [ ] Save name, raw note, optional connection status, event reference, and timestamp with isolated demo persistence.
+- [ ] Add compact capture and saved confirmation with immediate event return and another capture.
+- [ ] Test all three entry paths, persistence, demo isolation, no AI during capture, and mobile layout.
+
 ## Two final in-room refinements
 - [x] Ground custom-situation actions in the description, with one clarification when ambiguous.
 - [x] Enlarge only Change and Need words tap areas and verify at 375, 390, and 430px.
