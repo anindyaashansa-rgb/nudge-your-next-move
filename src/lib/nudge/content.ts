@@ -203,8 +203,29 @@ const DEFAULT_OPENERS = [
   "How do you know the organisers?",
 ];
 
-export function fallbackPrep(p: Profile | null, eventType: string): Prep {
+export const EVENT_GOALS = [
+  "Meet people in my field",
+  "Learn about the topic",
+  "Explore opportunities",
+  "Meet potential collaborators",
+  "Talk to speakers",
+  "Just get comfortable networking",
+  "Use my usual goal",
+];
+
+export function resolveEventGoal(selection: string | undefined, usualGoal?: string): string | undefined {
+  if (!selection || !EVENT_GOALS.includes(selection)) return undefined;
+  return selection === "Use my usual goal" ? usualGoal : selection;
+}
+
+export function fallbackPrep(p: Profile | null, eventType: string, event?: { topic?: string; networkingText?: string; venue?: string }): Prep {
   const anchors = p?.intro ? [p.intro, ...fallbackIntros(p ?? {}).slice(0, 2)] : fallbackIntros(p ?? {});
+  const field = industryShort(p?.industry).toLowerCase();
+  const knowBefore = [
+    event?.topic,
+    event?.networkingText ? `Networking from ${event.networkingText}` : "",
+    event?.venue,
+  ].filter((x): x is string => !!x).slice(0, 3);
   return {
     anchors,
     openers: OPENERS[eventType] ?? DEFAULT_OPENERS,
@@ -212,6 +233,17 @@ export function fallbackPrep(p: Profile | null, eventType: string): Prep {
     exit: "Really nice meeting you. I'm going to grab a drink, but let's connect on LinkedIn.",
     reality:
       "Most people here feel slightly awkward too. You don't need to impress anyone, just be curious.",
+    goalTonight: "Have one genuine conversation and learn one thing you didn't know before.",
+    firstMove: "After the first talk or session, say something to one person nearby before groups form.",
+    knowBefore,
+    deeper: {
+      angle: `Your interest in ${field} is a natural connection point at this event.`,
+      listenFor: "Listen for one concrete example or story you could ask about afterward.",
+      whoToLookFor: "Someone who asked a practical question, or someone standing alone like you.",
+      exitLine: "Really nice talking — I'm going to grab a seat for the next session.",
+      whenToConnect: "If there's a real reason to continue the conversation, suggest connecting.",
+      success: "One meaningful conversation and one reason to follow up is enough.",
+    },
   };
 }
 

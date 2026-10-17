@@ -11,12 +11,25 @@ export type Profile = {
   placeTenure?: string | null;
 };
 
+export type DeeperPrep = {
+  angle: string;
+  listenFor: string;
+  whoToLookFor: string;
+  exitLine: string;
+  whenToConnect: string;
+  success: string;
+};
+
 export type Prep = {
   anchors: string[];
   openers: string[];
   keepGoing: string[];
   exit: string;
   reality: string;
+  goalTonight?: string;
+  firstMove?: string;
+  knowBefore?: string[];
+  deeper?: DeeperPrep;
 };
 
 export type NudgeEvent = {
@@ -38,6 +51,7 @@ export type NudgeEvent = {
   venue?: string | undefined;
   topic?: string | undefined;
   target?: string | undefined;
+  eventGoal?: string | undefined;
   prep?: Prep;
   steps: number;
   createdAt: number;
