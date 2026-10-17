@@ -1,144 +1,144 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, ChevronRight, Loader2, MessageCircle, X } from "lucide-react";
-import { useState } from "react";
-import { actions, useNudge } from "@/lib/nudge/store";
-import { NUDGES, SITUATIONS, professionalContext, shortTarget, smallerNudge } from "@/lib/nudge/content";
-import { ai } from "@/lib/nudge/ai.functions";
-import type { NudgeCard } from "@/lib/nudge/types";
-import { DEMO_GROUP_NUDGES, DEMO_SMALLER_GROUP } from "@/lib/nudge/demo";
-import { CardLabel, DemoBanner, GhostButton, PrimaryButton, SpeakButton } from "@/components/nudge/ui";
+import { ArrowLeft, ChevronRight, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { useNudge } from "@/lib/nudge/store";
+import { aiGenerate } from "@/lib/nudge/ai.functions";
+import { AWKWARD_NUDGE, UNRECEPTIVE_NUDGE, ROOM_FEEDBACK, ROOM_SITUATIONS, feedbackDestination, roomContext, roomFallback, roomNudgeSchema, smallerLevel, type RoomFeedback, type RoomMode, type RoomNudge, type RoomSituation } from "@/lib/nudge/room-content";
+import { CardLabel, DemoBanner, GhostButton, PrimaryButton, Wordmark } from "@/components/nudge/ui";
 
 export const Route = createFileRoute("/room/$id")({
-  head: () => ({
-    meta: [
-      { title: "In the room — Nudge" },
-      { name: "description", content: "Tap what's happening and get one clear next step." },
-      { property: "og:title", content: "In the room — Nudge" },
-      { property: "og:description", content: "Tap what's happening and get one clear next step." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
-  component: Room,
+  head: () => ({ meta: [
+    { title: "In-Room Nudge — One manageable next move" },
+    { name: "description", content: "A calm next move for the moment you’re in, with optional conversation cues and smaller steps." },
+    { property: "og:title", content: "In-Room Nudge — One manageable next move" },
+    { property: "og:description", content: "A calm next move for the moment you’re in, with optional conversation cues and smaller steps." },
+    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
+  ] }), component: Room,
 });
 
+type View = "situations" | "nudge" | "feedback" | "worked" | "break" | "done";
 function Room() {
   const { id } = Route.useParams();
   const { events, profile, hydrated, isDemo } = useNudge();
-  const e = events.find((x) => x.id === id);
-  const [sit, setSit] = useState<string | null>(null);
-  const [cards, setCards] = useState<NudgeCard[]>([]);
-  const [idx, setIdx] = useState(0);
+  const event = events.find((e) => e.id === id);
+  const [view, setView] = useState<View>("situations");
+  const [situation, setSituation] = useState<RoomSituation>("arrived");
+  const [customOpen, setCustomOpen] = useState(false);
+  const [description, setDescription] = useState("");
+  const [nudge, setNudge] = useState<RoomNudge>(roomFallback("arrived"));
+  const [level, setLevel] = useState(0);
+  const [strategy, setStrategy] = useState(0);
   const [loading, setLoading] = useState(false);
-  const [cheer, setCheer] = useState(false);
-  const [small, setSmall] = useState(false);
+  const [status, setStatus] = useState("");
+  const [feedbackKind, setFeedbackKind] = useState<RoomFeedback | null>(null);
+  const generation = useRef(0);
+  useEffect(() => () => { generation.current += 1; }, []);
 
-  if (!hydrated) return <div className="dark min-h-screen bg-background" />;
-  if (!e) return <div className="dark min-h-screen bg-background p-6 text-foreground">Event not found. <Link to="/" className="text-primary">Back</Link></div>;
-
-  const open = (s: string) => {
-    setSit(s);
-    setCards(isDemo && s === "arrived" ? DEMO_GROUP_NUDGES : NUDGES[s] ?? []);
-    setIdx(0);
-    setCheer(false);
-    setSmall(false);
-  };
-
-  const another = async () => {
-    if (!sit) return;
-    setSmall(false);
-    if (idx + 1 < cards.length) return setIdx(idx + 1);
-    if (isDemo) return setIdx(0);
+  const cancelUpdate = () => { generation.current += 1; setLoading(false); setStatus(""); };
+  const chooseSituations = () => { cancelUpdate(); setView("situations"); setFeedbackKind(null); };
+  const request = async (s: RoomSituation, mode: RoomMode = "initial", nextLevel = 0, nextStrategy = 0) => {
+    if (!event) return;
+    const previous = mode === "initial" ? null : nudge;
+    const fallback = mode === "awkward" ? AWKWARD_NUDGE : mode === "unreceptive" ? UNRECEPTIVE_NUDGE : roomFallback(s, nextLevel, nextStrategy);
+    const token = ++generation.current;
+    setSituation(s); setLevel(nextLevel); setStrategy(nextStrategy); setNudge(fallback); setView("nudge"); setStatus("");
+    if (isDemo) { setLoading(false); return; }
     setLoading(true);
-    const label = SITUATIONS.find((s) => s.id === sit)?.label;
-    const r = await ai<NudgeCard>(
-      "nudge",
-      `Situation: ${label}. Event: ${e.name} (${e.type}). ${professionalContext(profile?.stage)}; field ${profile?.industry}.\nAlready shown: ${cards.map((c) => c.words).join(" | ")}`,
-    );
-    setLoading(false);
-    if (r?.words) {
-      setCards([...cards, r]);
-      setIdx(cards.length);
-    } else setIdx(0);
+    try {
+      const result = await aiGenerate({ data: { kind: "nudge", context: roomContext(event, profile, s, description, mode, nextLevel, nextStrategy, previous, fallback) } });
+      if (token !== generation.current) return;
+      if (!result.ok) { setStatus(result.error); return; }
+      const parsed = roomNudgeSchema.safeParse(JSON.parse(result.json));
+      if (!parsed.success) { setStatus("Using a ready-made nudge for now."); return; }
+      // Progressive smaller steps have a fixed effort ceiling; no generated action may increase it.
+      if (mode === "smaller") {
+        setNudge({ ...fallback, forNow: parsed.data.forNow });
+      } else setNudge(parsed.data);
+    } catch {
+      if (token === generation.current) setStatus("Using a ready-made nudge for now.");
+    } finally { if (token === generation.current) setLoading(false); }
   };
-
-  const did = () => {
-    actions.updateEvent(e.id, { steps: e.steps + 1 });
-    if (isDemo) { setCheer(true); setSit(null); return; }
-    setCheer(true);
-    setTimeout(() => { setCheer(false); setSit(null); }, 2200);
+  const feedback = (value: RoomFeedback) => {
+    cancelUpdate(); setFeedbackKind(value);
+    const destination = feedbackDestination(value);
+    if (destination === "situations") return chooseSituations();
+    if (destination === "worked") return setView("worked");
+    void request(situation, destination);
   };
+  if (!hydrated) return <div className="min-h-screen bg-background" />;
+  if (!event) return <div className="min-h-screen bg-background p-6 text-foreground">Event not found. <Link to="/" className="text-primary">Back to events</Link></div>;
 
-  const card = small ? (isDemo && sit === "arrived" ? DEMO_SMALLER_GROUP : smallerNudge(sit ?? "arrived")) : cards[idx] ?? NUDGES[sit ?? "arrived"]?.[0];
-  if (!card) return null;
+  return <div className="min-h-screen bg-background text-foreground">
+    <main className="mx-auto flex min-h-screen max-w-md flex-col px-5 pb-8 pt-5">
+      <DemoBanner />
+      <header className="flex items-center justify-between gap-3">
+        <Wordmark />
+        <Link to="/prep/$id" params={{ id }} aria-label="Back to quick prep" title="Back to quick prep" className="flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground"><X className="h-5 w-5" /></Link>
+      </header>
+      <p className="mt-2 text-xs text-muted-foreground">{event.name}</p>
+      {isDemo && <p className="mt-2 text-xs text-muted-foreground">Fictional event · Fixed sample nudges</p>}
 
-  return (
-    <div className="dark min-h-screen bg-background text-foreground">
-      <div className="mx-auto flex min-h-screen max-w-md flex-col px-5 pb-8 pt-5">
-        <DemoBanner />
-        <header className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="truncate text-sm font-semibold">{e.name}</p>
-            <p className="text-xs text-muted-foreground">Target: {shortTarget(e.target)}</p>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/15 px-3 py-1 text-xs text-primary"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />Active event</span>
-            <Link to="/prep/$id" params={{ id: e.id }} aria-label="Leave room mode" className="rounded-full p-2 text-muted-foreground"><X className="h-5 w-5" /></Link>
-          </div>
-        </header>
+      {view === "situations" && <section className="mt-7 animate-rise">
+        <h1 className="font-display text-3xl">Need a nudge?</h1>
+        <p className="mt-2 text-base text-muted-foreground">What’s happening right now?</p>
+        <div className="mt-6 space-y-2.5">
+          {ROOM_SITUATIONS.map((s) => <div key={s.id}>
+            <GhostButton className={`flex min-h-14 items-center justify-between gap-3 px-4 py-3.5 text-left text-sm leading-snug ${isDemo && s.id === "groups" ? "border-primary/40 bg-primary/5" : ""}`} onClick={() => s.id === "other" ? setCustomOpen(!customOpen) : void request(s.id)} aria-expanded={s.id === "other" ? customOpen : undefined}>
+              <span>{s.label}{isDemo && s.id === "groups" && <span className="mt-1 block text-xs text-primary">Try this scenario</span>}</span><ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+            </GhostButton>
+            {s.id === "other" && customOpen && <form className="mt-3 space-y-3" onSubmit={(e) => { e.preventDefault(); if (description.trim()) void request("other"); }}>
+              <label htmlFor="room-description" className="text-sm text-muted-foreground">Tell Nudge what’s happening…</label>
+              <textarea id="room-description" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={300} rows={3} className="w-full resize-y rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:border-primary" />
+              <PrimaryButton type="submit" disabled={!description.trim()}>Give me a nudge</PrimaryButton>
+            </form>}
+          </div>)}
+        </div>
+        <GhostButton className="mt-4 border-0 bg-transparent text-muted-foreground" onClick={() => { cancelUpdate(); setView("break"); }}>Take a break</GhostButton>
+      </section>}
 
-        <p className="mt-3 text-xs text-muted-foreground">{e.steps === 0 ? "No pressure. One small step at a time." : `${e.steps} step${e.steps > 1 ? "s" : ""} taken tonight`}</p>
-        {isDemo && <p className="mt-2 text-xs text-muted-foreground">Fictional event · Fixed sample nudges</p>}
+      {view === "nudge" && <section className="mt-6 animate-rise">
+        <GhostButton onClick={chooseSituations} className="inline-flex w-auto items-center gap-1 border-0 bg-transparent px-0 py-2 text-sm text-muted-foreground"><ArrowLeft className="h-4 w-4" />Back to situations</GhostButton>
+        <p className="mt-3 text-sm text-muted-foreground">{situation === "other" ? description : ROOM_SITUATIONS.find((s) => s.id === situation)?.label}</p>
+        {feedbackKind === "awkward" && <p className="mt-3 text-sm text-muted-foreground">That doesn’t mean it went wrong.</p>}
+        {feedbackKind === "unreceptive" && <p className="mt-3 text-sm text-muted-foreground">That happens. You can move on.</p>}
+        <div className="mt-6 border-b border-border pb-6" aria-live="polite" aria-busy={loading}>
+          <CardLabel>Your next move</CardLabel>
+          <h1 className="text-[22px] font-semibold leading-snug">{nudge.nextMove}</h1>
+          <div className="mt-6"><CardLabel>Conversation cue</CardLabel><p className="text-[15px] leading-relaxed">{nudge.cue}</p>
+            {nudge.example && <div className="mt-3 border-l-2 border-primary/30 pl-4"><p className="text-xs text-muted-foreground">If you need an opener:</p><p className="mt-1 text-[15px] leading-relaxed">“{nudge.example}”</p></div>}
+          </div>
+          <div className="mt-6"><CardLabel>For now</CardLabel><p className="text-sm leading-relaxed text-muted-foreground">{nudge.forNow}</p></div>
+        </div>
+        <div className="mt-5 grid grid-cols-2 gap-3">
+          <GhostButton disabled={level >= 2} onClick={() => void request(situation, "smaller", smallerLevel(level), strategy)} className="border-primary/25 bg-primary/5 px-2 disabled:opacity-50">Smaller step</GhostButton>
+          <GhostButton onClick={() => { setFeedbackKind(null); void request(situation, "alternative", 0, strategy + 1); }} className="px-2">Another way</GhostButton>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-3">
+          <GhostButton onClick={() => { cancelUpdate(); setView("feedback"); }} className="border-0 bg-transparent px-2 text-sm">I tried this</GhostButton>
+          <GhostButton onClick={() => { cancelUpdate(); setView("break"); }} className="border-0 bg-transparent px-2 text-sm text-muted-foreground">Take a break</GhostButton>
+        </div>
+        {feedbackKind === "unreceptive" && <GhostButton onClick={chooseSituations} className="mt-3">Give me another nudge</GhostButton>}
+        {level >= 2 && <p className="mt-3 text-center text-xs text-muted-foreground">No need to make this any smaller. You can pause here.</p>}
+        {(loading || status) && <p role="status" className="mt-4 text-xs leading-relaxed text-muted-foreground">{loading ? "This ready-made step is here while Nudge tailors it." : status}</p>}
+      </section>}
 
-        {cheer && !isDemo ? (
-          <div className="animate-rise flex flex-1 flex-col items-center justify-center text-center">
-            <p className="font-display text-3xl">Nice work.</p>
-            <p className="mt-2 text-lg text-muted-foreground">That took courage.</p>
-            <p className="mt-6 rounded-full bg-primary/15 px-4 py-1.5 text-sm text-primary">{e.steps} step{e.steps > 1 ? "s" : ""} taken tonight</p>
-          </div>
-        ) : !sit ? (
-          <div className="animate-rise mt-8 flex-1">
-            <h1 className="font-display text-3xl">What's happening right now?</h1>
-            {isDemo && cheer && <p role="status" className="mt-3 text-sm text-primary">Noted for Maya. One small step is enough.</p>}
-            <div className="mt-6 space-y-2.5">
-              {SITUATIONS.map((s) => (
-                <GhostButton key={s.id} onClick={() => open(s.id)} className={`flex w-full items-center justify-between gap-3 px-5 py-4 text-left text-[15px] leading-snug ${isDemo && s.id === "arrived" ? "border-primary bg-primary/10" : ""}`}>
-                  <span>{isDemo && s.id === "arrived" ? "Everyone seems to be in groups" : s.label}{isDemo && s.id === "arrived" && <span className="mt-1 block text-xs text-primary">Try this scenario</span>}</span><ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-                </GhostButton>
-              ))}
-            </div>
-            <Link to="/say" className="mt-6 inline-flex items-center gap-2 text-sm text-primary"><MessageCircle className="h-4 w-4" /> Say it naturally</Link>
-          </div>
-        ) : (
-          <div className="mt-6 flex flex-1 flex-col">
-            <GhostButton onClick={() => setSit(null)} className="-ml-1 inline-flex w-auto items-center gap-1 self-start border-0 bg-transparent px-0 py-2 text-sm text-muted-foreground"><ArrowLeft className="h-4 w-4" /> Back to situations</GhostButton>
-            <p className="mt-3 text-sm text-muted-foreground">{SITUATIONS.find((s) => s.id === sit)?.label}</p>
-            <div key={idx} className="animate-rise mt-4 space-y-5 rounded-3xl border border-border bg-card p-6">
-              <div><CardLabel>{isDemo ? "Next step" : "Do this now"}</CardLabel><p className="text-lg leading-snug">{card.action}</p></div>
-              {(card.words || isDemo) && <div>
-                <CardLabel>{isDemo ? "Try saying" : "Say"}</CardLabel>
-                <div className="flex items-start gap-1 rounded-2xl bg-muted p-4">
-                  <p className="flex-1 pt-1.5 font-display text-xl leading-snug">{card.words ? `“${card.words}”` : "No words needed right now."}</p>
-                  {card.words && <SpeakButton text={card.words} />}
-                </div>
-              </div>}
-              <div><CardLabel>{isDemo ? "For now" : "Why it works"}</CardLabel><p className="text-sm leading-relaxed text-muted-foreground">{isDemo && sit !== "arrived" ? (small || sit === "break" ? "Give yourself a moment. No conversation needed." : "Try one small interaction, with no pressure to stay.") : card.why}</p></div>
-            </div>
-            <div className="flex-1" />
-            <div className="mt-6 space-y-2.5">
-              <PrimaryButton onClick={did}>{isDemo ? "I tried this" : "I did it!"}</PrimaryButton>
-              <GhostButton onClick={another} disabled={loading} className="flex w-full items-center justify-center gap-2 bg-transparent">
-                {loading && <Loader2 className="h-4 w-4 animate-spin" />} {isDemo ? "Another option" : "Give me another option"}
-              </GhostButton>
-              <GhostButton onClick={() => setSmall(true)} className="bg-transparent">Smaller step</GhostButton>
-              <GhostButton onClick={() => { setSit(null); setSmall(false); }} className="border-0 bg-transparent text-muted-foreground">That's not what I meant</GhostButton>
-              {sit !== "break" && <GhostButton onClick={() => open("break")} className="border-0 bg-transparent text-muted-foreground">Take a break</GhostButton>}
-              {sit === "break" && <GhostButton onClick={() => setSit(null)} className="bg-transparent">I'm ready to return</GhostButton>}
-            </div>
-          </div>
-        )}
-        {isDemo && <Link to="/demo/after" className="mt-7 block border-t border-border pt-5 text-center text-sm font-semibold text-primary">Fast-forward: after the event →</Link>}
-      </div>
-    </div>
-  );
+      {view === "feedback" && <section className="mt-8 animate-rise">
+        <h1 className="font-display text-3xl">What happened?</h1>
+        <div className="mt-6 space-y-3">{ROOM_FEEDBACK.map((f) => <GhostButton key={f.id} onClick={() => feedback(f.id)} className="text-left">{f.label}</GhostButton>)}</div>
+        <GhostButton className="mt-4 border-0 bg-transparent text-muted-foreground" onClick={() => setView("nudge")}>Back to this nudge</GhostButton>
+      </section>}
+      {view === "worked" && <section className="mt-10 animate-rise">
+        <h1 className="font-display text-3xl">Stay with it.</h1>
+        <p className="mt-4 text-base leading-relaxed">Nice. Stay with the conversation rather than thinking about the next person yet.</p>
+        <div className="mt-7 space-y-3"><GhostButton onClick={() => { setFeedbackKind(null); void request("stalled"); }}>Conversation stalled</GhostButton><GhostButton onClick={chooseSituations}>Ready for another nudge</GhostButton><PrimaryButton onClick={() => setView("done")}>I’m good for now</PrimaryButton></div>
+      </section>}
+      {view === "break" && <section className="mt-10 animate-rise">
+        <h1 className="font-display text-3xl">Take a few minutes.</h1>
+        <p className="mt-4 text-base leading-relaxed text-muted-foreground">Get some water, check the agenda, or just observe the room. Come back when you want another nudge.</p>
+        <PrimaryButton className="mt-8" onClick={chooseSituations}>Give me another nudge</PrimaryButton>
+      </section>}
+      {view === "done" && <section className="mt-10 animate-rise"><h1 className="font-display text-3xl">Be here for now.</h1><p className="mt-4 text-base text-muted-foreground">Leave Nudge aside. Come back if you want a next step.</p><GhostButton className="mt-8" onClick={chooseSituations}>Give me another nudge</GhostButton></section>}
+      {isDemo && <Link to="/demo/after" className="mt-8 block border-t border-border pt-5 text-center text-sm font-semibold text-primary">Fast-forward: after the event →</Link>}
+    </main>
+  </div>;
 }
