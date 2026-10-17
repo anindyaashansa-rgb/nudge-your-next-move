@@ -33,12 +33,13 @@ describe("networking challenges", () => {
 describe("primary networking goal", () => {
   it("requires a single recognized selection", () => {
     expect(resolveGoal(null)).toBeUndefined();
-    expect(resolveGoal("Find collaborators or project partners, Explore jobs and career opportunities")).toBeUndefined();
+    expect(resolveGoal("Find collaborators, Explore career opportunities")).toBeUndefined();
     expect(resolveGoal("Unknown outcome")).toBeUndefined();
-    expect(GOALS).toHaveLength(8);
+    expect(GOALS).toHaveLength(7);
+    expect(GOALS).not.toContain("Feel more comfortable networking");
   });
   it("accepts each main networking outcome", () => {
-    for (const goal of ["Understand the local professional scene", "Build relationships with peers", "Explore jobs and career opportunities", "Get advice from experienced people", "Find collaborators or project partners", "Share and discuss what I’m building", "Feel more comfortable networking"]) {
+    for (const goal of ["Understand the local professional scene", "Meet peers in my field", "Explore career opportunities", "Get advice or mentorship", "Find collaborators", "Share what I’m building"]) {
       expect(resolveGoal(goal, "Ignored custom answer")).toBe(goal);
     }
   });
