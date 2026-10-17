@@ -23,6 +23,8 @@ const SCHEMAS: Record<string, object> = {
       goalTonight: { type: "string" },
       secondIsSpeaker: { type: "boolean" },
       firstMove: { type: "string" },
+      firstMoveWords: { type: "string" },
+      startTip: { type: "string" },
       knowBefore: strList,
       deeper: {
         type: "object",
