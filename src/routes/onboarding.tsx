@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Loader2, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { actions } from "@/lib/nudge/store";
-import { FEELINGS, GOALS, INDUSTRIES, INDUSTRY_HELPERS, STAGES, STAGE_HELPERS, fallbackIntros, professionalContext, resolveStage } from "@/lib/nudge/content";
+import { FEELINGS, GOALS, GOAL_HELPERS, INDUSTRIES, INDUSTRY_HELPERS, STAGES, STAGE_HELPERS, fallbackIntros, professionalContext, resolveGoal, resolveStage } from "@/lib/nudge/content";
 import { ai } from "@/lib/nudge/ai.functions";
 import type { Profile } from "@/lib/nudge/types";
 import { Card, Chip, GhostButton, OptionButton, PrimaryButton, Shell, Wordmark } from "@/components/nudge/ui";
@@ -25,7 +25,8 @@ function Onboarding() {
   const nav = useNavigate();
   const [step, setStep] = useState(0);
   const [p, setP] = useState<Partial<Profile>>({ intro: "" });
-  const [other, setOther] = useState("");
+  const [goalSelection, setGoalSelection] = useState<string | null>(null);
+  const [otherGoal, setOtherGoal] = useState("");
   const [fieldSelection, setFieldSelection] = useState<string | null>(null);
   const [otherField, setOtherField] = useState("");
   const [exploring, setExploring] = useState<string | null>(null);
@@ -132,8 +133,28 @@ function Onboarding() {
         )}
         {step === 2 && (
           <>
-            <Q>What's your main goal from events right now?</Q>
-            <div className="mt-6 space-y-2.5">{GOALS.map((o) => <OptionButton key={o} selected={p.goal === o} onClick={() => pick("goal", o)}>{o}</OptionButton>)}</div>
+            <Q>What are you hoping networking will lead to right now?</Q>
+            <div role="radiogroup" aria-label="Primary networking goal" className="mt-6 space-y-2.5">
+              {GOALS.map((o) => (
+                <OptionButton key={o} showCheck selected={goalSelection === o} onClick={() => setGoalSelection(o)}>
+                  <span className="block font-semibold">{o}</span>
+                  {GOAL_HELPERS[o] && <span className="mt-1 block text-sm text-muted-foreground">{GOAL_HELPERS[o]}</span>}
+                </OptionButton>
+              ))}
+            </div>
+            {goalSelection === "Something else" && (
+              <div className="mt-4">
+                <label htmlFor="other-goal" className="mb-2 block text-sm font-medium">Tell us briefly</label>
+                <input id="other-goal" required maxLength={120} value={otherGoal} onChange={(e) => setOtherGoal(e.target.value)} className="w-full rounded-2xl border border-border bg-card px-4 py-3 outline-none focus:border-primary" />
+              </div>
+            )}
+            <div className="flex-1" />
+            <PrimaryButton className="mt-6" disabled={resolveGoal(goalSelection, otherGoal) === undefined} onClick={() => {
+              const goal = resolveGoal(goalSelection, otherGoal);
+              if (goal === undefined) return;
+              setP((x) => ({ ...x, goal }));
+              setStep(3);
+            }}>Continue</PrimaryButton>
           </>
         )}
         {step === 3 && (

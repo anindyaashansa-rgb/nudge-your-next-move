@@ -1,5 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { INTENTS, NUDGES, STAGES, fallbackIntros, fallbackPrep, professionalContext, resolveStage, wordCount } from "./content";
+import { GOALS, INTENTS, NUDGES, STAGES, fallbackIntros, fallbackPrep, professionalContext, resolveGoal, resolveStage, wordCount } from "./content";
+
+describe("primary networking goal", () => {
+  it("requires a single recognized selection", () => {
+    expect(resolveGoal(null)).toBeUndefined();
+    expect(resolveGoal("Find collaborators, Explore career opportunities")).toBeUndefined();
+    expect(resolveGoal("Unknown outcome")).toBeUndefined();
+    expect(GOALS).toHaveLength(8);
+  });
+  it("accepts each main networking outcome", () => {
+    for (const goal of ["Understand the local ecosystem", "Build relationships with peers", "Explore career opportunities", "Learn from experienced people", "Find collaborators", "Share what I’m building", "Get more comfortable networking"]) {
+      expect(resolveGoal(goal, "Ignored custom answer")).toBe(goal);
+    }
+  });
+  it("requires a nonblank answer for Something else and saves the answer", () => {
+    expect(resolveGoal("Something else")).toBeUndefined();
+    expect(resolveGoal("Something else", "   ")).toBeUndefined();
+    expect(resolveGoal("Something else", "  Find a research partner  ")).toBe("Find a research partner");
+  });
+});
 
 describe("professional situation", () => {
   it("requires selection before continuing", () => {
