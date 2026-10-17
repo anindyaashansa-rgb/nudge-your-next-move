@@ -48,11 +48,11 @@ function BottomNav() {
   );
 }
 
-export function OptionButton({ selected, onClick, children, showCheck = false }: { selected?: boolean; onClick: () => void; children: ReactNode; showCheck?: boolean }) {
+export function OptionButton({ selected, onClick, children, showCheck = false, multiple = false }: { selected?: boolean; onClick: () => void; children: ReactNode; showCheck?: boolean; multiple?: boolean }) {
   return (
     <button
       onClick={onClick}
-      role={showCheck ? "radio" : undefined}
+      role={showCheck ? (multiple ? "checkbox" : "radio") : undefined}
       aria-checked={showCheck ? !!selected : undefined}
       className={cn(
         "w-full rounded-2xl border px-5 py-4 text-left text-[15px] leading-snug transition-all active:scale-[0.98]",

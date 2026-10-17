@@ -11,3 +11,4 @@
 
 - Keep professional-situation validation and unknown-context handling in the shared Nudge content helpers so onboarding, preparation, and in-room prompts agree.
 - Keep primary-goal choices and validation in shared Nudge content helpers; onboarding stores the resolved single outcome so downstream prompts receive the user's answer rather than a custom-option label.
+- Store onboarding difficulties in optional `Profile.challenges` as resolved self-reported answers or null on skip, preserving legacy `feeling` for existing profiles; shared content helpers enforce selection and replacement rules without deriving personality traits.

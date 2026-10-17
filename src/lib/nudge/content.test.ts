@@ -1,5 +1,34 @@
 import { describe, expect, it } from "vitest";
-import { GOALS, INTENTS, NUDGES, STAGES, fallbackIntros, fallbackPrep, professionalContext, resolveGoal, resolveStage, wordCount } from "./content";
+import { GOALS, INTENTS, NUDGES, STAGES, fallbackIntros, fallbackPrep, professionalContext, replaceChallenge, resolveChallenges, resolveGoal, resolveStage, toggleChallenge, wordCount } from "./content";
+
+describe("networking challenges", () => {
+  it("requires at least one selection before continuing", () => {
+    expect(resolveChallenges([])).toBeUndefined();
+    expect(resolveChallenges(["Starting a conversation"])).toEqual(["Starting a conversation"]);
+  });
+  it("limits selection to two without silently replacing choices", () => {
+    const selected = ["Starting a conversation", "Knowing who to approach"];
+    expect(toggleChallenge(selected, "Joining an existing group")).toEqual(selected);
+    expect(resolveChallenges([...selected, "Joining an existing group"])).toBeUndefined();
+    expect(resolveChallenges(selected)).toEqual(selected);
+  });
+  it("allows deselection and deliberate replacement", () => {
+    const selected = ["Starting a conversation", "Knowing who to approach"];
+    expect(toggleChallenge(selected, "Starting a conversation")).toEqual(["Knowing who to approach"]);
+    expect(replaceChallenge(selected, "Knowing who to approach", "Joining an existing group")).toEqual(["Starting a conversation", "Joining an existing group"]);
+  });
+  it("requires a custom answer for Something else", () => {
+    expect(resolveChallenges(["Something else"], "   ")).toBeUndefined();
+    expect(resolveChallenges(["Starting a conversation", "Something else"], "  Speaking in a second language  ")).toEqual(["Starting a conversation", "Speaking in a second language"]);
+  });
+  it("keeps skipped challenges unknown without inferring a difficulty", () => {
+    expect(resolveChallenges(null, "Ignored answer")).toBeNull();
+  });
+  it("rejects invalid or repeated choices", () => {
+    expect(resolveChallenges(["Starting a conversation", "Starting a conversation"])).toBeUndefined();
+    expect(resolveChallenges(["Introverted"])).toBeUndefined();
+  });
+});
 
 describe("primary networking goal", () => {
   it("requires a single recognized selection", () => {

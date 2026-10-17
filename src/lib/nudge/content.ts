@@ -69,6 +69,36 @@ export const FEELINGS = [
   "I do okay once talking, but approach feels hard",
   "I am fine, but want better quality conversations",
 ];
+export const CHALLENGES = [
+  "Knowing who to approach",
+  "Starting a conversation",
+  "Joining an existing group",
+  "Keeping the conversation going",
+  "Being alone during breaks",
+  "Ending conversations naturally",
+  "Following up afterward",
+  "Something else",
+];
+
+export function toggleChallenge(selected: string[], choice: string): string[] {
+  if (!CHALLENGES.includes(choice)) return selected;
+  if (selected.includes(choice)) return selected.filter((item) => item !== choice);
+  if (selected.length >= 2) return selected;
+  return [...selected, choice];
+}
+
+export function replaceChallenge(selected: string[], previous: string, next: string): string[] {
+  if (!selected.includes(previous) || !CHALLENGES.includes(next) || selected.includes(next)) return selected;
+  return selected.map((item) => item === previous ? next : item);
+}
+
+export function resolveChallenges(selected: string[] | null, other = ""): string[] | null | undefined {
+  if (selected === null) return null;
+  if (selected.length < 1 || selected.length > 2 || new Set(selected).size !== selected.length || selected.some((item) => !CHALLENGES.includes(item))) return undefined;
+  if (selected.includes("Something else") && !other.trim()) return undefined;
+  return selected.map((item) => item === "Something else" ? other.trim() : item);
+}
+
 export const EVENT_TYPES = [
   "Meetup",
   "Panel discussion",

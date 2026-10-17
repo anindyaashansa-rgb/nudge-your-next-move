@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Loader2, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { actions } from "@/lib/nudge/store";
-import { FEELINGS, GOALS, INDUSTRIES, INDUSTRY_HELPERS, STAGES, STAGE_HELPERS, fallbackIntros, professionalContext, resolveGoal, resolveStage } from "@/lib/nudge/content";
+import { CHALLENGES, GOALS, INDUSTRIES, INDUSTRY_HELPERS, STAGES, STAGE_HELPERS, fallbackIntros, professionalContext, replaceChallenge, resolveChallenges, resolveGoal, resolveStage, toggleChallenge } from "@/lib/nudge/content";
 import { ai } from "@/lib/nudge/ai.functions";
 import type { Profile } from "@/lib/nudge/types";
 import { Card, Chip, GhostButton, OptionButton, PrimaryButton, Shell, Wordmark } from "@/components/nudge/ui";
@@ -27,6 +27,9 @@ function Onboarding() {
   const [p, setP] = useState<Partial<Profile>>({ intro: "" });
   const [goalSelection, setGoalSelection] = useState<string | null>(null);
   const [otherGoal, setOtherGoal] = useState("");
+  const [challengeSelections, setChallengeSelections] = useState<string[]>([]);
+  const [otherChallenge, setOtherChallenge] = useState("");
+  const [pendingChallenge, setPendingChallenge] = useState<string | null>(null);
   const [fieldSelection, setFieldSelection] = useState<string | null>(null);
   const [otherField, setOtherField] = useState("");
   const [exploring, setExploring] = useState<string | null>(null);
@@ -34,11 +37,6 @@ function Onboarding() {
   const [stageSelection, setStageSelection] = useState<string | null | undefined>(undefined);
   const [gen, setGen] = useState<string[] | null>(null);
   const [loading, setLoading] = useState(false);
-
-  const pick = (k: keyof Profile, v: string) => {
-    setP((x) => ({ ...x, [k]: v }));
-    setTimeout(() => setStep((s) => s + 1), 180);
-  };
 
   const generate = async () => {
     setLoading(true);
@@ -158,8 +156,56 @@ function Onboarding() {
         )}
         {step === 3 && (
           <>
-            <Q>How do professional events usually feel for you?</Q>
-            <div className="mt-6 space-y-2.5">{FEELINGS.map((o) => <OptionButton key={o} selected={p.feeling === o} onClick={() => pick("feeling", o)}>{o}</OptionButton>)}</div>
+            <Q>What part of networking feels hardest?</Q>
+            <div className="mt-3 flex items-center justify-between gap-3 text-sm text-muted-foreground">
+              <p>Choose up to 2</p>
+              <p role="status" aria-live="polite">{challengeSelections.length} of 2 selected</p>
+            </div>
+            <div role="group" aria-label="Networking challenges" className="mt-6 space-y-2.5">
+              {CHALLENGES.map((o) => (
+                <OptionButton key={o} showCheck multiple selected={challengeSelections.includes(o)} onClick={() => {
+                  if (!challengeSelections.includes(o) && challengeSelections.length === 2) {
+                    setPendingChallenge(o);
+                    return;
+                  }
+                  setChallengeSelections(toggleChallenge(challengeSelections, o));
+                  setPendingChallenge(null);
+                }}><span className="block font-medium">{o}</span></OptionButton>
+              ))}
+            </div>
+            {pendingChallenge && (
+              <div className="mt-4 space-y-2">
+                <p role="alert" className="text-sm font-medium text-primary">Choose up to two for now</p>
+                {challengeSelections.map((choice) => (
+                  <GhostButton key={choice} onClick={() => {
+                    setChallengeSelections(replaceChallenge(challengeSelections, choice, pendingChallenge));
+                    setPendingChallenge(null);
+                  }}>Replace {choice}</GhostButton>
+                ))}
+                <GhostButton onClick={() => setPendingChallenge(null)}>Keep current choices</GhostButton>
+              </div>
+            )}
+            {challengeSelections.includes("Something else") && (
+              <div className="mt-4">
+                <label htmlFor="other-challenge" className="mb-2 block text-sm font-medium">Tell us briefly</label>
+                <input id="other-challenge" required maxLength={120} value={otherChallenge} onChange={(e) => setOtherChallenge(e.target.value)} className="w-full rounded-2xl border border-border bg-card px-4 py-3 outline-none focus:border-primary" />
+              </div>
+            )}
+            <GhostButton className="mt-4 w-auto self-center rounded-none border-0 bg-transparent px-3 py-2 text-sm text-muted-foreground shadow-none" onClick={() => {
+              setChallengeSelections([]);
+              setOtherChallenge("");
+              setPendingChallenge(null);
+              setP((x) => ({ ...x, feeling: "", challenges: null }));
+              setStep(4);
+            }}>Skip for now</GhostButton>
+            <div className="flex-1" />
+            <PrimaryButton className="mt-6" disabled={resolveChallenges(challengeSelections, otherChallenge) === undefined} onClick={() => {
+              const challenges = resolveChallenges(challengeSelections, otherChallenge);
+              if (!challenges) return;
+              setP((x) => ({ ...x, feeling: "", challenges }));
+              setPendingChallenge(null);
+              setStep(4);
+            }}>Continue</PrimaryButton>
           </>
         )}
         {step === 4 && (
