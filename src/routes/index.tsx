@@ -63,7 +63,7 @@ function Index() {
 }
 
 const JOURNEY = [
-  { label: "Before", text: "30-sec event \nprep", icon: Calendar },
+  { label: "Before", text: "Quick event prep", icon: Calendar },
   { label: "During", text: "One small next step", icon: Compass },
   { label: "After", text: "Remember & follow up", icon: NotebookPen },
 ];

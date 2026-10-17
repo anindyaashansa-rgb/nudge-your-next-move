@@ -166,3 +166,12 @@ export function Phrase({ text, quiet }: { text: string; quiet?: boolean }) {
     </div>
   );
 }
+
+export function PrepLine({ text, quiet }: { text: string; quiet?: boolean }) {
+  return (
+    <div className={cn("flex items-start gap-1 rounded-2xl px-4 py-3", quiet ? "bg-muted/60" : "bg-muted")}>
+      <p className="flex-1 pt-2 text-[15px] leading-snug">“{text}”</p>
+      <CopyButton text={text} />
+    </div>
+  );
+}

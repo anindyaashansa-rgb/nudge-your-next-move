@@ -50,3 +50,11 @@
 - [x] Show five-part sample preparation and recommended in-room scenario with genuinely smaller steps.
 - [x] Add optional after-event note, editable unsent follow-up, and approved reflection story.
 - [x] Verify new-user journey, all controls, isolation, reloads, and mobile layout; report fixed outputs and limitations.
+
+# Quick Prep redesign
+
+- [x] Add one-tap "What matters most to you tonight?" step after event Quick check.
+- [x] Rebuild prep as "Your quick prep · About a minute" with six compact sections.
+- [x] Add expandable "Have 3 more minutes?" deeper prep with six items.
+- [x] Update welcome journey label to "Quick event prep"; extend prep AI schema and fallback.
+- [x] Verify full flow on mobile with no page errors.

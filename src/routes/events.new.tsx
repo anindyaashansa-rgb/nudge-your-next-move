@@ -3,11 +3,11 @@ import { useServerFn } from "@tanstack/react-start";
 import { ChevronDown, Loader2, Pencil } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { actions, useNudge } from "@/lib/nudge/store";
-import { fallbackPrep, professionalContext } from "@/lib/nudge/content";
+import { EVENT_GOALS, fallbackPrep, professionalContext, resolveEventGoal } from "@/lib/nudge/content";
 import { ai, aiGenerate } from "@/lib/nudge/ai.functions";
 import { EMPTY_EVENT, EVENT_FIELDS, applyEventOverrides, confirmedEvent, eventSource, normalizeEventFacts, topicChips, type EventFacts } from "@/lib/nudge/event-input";
 import type { Prep } from "@/lib/nudge/types";
-import { GhostButton, PrimaryButton, Shell } from "@/components/nudge/ui";
+import { GhostButton, OptionButton, PrimaryButton, Shell } from "@/components/nudge/ui";
 
 export const Route = createFileRoute("/events/new")({
   head: () => ({ meta: [
@@ -37,6 +37,7 @@ function AddEvent() {
   const [expanded, setExpanded] = useState(true);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [goalStep, setGoalStep] = useState(false);
   const source = eventSource(paste);
 
   function showReview(manual = false) {
@@ -59,16 +60,17 @@ function AddEvent() {
     finally { setBusy(false); }
   }
 
-  async function finish() {
+  async function finish(goalChoice?: string) {
     const confirmed = confirmedEvent(facts, { sourceText: paste.trim() || undefined, sourceUrl: source.sourceUrl });
     if (!confirmed || saving) return;
     setSaving(true);
-    const id = actions.addEvent(confirmed);
+    const eventGoal = resolveEventGoal(goalChoice, profile?.goal);
+    const id = actions.addEvent({ ...confirmed, eventGoal });
     actions.setActive(id);
-    const base = fallbackPrep(profile, confirmed.type);
+    const base = fallbackPrep(profile, confirmed.type, confirmed);
     actions.updateEvent(id, { prep: base });
     void nav({ to: "/prep/$id", params: { id } });
-    const result = await ai<Prep>("prep", `${professionalContext(profile?.stage)}; field: ${profile?.industry}; industry or specialty: ${profile?.specialty || profile?.exploring || "not specified"}; goal: ${profile?.goal}; self-reported challenges: ${profile?.challenges?.join("; ") || "not specified"}. Do not infer personality traits. Their usual intro: "${profile?.intro || "not specified"}".
+    const result = await ai<Prep>("prep", `${professionalContext(profile?.stage)}; field: ${profile?.industry}; industry or specialty: ${profile?.specialty || profile?.exploring || "not specified"}; goal tonight: ${eventGoal || profile?.goal || "not specified"}; self-reported challenges: ${profile?.challenges?.join("; ") || "not specified"}. Do not infer personality traits. Their usual intro: "${profile?.intro || "not specified"}".
 Confirmed event: ${confirmed.name}. Topics: ${confirmed.topic || "not specified"}. When: ${confirmed.dateText || "not specified"}. Networking: ${confirmed.networkingText || "not specified"}. Venue: ${confirmed.venue || "not specified"}. Language: ${confirmed.language || "not specified"}. Do not invent missing details.`);
     if (result?.anchors?.length) actions.updateEvent(id, { prep: { ...base, ...result } });
   }
@@ -104,8 +106,12 @@ Confirmed event: ${confirmed.name}. Topics: ${confirmed.topic || "not specified"
         </dl>
       </>}
       {!facts.name.trim() && <p className="mt-3 text-sm text-muted-foreground">Add a title to prepare for your event.</p>}
-      <PrimaryButton disabled={!facts.name.trim() || busy || saving} onClick={() => void finish()} className="mt-6 flex items-center justify-center gap-2">Looks right — prep me</PrimaryButton>
+      <PrimaryButton disabled={!facts.name.trim() || busy || saving} onClick={() => setGoalStep(true)} className="mt-6 flex items-center justify-center gap-2">Looks right — prep me</PrimaryButton>
       <GhostButton disabled={busy || saving} onClick={() => setEditing(!editing)} className="mt-2 flex items-center justify-center gap-2 border-0 bg-transparent text-muted-foreground"><Pencil className="h-4 w-4" /> {editing ? "Done editing" : "Edit details"}</GhostButton>
+    </section>}
+    {goalStep && <section className="mt-5 border-t border-border pt-5">
+      <h2 className="text-sm font-semibold text-primary">What matters most to you tonight?</h2>
+      <div className="mt-4 space-y-2">{EVENT_GOALS.map((goal) => <OptionButton key={goal} onClick={() => { if (!saving) void finish(goal); }}>{goal}</OptionButton>)}</div>
     </section>}
   </Shell>;
 }
