@@ -1,9 +1,9 @@
 # Nudge copy and onboarding
 
 ## In-Room situation selection refinement
-- [ ] Update default and contextual choices, selection state, and header only in room flow.
-- [ ] Add shared deterministic break and safety handling; preserve ordinary free text.
-- [ ] Test contextual visibility, safety routing, and mobile flows at 375, 390, and 430px.
+- [x] Update default and contextual choices, selection state, and header only in room flow.
+- [x] Add shared deterministic break and safety handling; preserve ordinary free text.
+- [x] Test contextual visibility, safety routing, and mobile flows at 375, 390, and 430px.
 
 - [x] Replace welcome copy while preserving title and tagline.
 - [x] Add reviewable professional-situation cards, conditional Other answer, and skip.
