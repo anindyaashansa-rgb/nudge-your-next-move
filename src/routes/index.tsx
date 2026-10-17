@@ -63,7 +63,7 @@ function Index() {
 }
 
 const JOURNEY = [
-  { label: "Before", text: "30-second event prep", icon: Calendar },
+  { label: "Before", text: "30-sec event prep", icon: Calendar },
   { label: "During", text: "One small next step", icon: Compass },
   { label: "After", text: "Remember & follow up", icon: NotebookPen },
 ];
@@ -75,7 +75,7 @@ function Welcome() {
       <header className="motion-safe:animate-rise">
         <h1><Wordmark className="text-5xl tracking-normal" /></h1>
         <p className="mt-2 text-lg text-muted-foreground">Small steps. Real connections.</p>
-        <p className="mt-5 font-display text-[22px] leading-snug">Your calm companion for networking events.</p>
+        <p className="mt-5 font-display text-[19px] leading-snug">Your calm companion for networking events.</p>
       </header>
       <ol aria-label="Your event journey" className="grid grid-cols-3 gap-3 border-y border-border py-5">
         {JOURNEY.map(({ label, text, icon: Icon }) => (
@@ -88,9 +88,9 @@ function Welcome() {
       </ol>
       <div>
         <PrimaryButton className="hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring" onClick={() => nav({ to: "/onboarding" })}>Get started</PrimaryButton>
-        <p className="mt-2 text-center text-sm text-muted-foreground">Set up in about a minute.</p>
+        <p className="mt-1.5 text-center text-[13px] text-muted-foreground">Set up in about a minute.</p>
         <GhostButton className="mt-4 hover:border-primary/40 hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring" onClick={() => { actions.startDemo(); void nav({ to: "/demo" }); }}>Try the demo</GhostButton>
-        <p className="mt-2 text-center text-xs text-muted-foreground">No sign-up · Sample data</p>
+        <p className="mt-1.5 text-center text-[11px] text-muted-foreground">No sign-up · Sample data</p>
       </div>
     </main>
   );
