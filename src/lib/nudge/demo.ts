@@ -21,6 +21,16 @@ export const DEMO_STORY = {
   reflection: "Maya found it easier to start conversations immediately after a session than during an unstructured break.",
   worked: "Talking immediately after a session felt easier.",
   nextTime: "Start your first conversation within five minutes of a session ending.",
+  deeper: {
+    angle: "Your interest in AI gives you an easy way into conversations about how it's changing product work in practice.",
+    listenFor: "Listen for one concrete example of where AI reliability became difficult in practice. That gives you something specific to ask about later.",
+    whoToLookFor: "Look for someone working in product or AI who seems interested in how AI gets used with real customers.",
+    speakerQuestions: [] as string[],
+    speakerListen: "",
+    exitLine: "Really nice talking. I'm going to look around a bit before the next session.",
+    whenToConnect: "Connect when there's a clear reason to continue the conversation later, not just because you met.",
+    success: "A good night could simply be one useful conversation and one new idea you want to follow up on.",
+  },
 };
 
 export const DEMO_GROUP_NUDGES: NudgeCard[] = [

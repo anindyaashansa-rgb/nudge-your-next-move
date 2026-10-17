@@ -256,14 +256,14 @@ export function fallbackPrep(p: Profile | null, eventType: string, event?: { top
     firstMoveWords: "Mind if I join?",
     knowBefore,
     deeper: {
-      angle: `Your interest in ${field} is a natural connection point at this event.`,
-      listenFor: "Listen for one concrete example or story you could ask about afterward.",
-      whoToLookFor: "Someone who asked a practical question, or someone standing alone like you.",
+      angle: `Your interest in ${field} gives you an easy way into conversations about where it's heading.`,
+      listenFor: "Listen for one concrete example or a surprising claim. That gives you something specific to ask about later.",
+      whoToLookFor: "Look for someone who asked a practical question, or someone standing on their own like you.",
       speakerQuestions: [],
       speakerListen: "",
-      exitLine: "Really nice talking — I'm going to grab a seat for the next session.",
-      whenToConnect: "If there's a real reason to continue the conversation, suggest connecting.",
-      success: "One meaningful conversation and one reason to follow up is enough.",
+      exitLine: "Really nice talking. I'm going to look around a bit before the next session.",
+      whenToConnect: "Connect when there's a clear reason to continue the conversation later, not just because you met.",
+      success: "A good night could simply be one useful conversation and one new idea you want to follow up on.",
     },
   };
 }
