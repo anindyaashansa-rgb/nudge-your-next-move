@@ -6,6 +6,8 @@ export type Profile = {
   feeling: string;
   challenges?: string[] | null;
   intro: string;
+  location?: string;
+  placeTenure?: string | null;
 };
 
 export type Prep = {

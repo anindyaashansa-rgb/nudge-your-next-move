@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { actions } from "@/lib/nudge/store";
-import { CHALLENGES, GOALS, INDUSTRIES, INDUSTRY_HELPERS, STAGES, STAGE_HELPERS, replaceChallenge, resolveChallenges, resolveGoal, resolveStage, toggleChallenge } from "@/lib/nudge/content";
+import { CHALLENGES, GOALS, INDUSTRIES, INDUSTRY_HELPERS, PLACE_TENURES, STAGES, STAGE_HELPERS, replaceChallenge, resolveChallenges, resolveGoal, resolveStage, searchCities, toggleChallenge } from "@/lib/nudge/content";
 import type { Profile } from "@/lib/nudge/types";
 import { Card, Chip, GhostButton, OptionButton, PrimaryButton, Shell, Wordmark } from "@/components/nudge/ui";
 
@@ -34,7 +34,11 @@ function Onboarding() {
   const [exploring, setExploring] = useState<string | null>(null);
   const [otherStage, setOtherStage] = useState("");
   const [stageSelection, setStageSelection] = useState<string | null | undefined>(undefined);
-  const total = 4;
+  const [cityQuery, setCityQuery] = useState("");
+  const [location, setLocation] = useState<string | null>(null);
+  const [tenure, setTenure] = useState<string | null>(null);
+  const cityMatches = location ? [] : searchCities(cityQuery);
+  const total = 5;
   const Q = ({ children }: { children: React.ReactNode }) => <h1 className="font-display text-[28px] leading-tight">{children}</h1>;
 
   return (
@@ -198,15 +202,59 @@ function Onboarding() {
         )}
         {step === 4 && (
           <>
-            <Q>You're all set.</Q>
-            <Card className="mt-6 space-y-3">
-               {[["Where you are", p.stage ?? "Not specified"], ["Field", p.industry], ["Goal", p.goal]].map(([k, v]) => (
-                <div key={k}><p className="text-xs uppercase tracking-wider text-muted-foreground">{k}</p><p className="text-[15px]">{v}</p></div>
-              ))}
-            </Card>
-            <p className="mt-6 font-display text-xl leading-snug text-primary">You don't need to work the room. You only need one or two good conversations.</p>
+            <Q>Almost done</Q>
+            <label htmlFor="location" className="mt-6 block text-lg font-semibold">Where are you building your network?</label>
+            <div className="relative mt-3">
+              <input id="location" role="combobox" aria-expanded={cityMatches.length > 0} aria-controls="city-list" autoComplete="off" value={cityQuery} placeholder="Search city, e.g. Warsaw" onChange={(e) => { setCityQuery(e.target.value); setLocation(null); }} className="w-full rounded-2xl border border-border bg-card px-4 py-3.5 text-[15px] outline-none focus:border-primary" />
+              {cityMatches.length > 0 && (
+                <ul id="city-list" role="listbox" className="absolute inset-x-0 top-full z-10 mt-1 overflow-hidden rounded-2xl border border-border bg-card shadow-soft">
+                  {cityMatches.map((c) => (
+                    <li key={c} role="option" aria-selected={false}>
+                      <button type="button" onClick={() => { setLocation(c); setCityQuery(c); }} className="w-full px-4 py-3 text-left text-[15px] hover:bg-muted">{c}</button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <div className="mt-8">
+              <div className="flex items-baseline justify-between">
+                <p className="text-sm font-medium">How new is this place to you?</p>
+                <span className="text-xs text-muted-foreground">Optional</span>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {PLACE_TENURES.map((t) => (
+                  <Chip key={t} selected={tenure === t} onClick={() => setTenure(tenure === t ? null : t)}>{t}</Chip>
+                ))}
+              </div>
+              <button type="button" onClick={() => setTenure(null)} className="mt-3 px-1 py-1 text-sm text-muted-foreground">Skip</button>
+            </div>
             <div className="flex-1" />
-            <PrimaryButton className="mt-8" onClick={() => { actions.setProfile(p as Profile); nav({ to: "/events/new" }); }}>Add your first event</PrimaryButton>
+            <PrimaryButton className="mt-6" disabled={!location} onClick={() => {
+              if (!location) return;
+              setP((x) => ({ ...x, location, placeTenure: tenure }));
+              setStep(5);
+            }}>Continue</PrimaryButton>
+          </>
+        )}
+        {step === 5 && (
+          <>
+            <Q>You're all set.</Q>
+            <dl className="mt-6 space-y-4">
+              {([
+                ["Building your network in", p.location],
+                ["Where you are professionally", p.stage],
+                ["Your field", p.industry],
+                ["Exploring", p.exploring],
+                ["What you want from networking", p.goal],
+                ["Nudge will help most with", p.challenges?.length ? p.challenges.join(" · ") : null],
+              ] as [string, string | null | undefined][]).filter(([, v]) => v && v.trim()).map(([k, v]) => (
+                <div key={k}><dt className="text-xs text-muted-foreground">{k}</dt><dd className="mt-0.5 text-[16px] font-semibold leading-snug">{v}</dd></div>
+              ))}
+            </dl>
+            <p className="mt-7 font-display text-lg leading-snug text-primary">We'll help you keep networking natural, focused and easier to act on — one event at a time.</p>
+            <div className="flex-1" />
+            <PrimaryButton className="mt-8" onClick={() => { actions.setProfile(p as Profile); nav({ to: "/events/new" }); }}>Add my first event</PrimaryButton>
+            <GhostButton className="mt-3" onClick={() => setStep(0)}>Edit profile</GhostButton>
           </>
         )}
       </div>
