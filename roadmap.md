@@ -7,6 +7,6 @@
 
 # Primary networking goal
 
-- [ ] Replace goal choices and add reviewable single-select cards with helper text.
-- [ ] Require a custom answer for Something else and preserve back navigation.
-- [ ] Test goal validation and verify onboarding selection and continuation.
+- [x] Replace goal choices and add reviewable single-select cards with helper text.
+- [x] Require a custom answer for Something else and preserve back navigation.
+- [x] Test goal validation and verify onboarding selection and continuation.
