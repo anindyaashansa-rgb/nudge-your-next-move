@@ -80,6 +80,13 @@ Confirmed event: ${confirmed.name}. Topics: ${confirmed.topic || "not specified"
     setFacts((current) => ({ ...current, [key]: value }));
   }
 
+  if (goalStep) return <Shell>
+    <h1 className="font-display text-3xl leading-tight">What would make this event feel worthwhile?</h1>
+    <p className="mt-2 text-[15px] text-muted-foreground">Choose what matters most tonight.</p>
+    <div className="mt-6 space-y-2">{EVENT_GOALS.map((goal) => <OptionButton key={goal} onClick={() => { if (!saving) void finish(goal); }}>{goal}</OptionButton>)}</div>
+    {saving && <p role="status" className="mt-4 flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Preparing…</p>}
+  </Shell>;
+
   return <Shell>
     <h1 className="font-display text-3xl">Add an event</h1>
     <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">Drop in whatever you have. Nudge will pull out what matters.</p>
@@ -108,10 +115,6 @@ Confirmed event: ${confirmed.name}. Topics: ${confirmed.topic || "not specified"
       {!facts.name.trim() && <p className="mt-3 text-sm text-muted-foreground">Add a title to prepare for your event.</p>}
       <PrimaryButton disabled={!facts.name.trim() || busy || saving} onClick={() => setGoalStep(true)} className="mt-6 flex items-center justify-center gap-2">Looks right — prep me</PrimaryButton>
       <GhostButton disabled={busy || saving} onClick={() => setEditing(!editing)} className="mt-2 flex items-center justify-center gap-2 border-0 bg-transparent text-muted-foreground"><Pencil className="h-4 w-4" /> {editing ? "Done editing" : "Edit details"}</GhostButton>
-    </section>}
-    {goalStep && <section className="mt-5 border-t border-border pt-5">
-      <h2 className="text-sm font-semibold text-primary">What would make this event worthwhile?</h2>
-      <div className="mt-4 space-y-2">{EVENT_GOALS.map((goal) => <OptionButton key={goal} onClick={() => { if (!saving) void finish(goal); }}>{goal}</OptionButton>)}</div>
     </section>}
   </Shell>;
 }

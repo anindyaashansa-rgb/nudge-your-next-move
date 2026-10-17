@@ -65,3 +65,8 @@
 - [x] Add progressive smaller steps, different strategies, feedback outcomes, and untimed breaks.
 - [x] Share bounded safe room content and context with AI; preserve isolated deterministic demo output.
 - [x] Test rules and verify requested scenarios and controls on phone and desktop, including a real manual-event AI response and alternative.
+## Quick Check → intention → Quick Prep (done)
+- [x] "Looks right — prep me" opens a separate intention screen (no appended scroll)
+- [x] Intention: "What would make this event feel worthwhile?" + "Choose what matters most tonight.", 7 renamed options, single select, one tap → prep
+- [x] Prep primary CTA renamed "Help me with my next move" (real + demo prep)
+- [x] Verified in browser: intention screen, prep, room flow; 59 tests pass
