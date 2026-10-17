@@ -61,7 +61,7 @@
 
 # In-Room Nudge
 
-- [ ] Replace room situation selection and focused nudge presentation without changing earlier screens.
-- [ ] Add progressive smaller steps, different strategies, feedback outcomes, and untimed breaks.
-- [ ] Share bounded safe room content and context with AI; preserve isolated deterministic demo output.
-- [ ] Test rules and verify requested scenarios and controls on phone and desktop.
+- [x] Replace room situation selection and focused nudge presentation without changing earlier screens.
+- [x] Add progressive smaller steps, different strategies, feedback outcomes, and untimed breaks.
+- [x] Share bounded safe room content and context with AI; preserve isolated deterministic demo output.
+- [x] Test rules and verify requested scenarios and controls on phone and desktop, including a real manual-event AI response and alternative.
