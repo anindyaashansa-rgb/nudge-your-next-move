@@ -8,8 +8,8 @@ export const STAGES = [
   "Other",
 ];
 export const STAGE_HELPERS: Record<string, string> = {
-  "Student / early career": "Studying, recently graduated, or starting out",
-  "Working professional": "Currently working and building your network",
+  "Student / early career": "Studying, recently graduated, or starting your career",
+  "Working professional": "Currently working in your field or profession",
   "In transition": "Between roles, changing careers, or returning to work",
   "Building / working independently": "Founder, freelancer, consultant, or side-project builder",
 };
