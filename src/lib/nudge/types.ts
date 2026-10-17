@@ -32,6 +32,8 @@ export type NudgeEvent = {
   sourceUrl?: string | undefined;
   confirmed?: boolean;
   isSample?: boolean;
+  demoFollowUp?: string;
+  demoReflectionApproved?: boolean;
   venue?: string | undefined;
   topic?: string | undefined;
   target?: string | undefined;
