@@ -338,3 +338,17 @@ export function guessEvent(text: string) {
   const firstLine = text.split("\n").map((l) => l.trim()).find((l) => l.length > 3 && !l.startsWith("http")) ?? "";
   return { name: firstLine.slice(0, 70), type, topic: "" };
 }
+
+export const PLACE_TENURES = ["Just moved here", "Less than 6 months", "6–12 months", "1–2 years", "More than 2 years", "Always lived here"] as const;
+
+export const CITIES = [
+  "Amsterdam, Netherlands", "Athens, Greece", "Auckland, New Zealand", "Austin, United States", "Bangalore, India", "Bangkok, Thailand", "Barcelona, Spain", "Beijing, China", "Berlin, Germany", "Boston, United States", "Brisbane, Australia", "Brussels, Belgium", "Bucharest, Romania", "Budapest, Hungary", "Buenos Aires, Argentina", "Cairo, Egypt", "Calgary, Canada", "Cape Town, South Africa", "Chicago, United States", "Colombo, Sri Lanka", "Copenhagen, Denmark", "Dubai, United Arab Emirates", "Dublin, Ireland", "Edinburgh, United Kingdom", "Frankfurt, Germany", "Gdańsk, Poland", "Geneva, Switzerland", "Hamburg, Germany", "Helsinki, Finland", "Ho Chi Minh City, Vietnam", "Hong Kong, China", "Istanbul, Türkiye", "Jakarta, Indonesia", "Johannesburg, South Africa", "Kraków, Poland", "Kuala Lumpur, Malaysia", "Lagos, Nigeria", "Lisbon, Portugal", "London, United Kingdom", "Los Angeles, United States", "Lyon, France", "Madrid, Spain", "Manchester, United Kingdom", "Melbourne, Australia", "Mexico City, Mexico", "Milan, Italy", "Montreal, Canada", "Mumbai, India", "Munich, Germany", "Nairobi, Kenya", "New Delhi, India", "New York, United States", "Oslo, Norway", "Paris, France", "Prague, Czechia", "Rome, Italy", "Rotterdam, Netherlands", "San Francisco, United States", "São Paulo, Brazil", "Seattle, United States", "Seoul, South Korea", "Shanghai, China", "Singapore, Singapore", "Stockholm, Sweden", "Sydney, Australia", "Taipei, Taiwan", "Tallinn, Estonia", "Tel Aviv, Israel", "Tokyo, Japan", "Toronto, Canada", "Vancouver, Canada", "Vienna, Austria", "Vilnius, Lithuania", "Warsaw, Poland", "Washington, United States", "Wrocław, Poland", "Zurich, Switzerland",
+];
+
+export function searchCities(query: string, limit = 6): string[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+  const starts = CITIES.filter((c) => c.toLowerCase().startsWith(q));
+  const contains = CITIES.filter((c) => !starts.includes(c) && c.toLowerCase().includes(q));
+  return [...starts, ...contains].slice(0, limit);
+}
