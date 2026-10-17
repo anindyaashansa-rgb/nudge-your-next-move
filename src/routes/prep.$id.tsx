@@ -57,6 +57,17 @@ function PrepPage() {
       <section><CardLabel>Two questions to have ready</CardLabel><div className="space-y-3">{questions.map((q, i) => <div key={q}><p className="mb-1 text-xs text-muted-foreground">{i === 1 && prep.secondIsSpeaker ? "If you speak to a speaker" : "For someone you meet"}</p><PrepLine text={q} /></div>)}</div></section>
       <section><CardLabel>Your first move</CardLabel><p className="text-[15px] leading-relaxed">{e.demoReflectionApproved ? DEMO_STORY.nextTime : DEMO_STORY.firstMove}</p>{!e.demoReflectionApproved && <><p className="mb-1 mt-3 text-xs text-muted-foreground">If you need words:</p><PrepLine quiet text={DEMO_STORY.firstMoveWords} /></>}</section>
     </div>
+    {deeper && <div className="mt-6 border-t border-border pt-5">
+      {deeperOpen ? <div className="space-y-5">
+        <section><CardLabel>Your relevant angle</CardLabel><p className="text-[15px] leading-relaxed">{deeper.angle}</p></section>
+        <section><CardLabel>What to listen for</CardLabel><p className="text-[15px] leading-relaxed">{deeper.listenFor}</p></section>
+        <section><CardLabel>Who to look for</CardLabel><p className="text-[15px] leading-relaxed">{deeper.whoToLookFor}</p></section>
+        <section><CardLabel>Exit line</CardLabel><PrepLine quiet text={deeper.exitLine} /></section>
+        <section><CardLabel>When to connect</CardLabel><p className="text-[15px] leading-relaxed">{deeper.whenToConnect}</p></section>
+        <section><CardLabel>Success for tonight</CardLabel><p className="text-[15px] leading-relaxed">{deeper.success}</p></section>
+      </div> :
+      <button onClick={() => setDeeperOpen(true)} className="mt-1 inline-flex items-center gap-2 py-2 text-sm font-semibold text-primary"><Sparkles className="h-4 w-4" /> Go deeper</button>}
+    </div>}
     <PrimaryButton className="mt-7" onClick={goHere}>Help me with my next move</PrimaryButton>
     <GhostButton className="mt-2 border-0 text-muted-foreground" onClick={() => void nav({ to: "/demo" })}>Back to Maya’s event</GhostButton>
   </Shell>;
