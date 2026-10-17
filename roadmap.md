@@ -31,15 +31,15 @@
 
 # SheBuilds judging demo
 
-- [ ] Add Welcome demo access with isolated fictional profile/event and direct preparation.
-- [ ] Remove sample content from Add an event and keep demo labels visible throughout.
-- [ ] Support core prep and room interactions with shared controls and labeled fixed output.
-- [ ] Test isolation and verify demo, exit, reload, and real-user event intake.
+- [x] Add Welcome demo access with isolated fictional profile/event and direct preparation.
+- [x] Remove sample content from Add an event and keep demo labels visible throughout.
+- [x] Support core prep and room interactions with shared controls and labeled fixed output.
+- [x] Test isolation and verify demo, exit, reload, and real-user event intake.
 
 # Inline event quick check
 
-- [ ] Keep extraction and inline edits on Add an event with a minimized, preserved source.
-- [ ] Place Enter manually next to Upload screenshot.
-- [ ] Show title, up to three topics, explicit timing, venue and language; omit format and unnecessary fields.
-- [ ] Go directly to prep with “Looks right — prep me”, without a target or extra confirmation step.
-- [ ] Test missing facts, explicit agenda timing, overrides, and the paste-to-prep journey.
+- [x] Keep extraction and inline edits on Add an event with a minimized, preserved source.
+- [x] Place Enter manually next to Upload screenshot.
+- [x] Show title, up to three topics, explicit timing, venue and language; omit format and unnecessary fields.
+- [x] Go directly to prep with “Looks right — prep me”, without a target or extra confirmation step.
+- [x] Test missing facts, explicit agenda timing, overrides, and the paste-to-prep journey.
