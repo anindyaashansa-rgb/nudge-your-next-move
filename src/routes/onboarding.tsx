@@ -1,9 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, Loader2, Sparkles } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { actions } from "@/lib/nudge/store";
-import { CHALLENGES, GOALS, INDUSTRIES, INDUSTRY_HELPERS, STAGES, STAGE_HELPERS, fallbackIntros, professionalContext, replaceChallenge, resolveChallenges, resolveGoal, resolveStage, toggleChallenge } from "@/lib/nudge/content";
-import { ai } from "@/lib/nudge/ai.functions";
+import { CHALLENGES, GOALS, INDUSTRIES, INDUSTRY_HELPERS, STAGES, STAGE_HELPERS, replaceChallenge, resolveChallenges, resolveGoal, resolveStage, toggleChallenge } from "@/lib/nudge/content";
 import type { Profile } from "@/lib/nudge/types";
 import { Card, Chip, GhostButton, OptionButton, PrimaryButton, Shell, Wordmark } from "@/components/nudge/ui";
 
@@ -11,9 +10,9 @@ export const Route = createFileRoute("/onboarding")({
   head: () => ({
     meta: [
       { title: "Set up Nudge" },
-      { name: "description", content: "Five quick taps to tailor Nudge to you." },
+      { name: "description", content: "Four quick steps to tailor Nudge to you." },
       { property: "og:title", content: "Set up Nudge" },
-      { property: "og:description", content: "Five quick taps to tailor Nudge to you." },
+      { property: "og:description", content: "Four quick steps to tailor Nudge to you." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -35,18 +34,7 @@ function Onboarding() {
   const [exploring, setExploring] = useState<string | null>(null);
   const [otherStage, setOtherStage] = useState("");
   const [stageSelection, setStageSelection] = useState<string | null | undefined>(undefined);
-  const [gen, setGen] = useState<string[] | null>(null);
-  const [loading, setLoading] = useState(false);
-
-  const generate = async () => {
-    setLoading(true);
-    setGen(fallbackIntros(p));
-    const r = await ai<{ items: string[] }>("intros", `${professionalContext(p.stage)}; field: ${p.industry}; goal: ${p.goal}.`);
-    if (r?.items?.length) setGen(r.items.slice(0, 3));
-    setLoading(false);
-  };
-
-  const total = 5;
+  const total = 4;
   const Q = ({ children }: { children: React.ReactNode }) => <h1 className="font-display text-[28px] leading-tight">{children}</h1>;
 
   return (
@@ -210,34 +198,9 @@ function Onboarding() {
         )}
         {step === 4 && (
           <>
-            <Q>When someone asks “What do you do?”, what do you usually say?</Q>
-            <textarea
-              value={p.intro}
-              onChange={(e) => setP({ ...p, intro: e.target.value })}
-              rows={3}
-              placeholder="e.g. “I’m studying data science at unimelb and interested in climate tech.”"
-              className="mt-6 w-full resize-none rounded-2xl border border-border bg-card px-4 py-3.5 text-[15px] outline-none focus:border-primary"
-            />
-            {!gen && (
-              <button onClick={generate} className="mt-3 inline-flex items-center gap-2 self-start rounded-full bg-primary/10 px-4 py-2.5 text-sm font-medium text-primary">
-                <Sparkles className="h-4 w-4" /> I don't have a good one yet — suggest 3
-              </button>
-            )}
-            {gen && (
-              <div className="mt-4 space-y-2">
-                <p className="flex items-center gap-2 text-xs font-medium text-muted-foreground">Tap one to use it {loading && <Loader2 className="h-3 w-3 animate-spin" />}</p>
-                {gen.map((g) => <OptionButton key={g} selected={p.intro === g} onClick={() => setP({ ...p, intro: g })}>{g}</OptionButton>)}
-              </div>
-            )}
-            <div className="flex-1" />
-            <PrimaryButton className="mt-6" disabled={!p.intro?.trim()} onClick={() => setStep(5)}>Continue</PrimaryButton>
-          </>
-        )}
-        {step === 5 && (
-          <>
             <Q>You're all set.</Q>
             <Card className="mt-6 space-y-3">
-               {[["Where you are", p.stage ?? "Not specified"], ["Field", p.industry], ["Goal", p.goal], ["Your line", `“${p.intro}”`]].map(([k, v]) => (
+               {[["Where you are", p.stage ?? "Not specified"], ["Field", p.industry], ["Goal", p.goal]].map(([k, v]) => (
                 <div key={k}><p className="text-xs uppercase tracking-wider text-muted-foreground">{k}</p><p className="text-[15px]">{v}</p></div>
               ))}
             </Card>
