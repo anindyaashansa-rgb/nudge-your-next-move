@@ -58,3 +58,10 @@
 - [x] Add expandable "Have 3 more minutes?" deeper prep with six items.
 - [x] Update welcome journey label to "Quick event prep"; extend prep AI schema and fallback.
 - [x] Verify full flow on mobile with no page errors.
+
+# In-Room Nudge
+
+- [ ] Replace room situation selection and focused nudge presentation without changing earlier screens.
+- [ ] Add progressive smaller steps, different strategies, feedback outcomes, and untimed breaks.
+- [ ] Share bounded safe room content and context with AI; preserve isolated deterministic demo output.
+- [ ] Test rules and verify requested scenarios and controls on phone and desktop.
