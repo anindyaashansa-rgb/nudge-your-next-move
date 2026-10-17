@@ -1,11 +1,11 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeft, ArrowRight, ImagePlus, Loader2, Pencil } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { actions, useNudge } from "@/lib/nudge/store";
 import { fallbackPrep, professionalContext, targetOptions } from "@/lib/nudge/content";
 import { ai, aiGenerate } from "@/lib/nudge/ai.functions";
-import { EMPTY_EVENT, EVENT_FIELDS, SAMPLE_EVENT, confirmedEvent, eventSource, normalizeEventFacts, screenshotError, type EventFacts } from "@/lib/nudge/event-input";
+import { EMPTY_EVENT, EVENT_FIELDS, confirmedEvent, eventSource, normalizeEventFacts, screenshotError, type EventFacts } from "@/lib/nudge/event-input";
 import type { Prep } from "@/lib/nudge/types";
 import { GhostButton, OptionButton, PrimaryButton, Shell } from "@/components/nudge/ui";
 
@@ -25,7 +25,8 @@ const inputClass = "w-full rounded-2xl border border-border bg-card px-4 py-3.5 
 function AddEvent() {
   const nav = useNavigate();
   const extract = useServerFn(aiGenerate);
-  const { profile } = useNudge();
+  const { profile, isDemo } = useNudge();
+  useEffect(() => { if (isDemo) actions.exitDemo(); }, [isDemo]);
   const fileInput = useRef<HTMLInputElement>(null);
   const [stage, setStage] = useState<"add" | "manual" | "review" | "target">("add");
   const [facts, setFacts] = useState<EventFacts>({ ...EMPTY_EVENT });
@@ -34,7 +35,6 @@ function AddEvent() {
   const [imageName, setImageName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [sample, setSample] = useState(false);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const source = eventSource(paste);
@@ -51,12 +51,12 @@ function AddEvent() {
         reader.onerror = () => reject(new Error("Image unreadable"));
         reader.readAsDataURL(file);
       });
-      setImage(dataUrl); setImageName(file.name); setSample(false);
+      setImage(dataUrl); setImageName(file.name);
     } catch { setError("Couldn’t open this screenshot. Choose another image."); }
   }
 
   async function submit() {
-    setError(""); setSample(false);
+    setError("");
     if (!source.details && !image) {
       setError("I can’t read that link directly yet. Paste the event description or upload a screenshot. Your link is saved here.");
       return;
@@ -73,7 +73,7 @@ function AddEvent() {
   }
 
   async function finish(target: string) {
-    const confirmed = confirmedEvent(facts, { sourceText: sample ? undefined : paste.trim() || undefined, sourceUrl: sample ? undefined : source.sourceUrl, isSample: sample });
+    const confirmed = confirmedEvent(facts, { sourceText: paste.trim() || undefined, sourceUrl: source.sourceUrl });
     if (!confirmed || saving) return;
     setSaving(true);
     const id = actions.addEvent({ ...confirmed, target });
@@ -103,13 +103,8 @@ function AddEvent() {
       <PrimaryButton disabled={busy || (!paste.trim() && !image)} onClick={submit} className="mt-4 flex items-center justify-center gap-2">{busy ? <><Loader2 className="h-4 w-4 animate-spin" /> Reading event details…</> : <>Continue <ArrowRight className="h-4 w-4" /></>}</PrimaryButton>
       <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" aria-label="Event screenshot" onChange={(e) => void chooseImage(e.target.files?.[0])} />
       <GhostButton disabled={busy} onClick={() => fileInput.current?.click()} className="mt-3 flex items-center justify-center gap-2 border-0 bg-transparent text-muted-foreground shadow-none"><ImagePlus className="h-4 w-4" /> Upload screenshot</GhostButton>
-      <GhostButton disabled={busy} onClick={() => { setEditing(false); setSample(false); setStage("manual"); setError(""); }} className="mt-1 self-center border-0 bg-transparent py-2 text-sm text-muted-foreground underline underline-offset-4">Enter manually</GhostButton>
+      <GhostButton disabled={busy} onClick={() => { setEditing(false); setStage("manual"); setError(""); }} className="mt-1 self-center border-0 bg-transparent py-2 text-sm text-muted-foreground underline underline-offset-4">Enter manually</GhostButton>
       {error && <p role="alert" className="mt-3 text-sm leading-relaxed text-foreground">{error}</p>}
-      <section className="mt-10 border-t border-border pt-5">
-        <p className="text-sm text-muted-foreground">Just exploring?</p>
-        <GhostButton disabled={busy} onClick={() => { setFacts({ ...SAMPLE_EVENT }); setSample(true); setError(""); setStage("review"); }} className="mt-1 flex items-center justify-between border-0 bg-transparent px-0 text-left text-sm shadow-none"><span>Try a sample event</span><ArrowRight className="h-4 w-4" /></GhostButton>
-        <p className="text-xs text-muted-foreground">Product &amp; AI Community Night · Sample data</p>
-      </section>
     </>}
     {stage === "manual" && <>
       <h1 className="font-display text-3xl">{editing ? "Edit event details" : "Enter event details"}</h1>
@@ -118,8 +113,7 @@ function AddEvent() {
     </>}
     {stage === "review" && <>
       <h1 className="font-display text-3xl">I found this</h1>
-      {sample && <p className="mt-2 text-sm text-muted-foreground">Sample data · Fictional event</p>}
-      {!sample && source.sourceUrl && <p className="mt-3 break-all text-xs leading-relaxed text-muted-foreground">Link kept: {source.sourceUrl}<br />These details came from your pasted text or screenshot, not the link.</p>}
+      {source.sourceUrl && <p className="mt-3 break-all text-xs leading-relaxed text-muted-foreground">Link kept: {source.sourceUrl}<br />These details came from your pasted text or screenshot, not the link.</p>}
       <dl className="mt-6 divide-y divide-border">{EVENT_FIELDS.map(({ key, label }) => <div key={key} className="py-3.5"><dt className="text-xs text-muted-foreground">{label}</dt><dd className={"mt-1 break-words text-[15px] " + (facts[key] ? "font-medium" : "text-muted-foreground")}>{facts[key] || "Not specified"}</dd></div>)}</dl>
       {!facts.name.trim() && <p className="mt-3 text-sm text-muted-foreground">Add an event title to continue.</p>}
       <PrimaryButton disabled={!facts.name.trim()} onClick={() => setStage("target")} className="mt-6">Looks right</PrimaryButton>

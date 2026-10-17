@@ -15,3 +15,5 @@
 - Store onboarding difficulties in optional `Profile.challenges` as resolved self-reported answers or null on skip, preserving legacy `feeling` for existing profiles; shared content helpers enforce selection and replacement rules without deriving personality traits.
 - Keep event extraction normalization, source separation, and confirmation in shared event-input helpers; raw date wording uses dateText rather than the parsed date field to preserve existing event-list compatibility.
 - Event extraction uses the existing server-function boundary with streamed structured Responses input; images remain request-scoped, and durable AI pause state is server-only to stop blocked calls across reloads.
+- Demo fixtures live in a client-safe shared module and use tab-scoped session storage through the existing Nudge store, never the real-user storage key or authenticated records; this preserves real data across demo entry, interaction, reload, and exit.
+- Demo preparation and room mode reuse the real routes and content helpers with explicitly labeled deterministic output instead of calling AI; this keeps judging independent of accounts, external data, and AI availability.
