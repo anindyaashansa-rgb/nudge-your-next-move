@@ -47,9 +47,9 @@ function PrepPage() {
     <p className="mt-2 text-sm text-muted-foreground">{e.name}</p>
     <div className="mt-6 space-y-5">
       <section><CardLabel>Your one goal</CardLabel><p className="text-[15px] leading-relaxed">{DEMO_STORY.goal}</p></section>
-      <section><CardLabel>How to start</CardLabel><Phrase text={DEMO_STORY.opener} /></section>
-      <section><CardLabel>If they ask “What do you do?”</CardLabel><Phrase text={DEMO_STORY.intro} /></section>
-      <section><CardLabel>Two easy questions</CardLabel><div className="space-y-2">{prep.keepGoing.slice(0, 2).map(q => <Phrase key={q} text={q} />)}</div></section>
+      <section><CardLabel>How to start</CardLabel><PrepLine text={DEMO_STORY.opener} /></section>
+      <section><CardLabel>If they ask “What do you do?”</CardLabel><PrepLine text={DEMO_STORY.intro} /></section>
+      <section><CardLabel>Two easy questions</CardLabel><div className="space-y-2">{prep.keepGoing.slice(0, 2).map(q => <PrepLine key={q} text={q} />)}</div></section>
       <section><CardLabel>Your first move</CardLabel><p className="text-[15px] leading-relaxed">{e.demoReflectionApproved ? DEMO_STORY.nextTime : DEMO_STORY.firstMove}</p></section>
     </div>
     <PrimaryButton className="mt-7" onClick={() => { actions.setActive(e.id); void nav({ to: "/room/$id", params: { id: e.id } }); }}>I’m here — give me a nudge</PrimaryButton>
@@ -72,16 +72,16 @@ function PrepPage() {
           <p key={alt} className="animate-rise font-display text-xl leading-snug">“{anchor}”</p>
           <div className="mt-3 flex items-center justify-between">
             <GhostButton onClick={() => setAlt(alt + 1)} className="inline-flex w-auto items-center gap-1.5 border-0 bg-transparent px-0 py-2 text-sm font-medium text-primary"><RefreshCw className="h-3.5 w-3.5" /> See alternative</GhostButton>
-            <div className="flex"><SpeakButton text={anchor} /><CopyButton text={anchor} /></div>
+            <div className="flex"><CopyButton text={anchor} /></div>
           </div>
         </Card>
         <Card className="[animation-delay:60ms]">
           <CardLabel>How to start</CardLabel>
-          <div className="space-y-2">{prep.openers.slice(0, 3).map((o) => <Phrase key={o} text={o} />)}</div>
+          <div className="space-y-2">{prep.openers.slice(0, 3).map((o) => <PrepLine key={o} text={o} />)}</div>
         </Card>
         <Card className="[animation-delay:120ms]">
           <CardLabel>{e.isSample ? "Two event-specific questions" : "Keep it going"}</CardLabel>
-          <div className="space-y-2">{prep.keepGoing.slice(0, 2).map((o) => <Phrase key={o} text={o} />)}</div>
+          <div className="space-y-2">{prep.keepGoing.slice(0, 2).map((o) => <PrepLine key={o} text={o} />)}</div>
         </Card>
         <Card>
           <CardLabel>First move</CardLabel>
