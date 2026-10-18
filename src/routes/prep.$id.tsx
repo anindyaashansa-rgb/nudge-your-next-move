@@ -113,7 +113,7 @@ function PrepPage() {
         </Card>
         <Card className="[animation-delay:300ms] py-4">
           <CardLabel>Your first move</CardLabel>
-          <p className="text-[15px] leading-relaxed">{prep.firstMove ?? "Look for a small group with space for another person. Listen for a moment, then join when there's a natural pause."}</p>
+          <p className="text-[15px] leading-relaxed">{isDemo && e.demoReflectionApproved ? DEMO_STORY.nextTime : prep.firstMove ?? "Look for a small group with space for another person. Listen for a moment, then join when there's a natural pause."}</p>
           {prep.firstMoveWords && <><p className="mb-1 mt-3 text-xs text-muted-foreground">If you need words:</p><PrepLine quiet text={prep.firstMoveWords} /></>}
         </Card>
       </div>

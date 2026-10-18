@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { canonicalDemoState, createDemoState, DEMO_EVENT_ID, DEMO_GROUP_NUDGES, DEMO_SMALLER_GROUP, DEMO_STORY } from "./demo";
+import { canonicalDemoState, createDemoState, DEMO_EVENT_ID, DEMO_GROUP_NUDGES, DEMO_SMALLER_GROUP, DEMO_STORY, demoGroupNudge } from "./demo";
 import { actions, useNudge } from "./store";
 import { NUDGES, smallerNudge } from "./content";
 
@@ -28,8 +28,8 @@ describe("judging demo", () => {
   });
   it("loads the requested fictional profile", () => {
     expect(createDemoState().profile).toMatchObject({
-      stage: "In transition", industry: "Product", exploring: "AI & Data",
-      goal: "Explore jobs & career opportunities", location: "Warsaw, Poland",
+      stage: "In transition", industry: "Product", specialty: "Fintech", placeTenure: "Just getting started",
+      goal: "Explore career opportunities", location: "Warsaw, Poland",
       challenges: ["Joining an existing group", "Following up afterward"],
     });
   });
@@ -65,12 +65,45 @@ describe("judging demo", () => {
     unmount();
     actions.reset();
   });
+  it("keeps guided progress, profile, prep and review edits on reload normalization", () => {
+    const state = createDemoState();
+    const event = state.events[0];
+    if (!state.profile || !event?.prep) throw new Error("Missing fixture");
+    state.profile.specialty = "Healthcare";
+    state.demoJourney = { mode: "explore", onboardingStep: 4, followUp: "later" };
+    event.prep.anchors = ["Judge edited intro"];
+    event.demoReview = { discussed: "Changed topic", interest: "No interest", commitment: "None", nextStep: "None" };
+    const restored = canonicalDemoState(JSON.parse(JSON.stringify(state)));
+    expect(restored.profile?.specialty).toBe("Healthcare");
+    expect(restored.demoJourney).toEqual({ mode: "explore", onboardingStep: 4, followUp: "later" });
+    expect(restored.events[0]?.prep?.anchors).toEqual(["Judge edited intro"]);
+    expect(restored.events[0]?.demoReview?.discussed).toBe("Changed topic");
+  });
+  it("rejects guided state changes outside demo", () => {
+    actions.exitDemo();
+    const original = localStorage.getItem("nudge.v1");
+    expect(actions.updateDemoJourney({ mode: "explore" })).toBe(false);
+    expect(localStorage.getItem("nudge.v1")).toBe(original);
+  });
+  it("uses speech-free smaller steps and distinct strategies", () => {
+    expect(demoGroupNudge(1, 0).example).toBeNull();
+    expect(demoGroupNudge(2, 0).example).toBeNull();
+    expect(demoGroupNudge(0, 1).nextMove).not.toBe(demoGroupNudge(0, 0).nextMove);
+  });
   it("restarts demo without accumulating events or progress", () => {
     actions.startDemo();
-    actions.updateEvent(DEMO_EVENT_ID, { steps: 5 });
+    actions.updateEvent(DEMO_EVENT_ID, { steps: 5, demoFollowUp: "Edited", demoReview: { discussed: "Edited", interest: "Edited", commitment: "Edited", nextStep: "Edited" } });
+    actions.captureConversation(DEMO_EVENT_ID, { name: "Lena", note: "Edited", connectionStatus: "LinkedIn" });
+    actions.updateDemoJourney({ mode: "explore", onboardingStep: 4, followUp: "no" });
     actions.startDemo();
     expect(JSON.parse(sessionStorage.getItem("nudge.demo.v1") ?? "{}").events).toHaveLength(1);
     expect(JSON.parse(sessionStorage.getItem("nudge.demo.v1") ?? "{}").events[0].steps).toBe(0);
+    const restarted = JSON.parse(sessionStorage.getItem("nudge.demo.v1") ?? "{}");
+    expect(restarted.demoJourney).toEqual({ mode: "guided", onboardingStep: 0 });
+    expect(restarted.events[0].conversations).toBeUndefined();
+    expect(restarted.events[0].demoReview).toBeUndefined();
+    expect(restarted.events[0].demoFollowUp).toBeUndefined();
+    expect(restarted.profile.specialty).toBe("Fintech");
     actions.exitDemo();
   });
   it("offers an observation-only smaller step without requiring speech", () => {
@@ -83,7 +116,7 @@ describe("judging demo", () => {
   });
   it("keeps Maya’s five-part preparation coherent with the event topics", () => {
     expect(createDemoState().profile?.intro).toBe(DEMO_STORY.intro);
-    expect(createDemoState().events[0]?.topic).toBe("Product; AI; Responsible AI");
+    expect(createDemoState().events[0]?.topic).toBe("AI Product; Reliability; Responsible AI");
     expect(createDemoState().events[0]?.prep?.openers).toEqual([DEMO_STORY.opener]);
     expect(DEMO_STORY.questions).toHaveLength(2);
   });
@@ -96,7 +129,7 @@ describe("judging demo", () => {
     for (const card of [...DEMO_GROUP_NUDGES, DEMO_SMALLER_GROUP]) expect(`${card.action} ${card.words} ${card.why}`.split(/\s+/).length).toBeLessThan(80);
   });
   it("does not convert Lena’s interest into Maya’s promise", () => {
-    expect(DEMO_STORY.commitment).toBe("No explicit promise recorded.");
+    expect(DEMO_STORY.commitment).toBe("No explicit commitment recorded.");
     expect(DEMO_STORY.draft.toLowerCase()).not.toContain("as promised");
     expect(DEMO_STORY.draft).toContain("happy to share it once it’s ready");
   });
