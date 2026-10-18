@@ -1,9 +1,9 @@
 # Nudge copy and onboarding
 
 ## Real After-event flow
-- [ ] Add deliberate AI review, separately editable proposals and same-record confirmation.
-- [ ] Add follow-up decisions, editable saved drafts, safe copy and failure states.
-- [ ] Verify commitment guardrails, persistence, demo isolation, existing tests and 375/390/430px layouts.
+- [x] Add deliberate AI review, separately editable proposals and same-record confirmation.
+- [x] Add follow-up decisions, editable saved drafts, safe copy and failure states.
+- [x] Verify commitment guardrails, persistence, demo isolation, existing tests and 375/390/430px layouts.
 
 ## Profile context refinement
 - [x] Group approved Profile context and separate appearance/demo/data settings with explicit reset confirmation.
