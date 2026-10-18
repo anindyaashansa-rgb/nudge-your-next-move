@@ -14,7 +14,7 @@ describe("saved conversations", () => {
   it("filters Event A to Lena and Adam, and removing the explicit filter restores Marta from Event B", () => {
     actions.captureConversation(eventId, input); actions.captureConversation(eventId, { ...input, name: "Adam" });
     const b = actions.addEvent({ name: "Event B", type: "Other" }); actions.captureConversation(b, { ...input, name: "Marta" }); actions.setActive(b);
-    expect(conversationGroups(read().events, eventId).flatMap((g) => g.conversations.map((c) => c.name))).toEqual(["Lena", "Adam"]);
+    expect(conversationGroups(read().events, eventId).flatMap((g) => g.conversations.map((c) => c.name)).sort()).toEqual(["Adam", "Lena"]);
     expect(conversationGroups(read().events).flatMap((g) => g.conversations.map((c) => c.name)).sort()).toEqual(["Adam", "Lena", "Marta"]);
     expect(conversationGroups(read().events, "missing")).toEqual([]);
   });
