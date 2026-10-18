@@ -5,7 +5,7 @@
 - [x] Show nonblocking tailoring status and preserve edits, expanded content and saved state.
 - [x] Remove stale prep time promises.
 - [x] Unify the fictional demo event and label illustrative After outputs honestly.
-- [ ] Run async regression tests and mobile/demo flow checks.
+- [x] Run async regression tests and mobile/demo flow checks.
 
 ## P0 correctness
 - [x] Remove voice functionality while preserving Copy.
