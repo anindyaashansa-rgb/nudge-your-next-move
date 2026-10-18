@@ -5,6 +5,7 @@ import { useNudge } from "@/lib/nudge/store";
 import { connectionLabel, conversationGroups } from "@/lib/nudge/conversation-capture";
 
 export const Route = createFileRoute("/conversations")({
+  validateSearch: (search: Record<string, unknown>): { event?: string } => typeof search["event"] === "string" ? { event: search["event"] } : {},
   head: () => ({ meta: [
     { title: "Conversations — Nudge" },
     { name: "description", content: "Return to the people and conversations you wanted to remember, grouped by event." },
@@ -15,9 +16,10 @@ export const Route = createFileRoute("/conversations")({
 });
 
 function Conversations() {
+  const { event: eventId } = Route.useSearch();
   const { events, activeEventId, hydrated } = useNudge();
   if (!hydrated) return <div className="min-h-screen bg-background" />;
-  const groups = conversationGroups(events);
+  const groups = conversationGroups(eventId ? events.filter((event) => event.id === eventId) : events);
   const active = events.find((event) => event.id === activeEventId);
   return <Shell>
     <header className="flex items-center justify-between"><Wordmark /><ProfileLink /></header>
