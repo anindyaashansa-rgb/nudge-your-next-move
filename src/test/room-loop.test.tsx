@@ -13,7 +13,7 @@ vi.mock("@/lib/nudge/store", () => ({
     hydrated: true, isDemo: true, profile: null,
     events: [{ id: "room-test", name: "Product & AI Community Night", confirmed: true, language: "English" }],
   }),
-  actions: { exitDemo: vi.fn() },
+  actions: { exitDemo: vi.fn(), setActive: vi.fn() },
 }));
 vi.mock("@/lib/nudge/ai.functions", () => ({ aiGenerate: vi.fn() }));
 

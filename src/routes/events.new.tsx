@@ -77,7 +77,7 @@ Confirmed event: ${confirmed.name}. Topics: ${confirmed.topic || "not specified"
 
   function editField(key: keyof EventFacts, value: string) {
     overrides.current = { ...overrides.current, [key]: value };
-    setFacts((current) => ({ ...current, [key]: value }));
+    setFacts((current) => applyEventOverrides(current, { [key]: value }));
   }
 
   if (goalStep) return <Shell>
@@ -94,6 +94,7 @@ Confirmed event: ${confirmed.name}. Topics: ${confirmed.topic || "not specified"
       <label htmlFor="event-source" className="mb-2 block text-sm font-semibold">Paste event details</label>
       <textarea id="event-source" value={paste} maxLength={12000} disabled={busy || saving} onChange={(e) => { setPaste(e.target.value); setError(""); }} rows={review ? 3 : 5} placeholder="Event description, agenda, invite text…" className={inputClass + " max-h-72 resize-y leading-relaxed"} />
       <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Not sure what to paste? Copy the event description, agenda, or invite text.</p>
+      <p className="mt-3 text-xs leading-relaxed text-muted-foreground">Nudge uses AI to pull out event details and personalise suggestions. Review before acting.</p>
       {review ? <GhostButton disabled={busy || !paste.trim()} onClick={submit} className="mt-4 flex items-center justify-center gap-2">{busy ? <><Loader2 className="h-4 w-4 animate-spin" /> Reading event details…</> : "Read updated details"}</GhostButton> : <PrimaryButton disabled={busy || !paste.trim()} onClick={submit} className="mt-5 flex items-center justify-center gap-2">{busy ? <><Loader2 className="h-4 w-4 animate-spin" /> Reading event details…</> : "Pull out the key details"}</PrimaryButton>}
     </div> : <GhostButton onClick={() => setExpanded(true)} className="mt-5 flex items-center justify-between gap-3 border-0 bg-muted/50 px-3 py-3 text-left text-xs text-muted-foreground"><span className="min-w-0 truncate">{paste.trim() || "Paste event details"}</span><ChevronDown className="h-4 w-4 shrink-0" /></GhostButton>}
     {!review && <button type="button" disabled={busy || saving} onClick={() => { showReview(true); setError(""); }} className="mx-auto mt-3 flex items-center gap-1.5 px-2 py-2 text-[13px] text-muted-foreground underline-offset-4 hover:underline disabled:opacity-50"><Pencil className="h-3.5 w-3.5" /> Enter manually</button>}

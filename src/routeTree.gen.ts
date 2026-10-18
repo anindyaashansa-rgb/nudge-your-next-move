@@ -13,15 +13,18 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ConversationsRouteImport } from './routes/conversations'
 import { Route as DemoRouteImport } from './routes/demo'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as PrepRouteImport } from './routes/prep'
 import { Route as ProfileRouteImport } from './routes/profile'
-import { Route as SayRouteImport } from './routes/say'
+import { Route as RoomRouteImport } from './routes/room'
 import { Route as ConversationsIdRouteImport } from './routes/conversations_.$id'
 import { Route as DemoIndexRouteImport } from './routes/demo.index'
 import { Route as DemoAfterRouteImport } from './routes/demo.after'
 import { Route as DemoFollowUpRouteImport } from './routes/demo.follow-up'
 import { Route as DemoNextTimeRouteImport } from './routes/demo.next-time'
 import { Route as EventsNewRouteImport } from './routes/events.new'
+import { Route as PrepIndexRouteImport } from './routes/prep.index'
 import { Route as PrepIdRouteImport } from './routes/prep.$id'
+import { Route as RoomIndexRouteImport } from './routes/room.index'
 import { Route as RoomIdRouteImport } from './routes/room.$id'
 
 const IndexRoute = IndexRouteImport.update({
@@ -44,14 +47,19 @@ const OnboardingRoute = OnboardingRouteImport.update({
   path: '/onboarding',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrepRoute = PrepRouteImport.update({
+  id: '/prep',
+  path: '/prep',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProfileRoute = ProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SayRoute = SayRouteImport.update({
-  id: '/say',
-  path: '/say',
+const RoomRoute = RoomRouteImport.update({
+  id: '/room',
+  path: '/room',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConversationsIdRoute = ConversationsIdRouteImport.update({
@@ -84,15 +92,25 @@ const EventsNewRoute = EventsNewRouteImport.update({
   path: '/events/new',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrepIndexRoute = PrepIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => PrepRoute,
+} as any)
 const PrepIdRoute = PrepIdRouteImport.update({
-  id: '/prep/$id',
-  path: '/prep/$id',
-  getParentRoute: () => rootRouteImport,
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => PrepRoute,
+} as any)
+const RoomIndexRoute = RoomIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => RoomRoute,
 } as any)
 const RoomIdRoute = RoomIdRouteImport.update({
-  id: '/room/$id',
-  path: '/room/$id',
-  getParentRoute: () => rootRouteImport,
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => RoomRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -100,8 +118,9 @@ export interface FileRoutesByFullPath {
   '/conversations': typeof ConversationsRoute
   '/demo': typeof DemoRouteWithChildren
   '/onboarding': typeof OnboardingRoute
+  '/prep': typeof PrepRouteWithChildren
   '/profile': typeof ProfileRoute
-  '/say': typeof SayRoute
+  '/room': typeof RoomRouteWithChildren
   '/conversations/$id': typeof ConversationsIdRoute
   '/demo/after': typeof DemoAfterRoute
   '/demo/follow-up': typeof DemoFollowUpRoute
@@ -110,13 +129,14 @@ export interface FileRoutesByFullPath {
   '/prep/$id': typeof PrepIdRoute
   '/room/$id': typeof RoomIdRoute
   '/demo/': typeof DemoIndexRoute
+  '/prep/': typeof PrepIndexRoute
+  '/room/': typeof RoomIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/conversations': typeof ConversationsRoute
   '/onboarding': typeof OnboardingRoute
   '/profile': typeof ProfileRoute
-  '/say': typeof SayRoute
   '/conversations/$id': typeof ConversationsIdRoute
   '/demo/after': typeof DemoAfterRoute
   '/demo/follow-up': typeof DemoFollowUpRoute
@@ -125,6 +145,8 @@ export interface FileRoutesByTo {
   '/prep/$id': typeof PrepIdRoute
   '/room/$id': typeof RoomIdRoute
   '/demo': typeof DemoIndexRoute
+  '/prep': typeof PrepIndexRoute
+  '/room': typeof RoomIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -132,8 +154,9 @@ export interface FileRoutesById {
   '/conversations': typeof ConversationsRoute
   '/demo': typeof DemoRouteWithChildren
   '/onboarding': typeof OnboardingRoute
+  '/prep': typeof PrepRouteWithChildren
   '/profile': typeof ProfileRoute
-  '/say': typeof SayRoute
+  '/room': typeof RoomRouteWithChildren
   '/conversations_/$id': typeof ConversationsIdRoute
   '/demo/after': typeof DemoAfterRoute
   '/demo/follow-up': typeof DemoFollowUpRoute
@@ -142,6 +165,8 @@ export interface FileRoutesById {
   '/prep/$id': typeof PrepIdRoute
   '/room/$id': typeof RoomIdRoute
   '/demo/': typeof DemoIndexRoute
+  '/prep/': typeof PrepIndexRoute
+  '/room/': typeof RoomIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -150,8 +175,9 @@ export interface FileRouteTypes {
     | '/conversations'
     | '/demo'
     | '/onboarding'
+    | '/prep'
     | '/profile'
-    | '/say'
+    | '/room'
     | '/conversations/$id'
     | '/demo/after'
     | '/demo/follow-up'
@@ -160,13 +186,14 @@ export interface FileRouteTypes {
     | '/prep/$id'
     | '/room/$id'
     | '/demo/'
+    | '/prep/'
+    | '/room/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/conversations'
     | '/onboarding'
     | '/profile'
-    | '/say'
     | '/conversations/$id'
     | '/demo/after'
     | '/demo/follow-up'
@@ -175,14 +202,17 @@ export interface FileRouteTypes {
     | '/prep/$id'
     | '/room/$id'
     | '/demo'
+    | '/prep'
+    | '/room'
   id:
     | '__root__'
     | '/'
     | '/conversations'
     | '/demo'
     | '/onboarding'
+    | '/prep'
     | '/profile'
-    | '/say'
+    | '/room'
     | '/conversations_/$id'
     | '/demo/after'
     | '/demo/follow-up'
@@ -191,6 +221,8 @@ export interface FileRouteTypes {
     | '/prep/$id'
     | '/room/$id'
     | '/demo/'
+    | '/prep/'
+    | '/room/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -198,12 +230,11 @@ export interface RootRouteChildren {
   ConversationsRoute: typeof ConversationsRoute
   DemoRoute: typeof DemoRouteWithChildren
   OnboardingRoute: typeof OnboardingRoute
+  PrepRoute: typeof PrepRouteWithChildren
   ProfileRoute: typeof ProfileRoute
-  SayRoute: typeof SayRoute
+  RoomRoute: typeof RoomRouteWithChildren
   ConversationsIdRoute: typeof ConversationsIdRoute
   EventsNewRoute: typeof EventsNewRoute
-  PrepIdRoute: typeof PrepIdRoute
-  RoomIdRoute: typeof RoomIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -236,6 +267,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OnboardingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/prep': {
+      id: '/prep'
+      path: '/prep'
+      fullPath: '/prep'
+      preLoaderRoute: typeof PrepRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/profile': {
       id: '/profile'
       path: '/profile'
@@ -243,11 +281,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProfileRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/say': {
-      id: '/say'
-      path: '/say'
-      fullPath: '/say'
-      preLoaderRoute: typeof SayRouteImport
+    '/room': {
+      id: '/room'
+      path: '/room'
+      fullPath: '/room'
+      preLoaderRoute: typeof RoomRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/conversations_/$id': {
@@ -292,19 +330,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EventsNewRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/prep/': {
+      id: '/prep/'
+      path: '/'
+      fullPath: '/prep/'
+      preLoaderRoute: typeof PrepIndexRouteImport
+      parentRoute: typeof PrepRoute
+    }
     '/prep/$id': {
       id: '/prep/$id'
-      path: '/prep/$id'
+      path: '/$id'
       fullPath: '/prep/$id'
       preLoaderRoute: typeof PrepIdRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof PrepRoute
+    }
+    '/room/': {
+      id: '/room/'
+      path: '/'
+      fullPath: '/room/'
+      preLoaderRoute: typeof RoomIndexRouteImport
+      parentRoute: typeof RoomRoute
     }
     '/room/$id': {
       id: '/room/$id'
-      path: '/room/$id'
+      path: '/$id'
       fullPath: '/room/$id'
       preLoaderRoute: typeof RoomIdRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof RoomRoute
     }
   }
 }
@@ -325,17 +377,40 @@ const DemoRouteChildren: DemoRouteChildren = {
 
 const DemoRouteWithChildren = DemoRoute._addFileChildren(DemoRouteChildren)
 
+interface PrepRouteChildren {
+  PrepIdRoute: typeof PrepIdRoute
+  PrepIndexRoute: typeof PrepIndexRoute
+}
+
+const PrepRouteChildren: PrepRouteChildren = {
+  PrepIdRoute: PrepIdRoute,
+  PrepIndexRoute: PrepIndexRoute,
+}
+
+const PrepRouteWithChildren = PrepRoute._addFileChildren(PrepRouteChildren)
+
+interface RoomRouteChildren {
+  RoomIdRoute: typeof RoomIdRoute
+  RoomIndexRoute: typeof RoomIndexRoute
+}
+
+const RoomRouteChildren: RoomRouteChildren = {
+  RoomIdRoute: RoomIdRoute,
+  RoomIndexRoute: RoomIndexRoute,
+}
+
+const RoomRouteWithChildren = RoomRoute._addFileChildren(RoomRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ConversationsRoute: ConversationsRoute,
   DemoRoute: DemoRouteWithChildren,
   OnboardingRoute: OnboardingRoute,
+  PrepRoute: PrepRouteWithChildren,
   ProfileRoute: ProfileRoute,
-  SayRoute: SayRoute,
+  RoomRoute: RoomRouteWithChildren,
   ConversationsIdRoute: ConversationsIdRoute,
   EventsNewRoute: EventsNewRoute,
-  PrepIdRoute: PrepIdRoute,
-  RoomIdRoute: RoomIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

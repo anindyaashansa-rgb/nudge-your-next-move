@@ -46,6 +46,10 @@ export type NudgeEvent = {
   type: string;
   date?: string | undefined;
   dateText?: string | undefined;
+  startDateTime?: string | undefined;
+  endDateTime?: string | undefined;
+  /** Prevent reinterpreting deliberately unknown timing as a legacy record. */
+  timingVersion?: 1;
   networkingText?: string | undefined;
   registrationText?: string | undefined;
   language?: string | undefined;

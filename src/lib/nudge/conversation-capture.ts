@@ -8,8 +8,8 @@ export function validCapture(input: CaptureInput): boolean {
     (input.connectionStatus === null || CONNECTION_STATUSES.includes(input.connectionStatus));
 }
 
-export function conversationGroups(events: NudgeEvent[]) {
-  return events.filter((event) => event.conversations?.length).map((event) => ({
+export function conversationGroups(events: NudgeEvent[], eventId?: string) {
+  return events.filter((event) => (!eventId || event.id === eventId) && event.conversations?.length).map((event) => ({
     event,
     conversations: [...(event.conversations ?? [])].sort((a, b) => b.capturedAt - a.capturedAt),
   }));

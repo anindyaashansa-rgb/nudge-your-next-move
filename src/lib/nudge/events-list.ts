@@ -1,46 +1,24 @@
-import { format, isValid, parse } from "date-fns";
+import { format } from "date-fns";
 import type { NudgeEvent } from "./types";
+import { eventCalendarDay, machineDate } from "./event-timing";
 
 export type EventSection = "Today" | "Upcoming" | "Past";
 
-/** Only parse calendar wording, never relative phrases or an inferred agenda. */
-export function eventDate(event: NudgeEvent, now = new Date()): Date | undefined {
-  const text = (event.dateText || event.date || "").trim();
-  if (!text) return undefined;
-  if (/^\d{4}-\d{2}-\d{2}(?:T|$)/.test(text)) {
-    const value = new Date(text.length === 10 ? `${text}T00:00:00` : text);
-    return isValid(value) ? value : undefined;
-  }
-  const cleaned = text.replace(/^(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday),?\s+/i, "");
-  const calendar = cleaned.match(/^(\d{1,2}\s+[A-Za-z]+(?:\s+\d{4})?|[A-Za-z]+\s+\d{1,2}(?:,?\s+\d{4})?|\d{4}-\d{2}-\d{2})(?=\s|,|·|$)/)?.[1];
-  if (!calendar) return undefined;
-  for (const pattern of ["d MMMM yyyy", "d MMM yyyy", "MMMM d, yyyy", "MMM d, yyyy", "MMMM d yyyy", "MMM d yyyy", "d MMMM", "d MMM", "MMMM d", "MMM d", "yyyy-MM-dd"]) {
-    const value = parse(calendar, pattern, now);
-    if (isValid(value)) {
-      const time = text.slice(text.indexOf(calendar) + calendar.length).match(/(?:T|\s|·)(\d{1,2}):(\d{2})(?:\s*(AM|PM))?/i);
-      if (time && Number(time[1]) < 24 && Number(time[2]) < 60) {
-        let hour = Number(time[1]);
-        if (time[3]) hour = hour % 12 + (time[3].toUpperCase() === "PM" ? 12 : 0);
-        value.setHours(hour, Number(time[2]));
-      }
-      return value;
-    }
-  }
-  return undefined;
+/** Display wording never participates in state classification. */
+export function eventDate(event: NudgeEvent, _now = new Date()): Date | undefined {
+  return machineDate(event.startDateTime);
 }
 
 export function eventSection(event: NudgeEvent, now = new Date()): EventSection {
   const date = eventDate(event, now);
   if (!date) return "Upcoming"; // Undated events remain available, never falsely active.
-  const day = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const eventDay = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  if (eventDay.getTime() === day.getTime()) {
-    const raw = event.dateText || event.date || "";
-    const end = raw.match(/\d{1,2}:\d{2}\s*[–—-]\s*(\d{1,2}):(\d{2})/);
-    if (end && Number(end[1]) < 24 && Number(end[2]) < 60) {
-      const ends = new Date(eventDay); ends.setHours(Number(end[1]), Number(end[2]));
-      if (ends < now) return "Past";
-    }
+  const start = event.startDateTime;
+  if (!start) return "Upcoming";
+  const day = eventCalendarDay(start, now);
+  const eventDay = start.slice(0, 10);
+  if (eventDay === day) {
+    const end = event.endDateTime?.includes("T") ? machineDate(event.endDateTime) : undefined;
+    if (end && end <= now) return "Past";
     return "Today";
   }
   return eventDay < day ? "Past" : "Upcoming";
@@ -67,12 +45,13 @@ export function eventAction(event: NudgeEvent, now = new Date()) {
 }
 
 export function eventDateLabel(event: NudgeEvent, now = new Date()) {
-  const date = eventDate(event, now);
+  const start = event.startDateTime;
+  const date = start && machineDate(start) ? machineDate(start.slice(0, 10)) : undefined;
   const raw = event.dateText || event.date || "";
   if (!date) return raw || "Date not specified";
-  const time = raw.match(/(?:T|\s|·)(\d{1,2}:\d{2})(?:\s*(AM|PM))?/i);
+  const time = start?.match(/T(\d{2}:\d{2})/);
   const calendar = format(date, date.getFullYear() === now.getFullYear() ? "d MMM" : "d MMM yyyy");
-  return `${calendar}${time ? ` · ${time[1]}${time[2] ? ` ${time[2]}` : ""}` : ""}`;
+  return `${calendar}${time ? ` · ${time[1]}` : ""}`;
 }
 
 export function shortVenue(venue?: string) {
@@ -86,7 +65,7 @@ export function explicitGoal(event: NudgeEvent) {
 
 export function duplicateKey(event: Partial<NudgeEvent>) {
   if (!(event.confirmed || event.isSample) || !(event.dateText || event.date)) return undefined;
-  return JSON.stringify([event.name, event.dateText || event.date, event.venue, event.topic, event.language, event.format, event.sourceText, event.sourceUrl, event.networkingText, event.registrationText].map((value) => value?.trim() || ""));
+  return JSON.stringify([event.name, event.dateText || event.date, event.startDateTime, event.endDateTime, event.venue, event.topic, event.language, event.format, event.sourceText, event.sourceUrl, event.networkingText, event.registrationText].map((value) => value?.trim() || ""));
 }
 
 /** Merge only exact confirmed copies; never deduplicate by title alone or discard notes. */

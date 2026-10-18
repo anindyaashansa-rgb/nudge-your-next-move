@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, Moon, Sun } from "lucide-react";
+import { Moon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
 import { actions, useNudge } from "@/lib/nudge/store";
 import { Card, GhostButton, Shell, Wordmark } from "@/components/nudge/ui";
@@ -49,9 +49,6 @@ function ProfilePage() {
           {!isDemo && <Link to="/onboarding" className="inline-block pt-1 text-sm font-medium text-primary">Edit profile</Link>}
         </Card>
       )}
-      <Link to="/say" className="mt-3 flex items-center justify-between rounded-3xl border border-border bg-card p-5">
-        <span className="font-medium">Say it naturally</span><ArrowRight className="h-4 w-4 text-muted-foreground" />
-      </Link>
       <h2 className="mt-8 text-sm font-semibold uppercase tracking-wider text-muted-foreground">Settings</h2>
       <div className="mt-3 space-y-2.5">
         <GhostButton onClick={toggle} className="flex items-center justify-between">

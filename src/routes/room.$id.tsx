@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronDown, ChevronRight, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useNudge } from "@/lib/nudge/store";
+import { actions, useNudge } from "@/lib/nudge/store";
 import { aiGenerate } from "@/lib/nudge/ai.functions";
 import { BREAK_TITLE, BREAK_MESSAGE, SAFETY_MESSAGE, ROOM_FEEDBACK, CUSTOM_ROOM_QUESTION, customRoomFallback, isConcreteCustomNudge, roomSituations, needsSafetyFallback, feedbackDestination, roomContext, roomFallback, roomNudgeSchema, smallerLevel, personalizeRoomNudge, roomSafetyContext, type RoomFeedback, type RoomMode, type RoomNudge, type RoomSituation } from "@/lib/nudge/room-content";
 import { BottomNav, CardLabel, DemoBanner, GhostButton, PrimaryButton, ProfileLink, Wordmark } from "@/components/nudge/ui";
@@ -22,6 +22,7 @@ function Room() {
   const { id } = Route.useParams();
   const { events, profile, hydrated, isDemo } = useNudge();
   const event = events.find((e) => e.id === id);
+  useEffect(() => { if (hydrated && event) actions.setActive(event.id); }, [hydrated, event?.id]);
   const [view, setView] = useState<View>("situations");
   const [situation, setSituation] = useState<RoomSituation>("arrived");
   const [customOpen, setCustomOpen] = useState(false);

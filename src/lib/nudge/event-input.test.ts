@@ -11,7 +11,7 @@ describe("event intake facts", () => {
     expect(eventSource("https://lu.ma/community\nCommunity Night").details).toBe("Community Night");
   });
   it("keeps missing date and venue empty rather than fabricating facts", () => {
-    expect(normalizeEventFacts(extracted)).toEqual({ ...EMPTY_EVENT, name: "Community Night", topic: "AI" });
+    expect(normalizeEventFacts(extracted)).toEqual({ ...EMPTY_EVENT, name: "Community Night", topic: "AI", startDateTime: undefined, endDateTime: undefined });
   });
   it("does not infer language from the source text language", () => {
     expect(normalizeEventFacts({ ...extracted, language: "English" }, "Community Night").language).toBe("");
