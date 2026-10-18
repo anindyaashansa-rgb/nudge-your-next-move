@@ -60,7 +60,7 @@ export type NudgeEvent = {
   isSample?: boolean;
   demoFollowUp?: string;
   demoReflectionApproved?: boolean;
-  demoReview?: { discussed: string; interest: string; commitment: string; nextStep: string };
+  demoReview?: { discussed: string; interest: string; commitment: string; nextStep: string } | undefined;
   venue?: string | undefined;
   topic?: string | undefined;
   target?: string | undefined;

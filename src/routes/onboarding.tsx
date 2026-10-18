@@ -51,7 +51,7 @@ function Onboarding() {
     setStepValue(demoJourney?.onboardingStep ?? 0);
   }, [hydrated, isDemo, profile, demoJourney]);
   useEffect(() => {
-    if (isDemo && initialized.current && profile) actions.setProfile({ ...profile, ...p, location: location ?? undefined, placeTenure: tenure });
+    if (isDemo && initialized.current && profile) actions.setProfile({ ...profile, ...p, location: location ?? "", placeTenure: tenure });
   }, [p, location, tenure, isDemo]);
   const cityMatches = location ? [] : cityOptions(cityQuery);
   const total = 5;

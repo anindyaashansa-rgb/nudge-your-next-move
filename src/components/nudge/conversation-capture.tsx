@@ -6,8 +6,8 @@ import { GhostButton, PrimaryButton } from "./ui";
 
 export function ConversationCaptureScreen({ eventId, onBack, initial, onContinue }: {
   eventId: string; onBack: () => void;
-  initial?: { name: string; note: string; connectionStatus: ConnectionStatus | null };
-  onContinue?: () => void;
+  initial?: { name: string; note: string; connectionStatus: ConnectionStatus | null } | undefined;
+  onContinue?: (() => void) | undefined;
 }) {
   const [name, setName] = useState(initial?.name ?? "");
   const [note, setNote] = useState(initial?.note ?? "");
