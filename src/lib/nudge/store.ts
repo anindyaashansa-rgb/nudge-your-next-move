@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { NudgeEvent, NudgeState, Profile } from "./types";
+import type { ConversationCapture, ConversationReview, NudgeEvent, NudgeState, Profile } from "./types";
 import { canonicalDemoState, createDemoState, DEMO_EVENT_ID } from "./demo";
 import { validCapture, type CaptureInput } from "./conversation-capture";
 import { cleanEventCopies, duplicateKey } from "./events-list";
@@ -76,6 +76,15 @@ export function useNudge() {
 }
 
 export const actions = {
+  saveConversationReview(eventId: string, captureId: string, review: ConversationReview, sourceNote: string, expectedDemo: boolean) {
+    return actions.updateConversation(eventId, captureId, { review }, expectedDemo, sourceNote);
+  },
+  updateConversation(eventId: string, captureId: string, patch: Pick<Partial<ConversationCapture>, "review" | "followUp">, expectedDemo: boolean, sourceNote?: string): boolean {
+    load();
+    const capture = state.events.find((event) => event.id === eventId)?.conversations?.find((item) => item.id === captureId);
+    if (demo !== expectedDemo || !capture || (sourceNote !== undefined && capture.note !== sourceNote)) return false;
+    return set({ ...state, events: state.events.map((event) => event.id === eventId ? { ...event, conversations: event.conversations?.map((item) => item.id === captureId ? { ...item, ...patch } : item) } : event) }, true);
+  },
   updateDemoJourney(patch: Partial<NonNullable<NudgeState["demoJourney"]>>) {
     load();
     if (!demo) return false;
