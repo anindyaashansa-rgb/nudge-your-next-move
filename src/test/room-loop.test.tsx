@@ -2,6 +2,8 @@ import { fireEvent, render, screen, cleanup, waitFor } from "@testing-library/re
 import type { ComponentType } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+const demoMode = vi.hoisted(() => ({ mode: "explore" as "guided" | "explore" }));
+
 vi.mock("@tanstack/react-router", () => ({
   createFileRoute: () => (options: unknown) => ({ options, useParams: () => ({ id: "room-test" }) }),
   Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
@@ -10,7 +12,7 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 vi.mock("@/lib/nudge/store", () => ({
   useNudge: () => ({
-    hydrated: true, isDemo: true, profile: null,
+    hydrated: true, isDemo: true, profile: null, demoJourney: { mode: demoMode.mode },
     events: [{ id: "room-test", name: "Product & AI Community Night", confirmed: true, language: "English" }],
   }),
   actions: { exitDemo: vi.fn(), setActive: vi.fn() },
@@ -18,10 +20,25 @@ vi.mock("@/lib/nudge/store", () => ({
 vi.mock("@/lib/nudge/ai.functions", () => ({ aiGenerate: vi.fn() }));
 
 import { Route } from "@/routes/room.$id";
+import { aiGenerate } from "@/lib/nudge/ai.functions";
 
 const Room = Route.options.component as ComponentType;
 const tap = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
-afterEach(cleanup);
+afterEach(() => { cleanup(); demoMode.mode = "explore"; vi.clearAllMocks(); });
+
+describe("fixed demo coaching", () => {
+  it.each(["guided", "explore"] as const)("never calls live AI for group coaching or adaptation in %s mode", (mode) => {
+    demoMode.mode = mode;
+    render(<Room />);
+    tap("Everyone’s already in groups");
+    tap("Make it smaller");
+    tap("Try another way");
+    tap("I tried it");
+    tap("It worked");
+    tap("I don’t know what to say next");
+    expect(aiGenerate).not.toHaveBeenCalled();
+  });
+});
 
 describe("fresh in-room situation selection", () => {
   it("asks one clarification for ambiguous input and uses the answer for a concrete move", () => {
