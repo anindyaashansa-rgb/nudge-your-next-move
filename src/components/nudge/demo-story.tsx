@@ -1,72 +1,132 @@
-import { useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, ArrowRight, Check } from "lucide-react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { Check } from "lucide-react";
+import { useRef, useState } from "react";
 import { actions, useNudge } from "@/lib/nudge/store";
 import { DEMO_EVENT, DEMO_EVENT_ID, DEMO_STORY } from "@/lib/nudge/demo";
 import { CardLabel, CopyButton, GhostButton, PrimaryButton } from "./ui";
 
+const linkClass = "mt-5 block text-center text-sm font-medium text-primary";
 export function DemoEntry() {
-  const nav = useNavigate();
   return <>
-    <p className="text-xs text-muted-foreground">Fictional persona · Sample event</p>
+    <p className="text-xs text-muted-foreground">Demo · Fictional sample data</p>
     <h1 className="mt-4 font-display text-3xl">Meet Maya</h1>
-    <p className="mt-2 text-lg leading-snug">Product professional building her network in Warsaw</p>
-    <div className="mt-4 flex flex-wrap gap-2">{["In transition", "Product", "Exploring AI & Data"].map(label => <span key={label} className="rounded-full bg-primary/10 px-3 py-1.5 text-xs text-primary">{label}</span>)}</div>
-    <section className="mt-8 border-t border-border pt-6">
-      <CardLabel>Tonight</CardLabel>
-      <h2 className="font-display text-2xl">{DEMO_EVENT.name}</h2>
-      <p className="mt-3 text-[15px]">{DEMO_EVENT.dateText}</p>
-      <p className="mt-2 text-sm text-muted-foreground">{DEMO_EVENT.venue} · {DEMO_EVENT.language}</p>
-      <p className="mt-2 text-xs text-muted-foreground">Fictional sample event</p>
-    </section>
-    <PrimaryButton className="mt-8" onClick={() => { actions.setActive(DEMO_EVENT_ID); void nav({ to: "/prep/$id", params: { id: DEMO_EVENT_ID } }); }}>See my quick prep</PrimaryButton>
+    <p className="mt-3 text-[15px] leading-relaxed">Maya is building her professional network in Warsaw. Follow her through one event to see how Nudge helps before, during and after.</p>
+    <Link to="/onboarding" className="mt-7 block rounded-2xl bg-primary px-6 py-4 text-center font-semibold text-primary-foreground">Start as Maya</Link>
+    <p className="mt-2 text-center text-xs text-muted-foreground">About 3 minutes</p>
   </>;
 }
-
-export function DemoAfter() {
-  const nav = useNavigate();
+export function DemoEvent() {
   return <>
-    <GhostButton className="mb-4 w-auto self-start border-0 px-0 text-muted-foreground" onClick={() => void nav({ to: "/room/$id", params: { id: DEMO_EVENT_ID } })}><ArrowLeft className="mr-2 inline h-4 w-4" />Back to the event</GhostButton>
-    <p className="text-xs text-muted-foreground">Fixed sample note · Demo only · Illustrative After output</p>
-    <p className="mt-2 text-xs text-muted-foreground">{DEMO_EVENT.name} · {DEMO_EVENT.dateText}</p>
-    <h1 className="mt-3 font-display text-3xl">A conversation to remember</h1>
-    <p className="mt-5 border-l-2 border-primary pl-4 text-[15px] leading-relaxed">“{DEMO_STORY.note}”</p>
-    <div className="mt-6 space-y-5">{[["You discussed", DEMO_STORY.discussed], ["Lena said", DEMO_STORY.interest], ["Your commitment", DEMO_STORY.commitment], ["Possible next step", DEMO_STORY.nextStep]].map(([label, value]) => <section key={label}><CardLabel>{label}</CardLabel><p className="text-[15px] leading-relaxed">{value}</p></section>)}</div>
-    <PrimaryButton className="mt-8" onClick={() => void nav({ to: "/demo/follow-up" })}>Review a follow-up <ArrowRight className="ml-2 inline h-4 w-4" /></PrimaryButton>
+    <p className="text-xs text-muted-foreground">Demo · Sample event</p>
+    <h1 className="mt-4 font-display text-3xl">Tonight</h1>
+    <h2 className="mt-5 font-display text-2xl">{DEMO_EVENT.name}</h2>
+    <p className="mt-3 text-[15px]">{DEMO_EVENT.dateText}</p>
+    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{DEMO_EVENT.venue}</p>
+    <p className="mt-2 text-sm text-muted-foreground">Language · {DEMO_EVENT.language}</p>
+    <p className="mt-3 text-sm text-primary">AI Product · Reliability · Responsible AI</p>
+    <p className="mt-5 text-sm text-muted-foreground">Maya is heading there tonight.</p>
+    <Link to="/prep/$id" params={{ id: DEMO_EVENT_ID }} className="mt-7 block rounded-2xl bg-primary px-6 py-4 text-center font-semibold text-primary-foreground">See Maya’s quick prep</Link>
+    <p className="mt-2 text-center text-xs text-muted-foreground">Sample event already added</p>
   </>;
 }
-
-export function DemoFollowUp() {
+export function DemoDuring() {
+  return <>
+    <p className="text-xs font-semibold text-primary">2 of 3 · DURING</p>
+    <h1 className="mt-5 font-display text-3xl">At the event</h1>
+    <p className="mt-4 text-[17px] leading-relaxed">Maya has arrived. Most people already seem to be talking in groups.</p>
+    <Link to="/room/$id" params={{ id: DEMO_EVENT_ID }} className="mt-7 block rounded-2xl bg-primary px-6 py-4 text-center font-semibold text-primary-foreground">See what Nudge suggests</Link>
+  </>;
+}
+const fields = [{ key: "discussed", label: "You talked about" }, { key: "interest", label: "Lena mentioned" }, { key: "commitment", label: "Your commitment" }, { key: "nextStep", label: "Possible next step" }] as const;
+export function DemoAfter() {
   const nav = useNavigate();
   const { events } = useNudge();
   const event = events.find(e => e.id === DEMO_EVENT_ID);
-  const draft = event?.demoFollowUp ?? DEMO_STORY.draft;
+  const capture = event?.conversations?.at(-1);
+  const [editing, setEditing] = useState(false);
+  const [error, setError] = useState("");
+  const [review, setReview] = useState(event?.demoReview ?? { discussed: DEMO_STORY.discussed, interest: DEMO_STORY.interest, commitment: DEMO_STORY.commitment, nextStep: DEMO_STORY.nextStep });
+  const changedNote = capture && capture.note !== DEMO_STORY.note;
   return <>
-    <GhostButton className="mb-4 w-auto self-start border-0 px-0 text-muted-foreground" onClick={() => void nav({ to: "/demo/after" })}><ArrowLeft className="mr-2 inline h-4 w-4" />Back to Lena’s note</GhostButton>
-    <p className="text-xs text-muted-foreground">Sample follow-up · Editable · Demo only</p>
-    <h1 className="mt-3 font-display text-3xl">Follow up with Lena</h1>
-    <label htmlFor="demo-follow-up" className="mt-6 block text-sm font-semibold text-primary">Draft — review before sending</label>
-    <textarea id="demo-follow-up" value={draft} onChange={e => actions.updateEvent(DEMO_EVENT_ID, { demoFollowUp: e.target.value })} rows={8} maxLength={2000} className="mt-3 w-full resize-y rounded-2xl border border-border bg-card p-4 text-[15px] leading-relaxed focus:outline-none focus:ring-2 focus:ring-primary/30" />
-    <div className="mt-2 flex items-center justify-between"><p className="text-xs text-muted-foreground">Nothing is sent. No promise was recorded.</p><CopyButton text={draft} /></div>
-    <GhostButton className="mt-3 border-0 text-sm text-muted-foreground" onClick={() => actions.updateEvent(DEMO_EVENT_ID, { demoFollowUp: DEMO_STORY.draft })}>Restore sample draft</GhostButton>
-    <PrimaryButton className="mt-6" onClick={() => void nav({ to: "/demo/next-time" })}>For next time <ArrowRight className="ml-2 inline h-4 w-4" /></PrimaryButton>
+    <p className="text-xs font-semibold text-primary">3 of 3 · AFTER</p>
+    <h1 className="mt-4 font-display text-3xl">What Nudge picked up</h1>
+    <p className="mt-2 text-xs text-muted-foreground">Fixed sample interpretation · Demo only</p>
+    {changedNote && <p className="mt-3 text-sm text-muted-foreground">You edited the note. This sample interpretation has not been regenerated; edit it to match.</p>}
+    {capture && <p className="mt-4 border-l-2 border-primary/30 pl-3 text-sm leading-relaxed text-muted-foreground">“{capture.note}”</p>}
+    <div className="mt-6 space-y-5">{fields.map(({key, label}) => <section key={key} className={key === "commitment" ? "border-y border-primary/30 py-4" : ""}>
+      <CardLabel>{label}</CardLabel>
+      {editing ? <textarea aria-label={label} value={review[key]} onChange={e => setReview({...review, [key]: e.target.value})} maxLength={500} rows={2} className="w-full rounded-xl border border-input bg-card p-3 text-[15px]" /> : <p className={`text-[15px] leading-relaxed ${key === "commitment" ? "font-semibold" : ""}`}>{review[key]}</p>}
+    </section>)}</div>
+    {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
+    <PrimaryButton className="mt-7" disabled={fields.some(f => !review[f.key].trim())} onClick={() => { if (actions.updateEvent(DEMO_EVENT_ID, { demoReview: review })) void nav({ to: "/demo/decision" }); else setError("Couldn’t save on this device. Please try again."); }}>Looks right</PrimaryButton>
+    <GhostButton className="mt-2" onClick={() => setEditing(!editing)}>{editing ? "Done editing" : "Edit"}</GhostButton>
   </>;
 }
-
-export function DemoNextTime() {
+export function DemoDecision() {
   const nav = useNavigate();
+  const { demoJourney } = useNudge();
+  const [error, setError] = useState("");
+  const choose = (followUp: "yes" | "later" | "no") => {
+    if (actions.updateDemoJourney({ followUp })) void nav({ to: followUp === "yes" ? "/demo/follow-up" : "/demo/end" });
+    else setError("Couldn’t save your choice. Please try again.");
+  };
+  return <>
+    <p className="text-xs font-semibold text-primary">3 of 3 · AFTER</p>
+    <h1 className="mt-5 font-display text-3xl">Keep this going?</h1>
+    <div className="mt-6 space-y-3">
+      <GhostButton onClick={() => choose("yes")} className={demoJourney?.mode === "guided" ? "border-primary/50 bg-primary/5" : ""}>Yes, I’d like to follow up</GhostButton>
+      {demoJourney?.mode === "guided" && <p className="text-xs text-primary">Demo tip · Try the follow-up path</p>}
+      <GhostButton onClick={() => choose("later")}>Maybe later</GhostButton>
+      <GhostButton onClick={() => choose("no")}>No follow-up needed</GhostButton>
+    </div>
+    {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
+  </>;
+}
+export function DemoFollowUp() {
+  const { events } = useNudge();
+  const event = events.find(e => e.id === DEMO_EVENT_ID);
+  const draft = event?.demoFollowUp ?? DEMO_STORY.draft;
+  const input = useRef<HTMLTextAreaElement>(null);
+  const [error, setError] = useState("");
+  const customised = !!event?.demoReview && fields.some(f => event.demoReview?.[f.key] !== DEMO_STORY[f.key]);
+  return <>
+    <p className="text-xs font-semibold text-primary">3 of 3 · AFTER</p>
+    <h1 className="mt-4 font-display text-3xl">Follow up with Lena</h1>
+    <p className="mt-2 text-xs text-muted-foreground">Sample follow-up · Editable · Demo only</p>
+    {customised && <p className="mt-3 text-sm text-muted-foreground">This fixed draft uses the original sample note. Review it against your edits.</p>}
+    <label htmlFor="demo-follow-up" className="mt-6 block text-sm font-semibold text-primary">Draft — review before sending</label>
+    <textarea ref={input} id="demo-follow-up" value={draft} onChange={e => { if (!actions.updateEvent(DEMO_EVENT_ID, { demoFollowUp: e.target.value })) setError("Couldn’t save the draft on this device."); else setError(""); }} rows={7} maxLength={2000} className="mt-3 w-full resize-y rounded-xl border border-border bg-card p-4 text-[15px] leading-relaxed focus:outline-none focus:ring-2 focus:ring-primary/30" />
+    <div className="mt-2 flex items-center justify-between"><GhostButton className="w-auto border-0 bg-transparent px-0 text-sm text-primary" onClick={() => input.current?.focus()}>Edit</GhostButton><CopyButton text={draft} /></div>
+    <p className="mt-2 text-xs text-muted-foreground">Nothing is sent automatically.</p>
+    {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
+    <Link to="/demo/next-time" className={linkClass}>See what Nudge keeps for next time</Link>
+    <Link to="/demo/end" className="mt-6 block rounded-2xl bg-primary px-6 py-4 text-center font-semibold text-primary-foreground">Finish demo</Link>
+  </>;
+}
+export function DemoNextTime() {
   const { events } = useNudge();
   const approved = events.find(e => e.id === DEMO_EVENT_ID)?.demoReflectionApproved;
+  const [error, setError] = useState("");
   return <>
-    <GhostButton className="mb-4 w-auto self-start border-0 px-0 text-muted-foreground" onClick={() => void nav({ to: "/demo/follow-up" })}><ArrowLeft className="mr-2 inline h-4 w-4" />Back to the draft</GhostButton>
-    <p className="text-xs text-muted-foreground">Sample reflection · Demo only · Illustrative After output</p>
-    <h1 className="mt-3 font-display text-3xl">For next time</h1>
-    <p className="mt-5 text-[15px] leading-relaxed">{DEMO_STORY.reflection}</p>
-    <section className="mt-6 border-t border-border pt-5"><CardLabel>What worked</CardLabel><p className="text-[15px] leading-relaxed">{DEMO_STORY.worked}</p></section>
+    <p className="text-xs text-muted-foreground">Sample reflection · Demo</p>
+    <h1 className="mt-4 font-display text-3xl">For next time</h1>
+    <section className="mt-6"><CardLabel>What worked</CardLabel><p className="text-[15px] leading-relaxed">{DEMO_STORY.worked}</p></section>
     <section className="mt-6"><CardLabel>Try next time</CardLabel><p className="text-[15px] leading-relaxed">{DEMO_STORY.nextTime}</p></section>
-    <PrimaryButton className="mt-8" onClick={() => actions.updateEvent(DEMO_EVENT_ID, { demoReflectionApproved: !approved })}>{approved ? <><Check className="mr-2 inline h-4 w-4" />Saved for Maya’s next event</> : "Keep this for next time"}</PrimaryButton>
-    {approved && <p role="status" className="mt-3 text-sm text-muted-foreground">Maya’s approved reflection · Demo only</p>}
-    {approved && <GhostButton className="mt-3 border-primary/40 bg-primary/5" onClick={() => void nav({ to: "/prep/$id", params: { id: DEMO_EVENT_ID } })}>See Maya’s next prep</GhostButton>}
+    <PrimaryButton className="mt-7" onClick={() => { if (!actions.updateEvent(DEMO_EVENT_ID, { demoReflectionApproved: true })) setError("Couldn’t save on this device."); }}>{approved ? <><Check className="mr-2 inline h-4 w-4" />Saved for Maya’s next event</> : "Keep this for next time"}</PrimaryButton>
+    {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
+    <Link to="/demo/follow-up" className={linkClass}>Back to the follow-up</Link>
+    <Link to="/demo/end" className={linkClass}>Finish demo</Link>
+  </>;
+}
+export function DemoEnd() {
+  const nav = useNavigate();
+  const [error, setError] = useState("");
+  return <>
+    <h1 className="mt-3 font-display text-3xl">That’s Nudge.</h1>
+    <div className="mt-7 space-y-6">{[["Before", "Walk in knowing what matters."], ["During", "Get one manageable next move when you’re stuck."], ["After", "Remember what mattered and follow up naturally."]].map(([label, text]) => <section key={label}><CardLabel>{label}</CardLabel><p className="text-[17px] leading-relaxed">{text}</p></section>)}</div>
+    <PrimaryButton className="mt-8" onClick={() => { if (actions.updateDemoJourney({ mode: "explore" })) void nav({ to: "/" }); else setError("Couldn’t save on this device. Please try again."); }}>Explore Nudge</PrimaryButton>
     <GhostButton className="mt-3" onClick={() => { actions.startDemo(); void nav({ to: "/demo" }); }}>Restart demo</GhostButton>
-    <GhostButton className="mt-2 border-0 text-muted-foreground" onClick={() => { actions.exitDemo(); void nav({ to: "/onboarding" }); }}>Get started with my own profile</GhostButton>
+    {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
+    <p className="mt-4 text-center text-xs text-muted-foreground">Everything you saw used fictional sample data.</p>
   </>;
 }
