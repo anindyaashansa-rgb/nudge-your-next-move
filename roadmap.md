@@ -1,5 +1,12 @@
 # Nudge copy and onboarding
 
+## Guided judge demo
+- [ ] Reuse real onboarding, prep, room controls and conversation capture with editable fictional defaults.
+- [ ] Add guided event/during transitions, After review, follow-up decision, optional reflection and completion.
+- [ ] Preserve isolated demo state through reload, explore and restart without touching real records.
+- [ ] Verify the golden path, alternative choices, mobile layouts and real-user regressions without live AI.
+- [ ] Privacy fixes remain paused at the user's request.
+
 ## P1 consistency and UX
 - [x] Reorder optional deeper prep before the live CTA and secondary save.
 - [x] Show nonblocking tailoring status and preserve edits, expanded content and saved state.
