@@ -26,3 +26,5 @@
 - Keep the capture screen in a dedicated presentation component within the room route; this preserves coaching logic and returns directly to fresh situation selection.
 - Conversations routes read existing event-owned captures directly; edit/delete actions persist the same IDs through the Nudge store, so capture needs no second save and demo isolation remains intact.
 - Shared BottomNav and ProfileLink controls own product navigation; primary screen headers mount ProfileLink and room mounts BottomNav explicitly to preserve its existing coaching presentation.
+- Keep calendar grouping, contextual event actions, compact factual labels, and exact-copy detection in shared Events helpers; unknown dates never imply live activity and title alone never defines a duplicate.
+- Events owns its details/edit/delete dialogs; edits preserve event identity and captures, and the Conversations event query only scopes existing event-owned notes without changing its presentation.
