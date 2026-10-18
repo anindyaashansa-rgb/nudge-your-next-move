@@ -1,7 +1,7 @@
 import { format, isValid, parse } from "date-fns";
 import type { NudgeEvent } from "./types";
 
-export type EventTiming = { startDateTime?: string; endDateTime?: string };
+export type EventTiming = { startDateTime?: string | undefined; endDateTime?: string | undefined };
 
 /** Validate explicit ISO dates without Date's silent calendar rollover. No inferred zone. */
 export function machineDate(value?: string): Date | undefined {
@@ -22,7 +22,7 @@ export function timingFromText(raw?: string): EventTiming {
   const text = raw?.trim().replace(/^(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday),?\s+/i, "") ?? "";
   if (machineDate(text)) return { startDateTime: text };
   const match = text.match(/^(\d{4}-\d{2}-\d{2}|\d{1,2}\s+[A-Za-z]+\s+\d{4}|[A-Za-z]+\s+\d{1,2},?\s+\d{4})(.*)$/);
-  if (!match) return {};
+  if (!match?.[1] || match[2] === undefined) return {};
   let day: string | undefined;
   for (const pattern of ["yyyy-MM-dd", "d MMMM yyyy", "d MMM yyyy", "MMMM d, yyyy", "MMM d, yyyy", "MMMM d yyyy", "MMM d yyyy"]) {
     const value = parse(match[1], pattern, new Date(2000, 0, 1));
@@ -32,7 +32,7 @@ export function timingFromText(raw?: string): EventTiming {
   const rest = match[2].trim();
   if (!rest) return { startDateTime: day };
   const times = rest.match(/^(?:[,·]|at|T)?\s*(\d{1,2}):(\d{2})(?:\s*[–—-]\s*(\d{1,2}):(\d{2}))?\s*(Z|[+-]\d{2}:\d{2})?$/i);
-  if (!times) return { startDateTime: day }; // Date is known; exact time is not.
+  if (!times?.[1] || !times[2]) return {}; // Unsupported wording remains unknown rather than partially guessing.
   const zone = times[5] ?? "";
   const startDateTime = `${day}T${times[1].padStart(2, "0")}:${times[2]}${zone}`;
   if (!machineDate(startDateTime)) return { startDateTime: day };

@@ -36,8 +36,8 @@ export type EventFacts = {
   format: string;
   networkingText: string;
   registrationText: string;
-  startDateTime?: string;
-  endDateTime?: string;
+  startDateTime?: string | undefined;
+  endDateTime?: string | undefined;
 };
 
 export const EMPTY_EVENT: EventFacts = { name: "", dateText: "", venue: "", topic: "", language: "", format: "", networkingText: "", registrationText: "" };
