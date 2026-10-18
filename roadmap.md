@@ -1,5 +1,10 @@
 # Nudge copy and onboarding
 
+## Profile context refinement
+- [x] Group approved Profile context and separate appearance/demo/data settings with explicit reset confirmation.
+- [x] Prefill current answers through existing editing questions and save the same profile.
+- [x] Test editing, optional values, reset confirmation and 375/390/430px layouts.
+
 ## Guided demo clarity refinement
 - [x] Refine only demo introduction and fixed During sample wording.
 - [x] Limit inline guidance and make conversation capture the dominant worked-outcome action.

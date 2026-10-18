@@ -31,3 +31,5 @@
 - Shared Prep and Nudge entry routes resolve only a valid active event, and deliberate event-route entry persists selection; navigation never infers selection from storage order.
 - Events owns its details/edit/delete dialogs; edits preserve event identity and captures, and the Conversations event query only scopes existing event-owned notes without changing its presentation.
 - Track prep tailoring in a browser-safe transient job registry with per-request tokens and field overrides; merge against current persisted prep so late AI never replaces user edits or leaks across demo entry/exit.
+
+- Profile editing uses an explicit onboarding edit search flag to prefill current resolved answers and save back to Profile; fresh setup and guided demo keep their existing entry and completion behavior.

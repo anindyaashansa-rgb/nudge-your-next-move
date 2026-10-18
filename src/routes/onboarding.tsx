@@ -7,6 +7,7 @@ import type { Profile } from "@/lib/nudge/types";
 import { Card, Chip, GhostButton, OptionButton, PrimaryButton, Shell, Wordmark } from "@/components/nudge/ui";
 
 export const Route = createFileRoute("/onboarding")({
+  validateSearch: (search: Record<string, unknown>): { edit?: boolean } => search["edit"] === true || search["edit"] === "true" ? { edit: true } : {},
   head: () => ({
     meta: [
       { title: "Set up Nudge" },
@@ -21,11 +22,12 @@ export const Route = createFileRoute("/onboarding")({
 });
 
 function Onboarding() {
+  const { edit } = Route.useSearch();
   const nav = useNavigate();
   const { isDemo, hydrated, profile, demoJourney } = useNudge();
   const initialized = useRef(false);
   const [step, setStepValue] = useState(0);
-  const setStep = (value: number) => { setStepValue(value); if (isDemo) actions.updateDemoJourney({ onboardingStep: value }); };
+  const setStep = (value: number) => { setStepValue(value); if (isDemo && !edit) actions.updateDemoJourney({ onboardingStep: value }); };
   const [p, setP] = useState<Partial<Profile>>({ intro: "" });
   const [goalSelection, setGoalSelection] = useState<string | null>(null);
   const [otherGoal, setOtherGoal] = useState("");
@@ -42,17 +44,17 @@ function Onboarding() {
   const [location, setLocation] = useState<string | null>(null);
   const [tenure, setTenure] = useState<string | null>(null);
   useEffect(() => {
-    if (!hydrated || !isDemo || !profile || initialized.current) return;
+    if (!hydrated || (!isDemo && !edit) || !profile || initialized.current) return;
     initialized.current = true;
-    setP(profile); setStageSelection(profile.stage); setFieldSelection(INDUSTRIES.includes(profile.industry) ? profile.industry : "Other");
+    setP(profile); setStageSelection(profile.stage == null ? null : STAGES.includes(profile.stage) ? profile.stage : "Other"); setOtherStage(profile.stage ?? ""); setFieldSelection(INDUSTRIES.includes(profile.industry) ? profile.industry : "Other");
     setOtherField(profile.industry); setSpecialty(profile.specialty ?? ""); setSpecialtyOpen(!!profile.specialty);
     setGoalSelection(GOALS.includes(profile.goal) ? profile.goal : "Something else"); setOtherGoal(profile.goal);
-    setChallengeSelections(profile.challenges ?? []); setCityQuery(profile.location ?? ""); setLocation(profile.location ?? null); setTenure(profile.placeTenure ?? null);
-    setStepValue(demoJourney?.onboardingStep ?? 0);
-  }, [hydrated, isDemo, profile, demoJourney]);
+    setChallengeSelections((profile.challenges ?? []).map(value => CHALLENGES.includes(value) ? value : "Something else")); setOtherChallenge(profile.challenges?.find(value => !CHALLENGES.includes(value)) ?? ""); setCityQuery(profile.location ?? ""); setLocation(profile.location ?? null); setTenure(profile.placeTenure ?? null);
+    setStepValue(edit ? 0 : demoJourney?.onboardingStep ?? 0);
+  }, [hydrated, isDemo, edit, profile, demoJourney]);
   useEffect(() => {
-    if (isDemo && initialized.current && profile) actions.setProfile({ ...profile, ...p, location: location ?? "", placeTenure: tenure });
-  }, [p, location, tenure, isDemo]);
+    if (isDemo && !edit && initialized.current && profile) actions.setProfile({ ...profile, ...p, location: location ?? "", placeTenure: tenure });
+  }, [p, location, tenure, isDemo, edit]);
   const cityMatches = location ? [] : cityOptions(cityQuery);
   const total = 5;
   const Q = ({ children }: { children: React.ReactNode }) => <h1 className="font-display text-[28px] leading-tight">{children}</h1>;
@@ -60,7 +62,7 @@ function Onboarding() {
   return (
     <Shell nav={false}>
       <div className="flex items-center justify-between">
-        <button onClick={() => (step === 0 ? nav({ to: "/" }) : setStep(step - 1))} className="-ml-2 rounded-full p-2" aria-label="Back">
+        <button onClick={() => (step === 0 ? nav({ to: edit ? "/profile" : "/" }) : setStep(step - 1))} className="-ml-2 rounded-full p-2" aria-label="Back">
           <ArrowLeft className="h-5 w-5" />
         </button>
         <Wordmark className="text-xl" />
@@ -208,9 +210,9 @@ function Onboarding() {
               setStep(4);
             }}>Skip for now</GhostButton>
             <div className="flex-1" />
-            <PrimaryButton className="mt-6" disabled={resolveChallenges(challengeSelections, otherChallenge) === undefined} onClick={() => {
-              const challenges = resolveChallenges(challengeSelections, otherChallenge);
-              if (!challenges) return;
+            <PrimaryButton className="mt-6" disabled={resolveChallenges(edit && challengeSelections.length === 0 ? null : challengeSelections, otherChallenge) === undefined} onClick={() => {
+              const challenges = resolveChallenges(edit && challengeSelections.length === 0 ? null : challengeSelections, otherChallenge);
+              if (challenges === undefined) return;
               setP((x) => ({ ...x, feeling: "", challenges }));
               setPendingChallenge(null);
               setStep(4);
@@ -261,9 +263,10 @@ function Onboarding() {
               <PrimaryButton disabled={!location} onClick={() => {
                 if (!location) return;
                 actions.setProfile({ ...p, location, placeTenure: tenure } as Profile);
-                if (isDemo) void nav({ to: "/demo/event" });
+                if (edit) void nav({ to: "/profile" });
+                else if (isDemo) void nav({ to: "/demo/event" });
                 else void nav({ to: "/events/new" });
-              }}>{isDemo ? "Continue to Maya’s event" : "Add my first event"}</PrimaryButton>
+              }}>{edit ? "Save profile" : isDemo ? "Continue to Maya’s event" : "Add my first event"}</PrimaryButton>
               {location && <button type="button" onClick={() => setStep(0)} className="mx-auto mt-2 block px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground">Edit answers</button>}
             </div>
           </>
