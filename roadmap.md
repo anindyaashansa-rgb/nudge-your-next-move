@@ -1,8 +1,8 @@
 # Nudge copy and onboarding
 
 ## Four-tab navigation
-- [ ] Keep Events, Prep, Nudge, Conversations with appropriate line icons and top-right Profile access.
-- [ ] Verify navigation and unchanged destinations at 375, 390, and 430px.
+- [x] Keep Events, Prep, Nudge, Conversations with appropriate line icons and top-right Profile access.
+- [x] Verify navigation and unchanged destinations at 375, 390, and 430px.
 
 ## Saved Conversations navigation
 - [x] Add Conversations navigation and event-grouped saved note list with empty state.
