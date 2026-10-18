@@ -3,7 +3,7 @@ import type { ComponentType, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const navigate = vi.hoisted(() => vi.fn());
 vi.mock("@tanstack/react-router", () => ({
-  createFileRoute: () => (options: unknown) => ({ options }),
+  createFileRoute: () => (options: unknown) => ({ options, useSearch: () => ({}) }),
   Link: ({children}: {children: ReactNode}) => <a>{children}</a>,
   useNavigate: () => navigate,
   useRouterState: ({select}: {select: (s: {location: {pathname: string}}) => unknown}) => select({location: {pathname: "/onboarding"}}),
