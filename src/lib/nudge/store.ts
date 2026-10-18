@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { NudgeEvent, NudgeState, Profile } from "./types";
-import { createDemoState, DEMO_EVENT_ID } from "./demo";
+import { canonicalDemoState, createDemoState, DEMO_EVENT_ID } from "./demo";
 import { validCapture, type CaptureInput } from "./conversation-capture";
 import { cleanEventCopies, duplicateKey } from "./events-list";
 import { migrateEventTiming, timingFromText } from "./event-timing";
@@ -22,7 +22,7 @@ function load() {
   try {
     const sample = sessionStorage.getItem(DEMO_KEY);
     if (sample) {
-      state = JSON.parse(sample);
+      state = canonicalDemoState(JSON.parse(sample));
       demo = true;
       cleanLoadedCopies();
       return;

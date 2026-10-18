@@ -66,6 +66,7 @@ function PrepPage() {
         <section><CardLabel>Your relevant angle</CardLabel><p className="text-[15px] leading-relaxed">{deeper.angle}</p></section>
         <section><CardLabel>What to listen for</CardLabel><p className="text-[15px] leading-relaxed">{deeper.listenFor}</p></section>
         <section><CardLabel>Who to look for</CardLabel><p className="text-[15px] leading-relaxed">{deeper.whoToLookFor}</p></section>
+        {deeper.speakerQuestions && deeper.speakerQuestions.length > 0 && <section><CardLabel>Deeper speaker prep</CardLabel><div className="space-y-2">{deeper.speakerQuestions.map((q) => <PrepLine key={q} quiet text={q} />)}</div>{deeper.speakerListen && <p className="mt-2 text-[15px] leading-relaxed">Listen for: {deeper.speakerListen}</p>}</section>}
         <section><CardLabel>Exit line</CardLabel><PrepLine quiet text={deeper.exitLine} /></section>
         <section><CardLabel>When to connect</CardLabel><p className="text-[15px] leading-relaxed">{deeper.whenToConnect}</p></section>
         <section><CardLabel>Success for tonight</CardLabel><p className="text-[15px] leading-relaxed">{deeper.success}</p></section>

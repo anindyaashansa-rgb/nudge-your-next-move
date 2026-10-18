@@ -3,6 +3,34 @@ import type { NudgeCard, NudgeState, Profile } from "./types";
 
 export const DEMO_EVENT_ID = "shebuilds-sample";
 
+export const DEMO_EVENT = {
+  name: "Product & AI Community Night",
+  dateText: "21 October 2026 · 17:30–21:00",
+  startDateTime: "2026-10-21T17:30",
+  endDateTime: "2026-10-21T21:00",
+  timingVersion: 1 as const,
+  venue: "CIC Warsaw, Varso Place, Chmielna 73, Warsaw",
+  topic: "Product; AI; Responsible AI",
+  language: "English",
+  networkingText: "19:30–21:00",
+  registrationText: "17:30–18:00",
+  format: "Two talks, Q&A and open networking",
+  sourceText: `Fictional sample event: Product & AI Community Night
+21 October 2026, 17:30–21:00
+CIC Warsaw, Varso Place, Chmielna 73, Warsaw. Language: English.
+All speakers and companies below are fictional sample data.
+17:30–18:00 Registration and welcome drinks
+18:00–18:10 Opening remarks
+18:10–18:40 From AI Prototype to Production
+Marta Kowalska, Head of Product, Nova Labs
+Topics: moving from prototype to production, reliability, evaluation, user trust
+18:40–19:10 Building AI Products People Can Trust
+Daniel Meyer, AI Product Lead, Flowbit
+Topics: responsible AI, guardrails, experimentation, reliability
+19:10–19:30 Q&A
+19:30–21:00 Open networking`,
+};
+
 export const DEMO_STORY = {
   name: "Maya",
   goal: "Have one useful conversation about how AI is changing product work and notice where your interests might fit.",
@@ -11,9 +39,9 @@ export const DEMO_STORY = {
   intro: "I’m figuring out my next step around product and fintech, and I’ve been getting more interested in AI product work.",
   questions: ["Are you already working with AI in your product, or mostly exploring it?", "Marta, which product skills become most important when moving an AI prototype into production?"],
   knowBefore: [
-    "Prototype → production: Marta will discuss reliability, evaluation, and user trust.",
-    "Responsible AI: Daniel will cover guardrails and the balance between experimentation and reliability.",
-    "Conversation fuel: listen for one point you agree with, disagree with, or want an example of. You can use it later when networking starts.",
+    "18:10 · From AI Prototype to Production — Marta Kowalska, Head of Product, Nova Labs: reliability, evaluation, user trust.",
+    "18:40 · Building AI Products People Can Trust — Daniel Meyer, AI Product Lead, Flowbit: responsible AI, guardrails, experimentation, reliability.",
+    "Q&A 19:10–19:30 · Open networking 19:30–21:00. Speakers and companies are fictional samples.",
   ],
   firstMove: "Look for a small group with space for another person. Listen for a moment, then join when there’s a natural pause.",
   firstMoveWords: "Mind if I join?",
@@ -30,8 +58,8 @@ export const DEMO_STORY = {
     angle: "Your interest in AI gives you an easy way into conversations about how it's changing product work in practice.",
     listenFor: "Listen for one concrete example of where AI reliability became difficult in practice. That gives you something specific to ask about later.",
     whoToLookFor: "Look for someone working in product or AI who seems interested in how AI gets used with real customers.",
-    speakerQuestions: [] as string[],
-    speakerListen: "",
+    speakerQuestions: ["Marta, how do you evaluate reliability before launching an AI product?", "Daniel, how do you balance experimentation with guardrails?"],
+    speakerListen: "One practical example of evaluation, guardrails, or building user trust.",
     exitLine: "Really nice talking. I'm going to look around a bit before the next session.",
     whenToConnect: "Connect when there's a clear reason to continue the conversation later, not just because you met.",
     success: "A good night could simply be one useful conversation and one new idea you want to follow up on.",
@@ -65,15 +93,8 @@ export function createDemoState(): NudgeState {
     activeEventId: DEMO_EVENT_ID,
     events: [{
       id: DEMO_EVENT_ID,
-      name: "Product & AI Community Night",
+      ...DEMO_EVENT,
       type: "Meetup",
-      dateText: "Thursday, 22 October 2026 · 18:00–20:30",
-      startDateTime: "2026-10-22T18:00",
-      endDateTime: "2026-10-22T20:30",
-      venue: "Studio Nowa · fictional community space, Warsaw, Poland",
-      topic: "Product; AI; Startups",
-      language: "English",
-      format: "Two short product demos, a Q&A, and open networking",
       target: "Have 1 real conversation",
       confirmed: true,
       isSample: true,
@@ -93,4 +114,12 @@ export function createDemoState(): NudgeState {
       },
     }],
   };
+}
+
+/** Refresh old tab-scoped fixtures without losing demo notes, edits or progress. */
+export function canonicalDemoState(state: NudgeState): NudgeState {
+  const canonical = createDemoState().events[0];
+  if (!canonical) return state;
+  return { ...state, events: state.events.map((event) => event.id === DEMO_EVENT_ID
+    ? { ...event, ...DEMO_EVENT, prep: canonical.prep } : event) };
 }
