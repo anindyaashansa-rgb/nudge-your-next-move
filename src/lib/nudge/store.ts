@@ -109,7 +109,6 @@ export const actions = {
       const raw = localStorage.getItem(KEY);
       if (raw) state = { ...EMPTY, ...JSON.parse(raw) };
     } catch { /* ignore */ }
-    cleanLoadedCopies();
     loaded = true;
     listeners.forEach((l) => l());
   },
@@ -122,7 +121,7 @@ export const actions = {
     const existing = key ? state.events.find((event) => duplicateKey(event) === key) : undefined;
     if (existing) return existing.id;
     const id = Math.random().toString(36).slice(2, 10);
-    set({ ...state, events: [{ ...e, id, steps: 0, createdAt: Date.now() }, ...state.events] });
+    set({ ...state, events: [{ ...e, timingVersion: 1, id, steps: 0, createdAt: Date.now() }, ...state.events] });
     return id;
   },
   updateEvent(id: string, patch: Partial<NudgeEvent>) {
