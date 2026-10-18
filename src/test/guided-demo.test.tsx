@@ -23,9 +23,9 @@ describe("guided demo uses real interactions", () => {
     render(<Onboarding />);
     fireEvent.click(screen.getByRole("radio", {name: /Working professional/}));
     expect(navigate).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", {name: "Continue", exact: true}));
+    fireEvent.click(screen.getByRole("button", {name: "Continue"}));
     fireEvent.change(screen.getByLabelText("Industry or specialty"), {target: {value: "Healthcare"}});
-    for (let i=0;i<3;i++) fireEvent.click(screen.getByRole("button", {name: "Continue", exact: true}));
+    for (let i=0;i<3;i++) fireEvent.click(screen.getByRole("button", {name: "Continue"}));
     fireEvent.click(screen.getByRole("button", {name: "Continue to Maya’s event"}));
     expect(read().profile).toMatchObject({stage: "Working professional", industry: "Product", specialty: "Healthcare", location: "Warsaw, Poland"});
     expect(navigate).toHaveBeenCalledWith({to: "/demo/event"});
@@ -50,7 +50,7 @@ describe("guided demo uses real interactions", () => {
   });
   it.each([["Yes, I’d like to follow up","yes","/demo/follow-up"],["Maybe later","later","/demo/end"],["No follow-up needed","no","/demo/end"]])("keeps %s a real choice", (label,value,destination) => {
     render(<DemoDecision />);
-    fireEvent.click(screen.getByRole("button", {name:label,exact:true}));
+    fireEvent.click(screen.getByRole("button", {name:label}));
     expect(read().demoJourney.followUp).toBe(value);
     expect(navigate).toHaveBeenCalledWith({to:destination});
   });
