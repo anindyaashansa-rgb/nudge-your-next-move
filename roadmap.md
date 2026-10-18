@@ -1,9 +1,9 @@
 # Nudge copy and onboarding
 
 ## Focused privacy and data controls
-- [ ] Add compact Privacy entry, plain-language notice and subtle conversation-note helper.
-- [ ] Verify/fix real-state reset, edit/delete persistence, AI confirmation and demo isolation.
-- [ ] Run acceptance checks and phone layouts; report actual storage/AI context and unverified legal/provider facts.
+- [x] Add compact Privacy entry, plain-language notice and subtle conversation-note helper.
+- [x] Verify/fix real-state reset, edit/delete persistence, AI confirmation and demo isolation.
+- [x] Run acceptance checks and phone layouts; report actual storage/AI context and unverified legal/provider facts.
 
 ## Demo introduction and During continuity
 - [x] Replace only the introduction and clarify guided During entry and first tile choice.
