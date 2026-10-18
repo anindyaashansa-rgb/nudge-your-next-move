@@ -1,8 +1,12 @@
 import { z } from "zod";
+import { timingFromText } from "./event-timing";
 
 export const eventFactsSchema = z.object({
   name: z.string().nullable(),
   dateText: z.string().nullable(),
+  startDateTime: z.string().nullable().optional(),
+  endDateTime: z.string().nullable().optional(),
+  timingEvidence: z.string().nullable().optional(),
   venue: z.string().nullable(),
   topic: z.string().nullable(),
   language: z.string().nullable(),
@@ -15,7 +19,7 @@ export const eventFactsSchema = z.object({
   registrationEvidence: z.string().nullable().optional(),
 }).strict();
 
-const EXTRACTION_KEYS = ["name", "dateText", "venue", "topic", "language", "format", "languageEvidence", "formatEvidence", "networkingText", "networkingEvidence", "registrationText", "registrationEvidence"];
+const EXTRACTION_KEYS = ["name", "dateText", "startDateTime", "endDateTime", "timingEvidence", "venue", "topic", "language", "format", "languageEvidence", "formatEvidence", "networkingText", "networkingEvidence", "registrationText", "registrationEvidence"];
 export const eventExtractionSchema = {
   type: "object",
   properties: Object.fromEntries(EXTRACTION_KEYS.map((key) => [key, { type: ["string", "null"] }])),
@@ -32,6 +36,8 @@ export type EventFacts = {
   format: string;
   networkingText: string;
   registrationText: string;
+  startDateTime?: string;
+  endDateTime?: string;
 };
 
 export const EMPTY_EVENT: EventFacts = { name: "", dateText: "", venue: "", topic: "", language: "", format: "", networkingText: "", registrationText: "" };
@@ -62,6 +68,15 @@ export function normalizeEventFacts(value: unknown, sourceText?: string): EventF
     const evidence = parsed[evidenceKeys[key]]?.trim();
     if (!evidence || (sourceText !== undefined && !sourceText.toLowerCase().includes(evidence.toLowerCase()))) facts[key] = "";
   }
+  const evidence = parsed.timingEvidence?.trim();
+  if (evidence && (sourceText === undefined || sourceText.includes(evidence))) {
+    const supported = timingFromText(evidence);
+    // Proposals are never trusted merely because they look like ISO. Require literal date evidence.
+    if (parsed.startDateTime === supported.startDateTime && supported.startDateTime) {
+      facts.startDateTime = supported.startDateTime;
+      if (parsed.endDateTime === supported.endDateTime && supported.endDateTime) facts.endDateTime = supported.endDateTime;
+    }
+  }
   return facts;
 }
 
@@ -70,7 +85,8 @@ export function topicChips(topic: string): string[] {
 }
 
 export function applyEventOverrides(extracted: EventFacts, overrides: Partial<EventFacts>): EventFacts {
-  return { ...extracted, ...overrides };
+  const result = { ...extracted, ...overrides };
+  return overrides.dateText !== undefined ? { ...result, startDateTime: undefined, endDateTime: undefined, ...timingFromText(overrides.dateText) } : result;
 }
 
 export function confirmedEvent(facts: EventFacts, source: { sourceText?: string | undefined; sourceUrl?: string | undefined; isSample?: boolean }) {
@@ -80,6 +96,8 @@ export function confirmedEvent(facts: EventFacts, source: { sourceText?: string 
     name,
     type: "Other",
     dateText: facts.dateText.trim() || undefined,
+    ...timingFromText(facts.dateText),
+    ...(facts.startDateTime ? { startDateTime: facts.startDateTime, endDateTime: facts.endDateTime } : {}),
     venue: facts.venue.trim() || undefined,
     topic: facts.topic.trim() || undefined,
     language: facts.language.trim() || undefined,

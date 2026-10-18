@@ -1,5 +1,5 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { CalendarDays, Check, ClipboardList, Compass, Copy, NotebookPen, UserCircle, Volume2 } from "lucide-react";
+import { CalendarDays, Check, ClipboardList, Compass, Copy, NotebookPen, UserCircle } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { actions, useNudge } from "@/lib/nudge/store";
@@ -33,25 +33,19 @@ export function ProfileLink() {
 
 export function BottomNav() {
   const path = useRouterState({ select: (s) => s.location.pathname });
-  const { events, activeEventId } = useNudge();
-  const latest = events.find((e) => e.id === activeEventId) ?? events[0];
   const items = [
     { to: "/", label: "Events", icon: CalendarDays, match: (p: string) => p === "/" },
-    latest
-      ? { to: `/prep/${latest.id}`, label: "Prep", icon: ClipboardList, match: (p: string) => p.startsWith("/prep") }
-      : { to: "/events/new", label: "Prep", icon: ClipboardList, match: (p: string) => p.startsWith("/events") },
-    latest
-      ? { to: `/room/${latest.id}`, label: "Nudge", icon: Compass, match: (p: string) => p.startsWith("/room") }
-      : { to: "/events/new", label: "Nudge", icon: Compass, match: () => false },
+    { to: "/prep", label: "Prep", icon: ClipboardList, match: (p: string) => p.startsWith("/prep") },
+    { to: "/room", label: "Nudge", icon: Compass, match: (p: string) => p.startsWith("/room") },
     { to: "/conversations", label: "Conversations", icon: NotebookPen, match: (p: string) => p.startsWith("/conversations") },
-  ];
+  ] as const;
   return (
     <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background/90 backdrop-blur">
       <div className="mx-auto grid max-w-md grid-cols-4 px-2 pb-[env(safe-area-inset-bottom)]">
         {items.map((it) => {
           const active = it.match(path);
           return (
-            <Link key={it.label} to={it.to} aria-current={active ? "page" : undefined} className={cn("flex min-h-11 min-w-0 flex-col items-center gap-1 whitespace-nowrap py-3 text-[11px] font-medium transition-colors", active ? "text-primary" : "text-muted-foreground")}>
+            <Link key={it.label} to={it.to} search={{}} aria-current={active ? "page" : undefined} className={cn("flex min-h-11 min-w-0 flex-col items-center gap-1 whitespace-nowrap py-3 text-[11px] font-medium transition-colors", active ? "text-primary" : "text-muted-foreground")}>
               <it.icon className="h-5 w-5" strokeWidth={active ? 2.4 : 1.8} />
               {it.label}
             </Link>
@@ -136,38 +130,6 @@ export function CopyButton({ text }: { text: string }) {
     >
       {done ? <Check className="h-4 w-4 text-primary" /> : <Copy className="h-4 w-4" />}
     </button>
-  );
-}
-
-export function speak(text: string) {
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-  window.speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.rate = 0.9;
-  const voices = window.speechSynthesis.getVoices();
-  const v = voices.find((x) => x.lang.startsWith("en") && /natural|google|samantha|karen/i.test(x.name)) ?? voices.find((x) => x.lang.startsWith("en"));
-  if (v) u.voice = v;
-  window.speechSynthesis.speak(u);
-}
-
-export function SpeakButton({ text }: { text: string }) {
-  return (
-    <button
-      aria-label="Listen"
-      onClick={() => speak(text)}
-      className="inline-flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted"
-    >
-      <Volume2 className="h-4 w-4" />
-    </button>
-  );
-}
-
-export function Phrase({ text, quiet }: { text: string; quiet?: boolean }) {
-  return (
-    <div className={cn("flex items-start gap-1 rounded-2xl px-4 py-3", quiet ? "bg-muted/60" : "bg-muted")}>
-      <p className="flex-1 pt-2 text-[15px] leading-snug">“{text}”</p>
-      <SpeakButton text={text} />
-    </div>
   );
 }
 

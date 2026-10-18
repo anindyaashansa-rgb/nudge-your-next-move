@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Check, Pencil, RefreshCw, Sparkles } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { actions, useNudge } from "@/lib/nudge/store";
 import { aimForIntention, EVENT_GOALS, fallbackPrep, resolveEventGoal } from "@/lib/nudge/content";
 import { DEMO_STORY } from "@/lib/nudge/demo";
@@ -31,6 +31,7 @@ function PrepPage() {
   const [editingIntro, setEditingIntro] = useState(false);
   const [introDraft, setIntroDraft] = useState("");
   const e = events.find((x) => x.id === id);
+  useEffect(() => { if (hydrated && e) actions.setActive(e.id); }, [hydrated, e?.id]);
   if (!hydrated) return <Shell><span /></Shell>;
   if (!e) return <Shell><p>Event not found.</p><Link to="/" className="mt-4 text-primary">Back to events</Link></Shell>;
   const prep = e.prep ?? fallbackPrep(profile, e.type, e);

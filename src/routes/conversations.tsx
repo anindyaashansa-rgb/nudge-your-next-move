@@ -19,12 +19,17 @@ function Conversations() {
   const { event: eventId } = Route.useSearch();
   const { events, activeEventId, hydrated } = useNudge();
   if (!hydrated) return <div className="min-h-screen bg-background" />;
-  const groups = conversationGroups(eventId ? events.filter((event) => event.id === eventId) : events);
+  const groups = conversationGroups(events, eventId);
+  const filteredEvent = eventId ? events.find((event) => event.id === eventId) : undefined;
   const active = events.find((event) => event.id === activeEventId);
   return <Shell>
     <header className="flex items-center justify-between"><Wordmark /><ProfileLink /></header>
     <h1 className="mt-8 font-display text-3xl">Conversations</h1>
     <p className="mt-2 text-sm leading-relaxed text-muted-foreground">People and conversations you wanted to remember.</p>
+    {eventId && <div className="mt-3">
+      <p className="break-words text-sm text-muted-foreground">{filteredEvent?.name ?? "Event not found"}</p>
+      <Link to="/conversations" search={{}} className="inline-flex min-h-11 items-center text-sm font-medium text-primary">View all conversations</Link>
+    </div>}
     {groups.length === 0 ? <section className="mt-12 border-t border-border pt-6">
       <h2 className="text-lg font-semibold">No conversations saved yet</h2>
       <p className="mt-3 text-sm leading-relaxed text-muted-foreground">After a conversation at an event, save a quick note so you can remember what mattered later.</p>

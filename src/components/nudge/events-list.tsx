@@ -42,7 +42,7 @@ export function EventsList({ events, isDemo }: { events: NudgeEvent[]; isDemo: b
         <div className="space-y-3">{group.events.map((item) => {
           const goal = explicitGoal(item); const venue = shortVenue(item.venue); const count = item.conversations?.length ?? 0;
           return <Card key={item.id} className="relative p-0">
-            <Button variant="ghost" className="block h-auto w-full whitespace-normal rounded-t-3xl rounded-b-none p-4 pr-14 text-left" onClick={() => { setSelected(item.id); setDraft(null); setError(""); }} aria-label={`View details for ${item.name}`}>
+            <Button variant="ghost" className="block h-auto w-full whitespace-normal rounded-t-3xl rounded-b-none p-4 pr-14 text-left" onClick={() => { actions.setActive(item.id); setSelected(item.id); setDraft(null); setError(""); }} aria-label={`View details for ${item.name}`}>
               <h3 className="break-words text-lg font-semibold leading-snug">{item.name}</h3>
               {item.isSample && <p className="mt-1 text-xs text-muted-foreground">Fictional sample event</p>}
               <div className="mt-2 space-y-1 text-sm font-normal text-muted-foreground">

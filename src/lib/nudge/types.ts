@@ -46,6 +46,8 @@ export type NudgeEvent = {
   type: string;
   date?: string | undefined;
   dateText?: string | undefined;
+  startDateTime?: string | undefined;
+  endDateTime?: string | undefined;
   networkingText?: string | undefined;
   registrationText?: string | undefined;
   language?: string | undefined;

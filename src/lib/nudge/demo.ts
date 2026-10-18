@@ -68,6 +68,8 @@ export function createDemoState(): NudgeState {
       name: "Product & AI Community Night",
       type: "Meetup",
       dateText: "Thursday, 22 October 2026 · 18:00–20:30",
+      startDateTime: "2026-10-22T18:00",
+      endDateTime: "2026-10-22T20:30",
       venue: "Studio Nowa · fictional community space, Warsaw, Poland",
       topic: "Product; AI; Startups",
       language: "English",

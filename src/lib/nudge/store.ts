@@ -3,6 +3,7 @@ import type { NudgeEvent, NudgeState, Profile } from "./types";
 import { createDemoState, DEMO_EVENT_ID } from "./demo";
 import { validCapture, type CaptureInput } from "./conversation-capture";
 import { cleanEventCopies, duplicateKey } from "./events-list";
+import { migrateEventTiming, timingFromText } from "./event-timing";
 
 const KEY = "nudge.v1";
 const DEMO_KEY = "nudge.demo.v1";
@@ -33,8 +34,9 @@ function load() {
 }
 
 function cleanLoadedCopies() {
-  const cleaned = cleanEventCopies(state.events);
-  if (cleaned.events.length === state.events.length) return;
+  const migrated = state.events.map(migrateEventTiming);
+  const cleaned = cleanEventCopies(migrated);
+  if (cleaned.events.length === state.events.length && migrated.every((event, index) => event === state.events[index])) return;
   const next = { ...state, events: cleaned.events, activeEventId: state.activeEventId ? cleaned.aliases.get(state.activeEventId) ?? state.activeEventId : null };
   set(next, true);
 }
@@ -107,6 +109,7 @@ export const actions = {
       const raw = localStorage.getItem(KEY);
       if (raw) state = { ...EMPTY, ...JSON.parse(raw) };
     } catch { /* ignore */ }
+    cleanLoadedCopies();
     loaded = true;
     listeners.forEach((l) => l());
   },
@@ -124,7 +127,11 @@ export const actions = {
   },
   updateEvent(id: string, patch: Partial<NudgeEvent>) {
     load();
-    if (!state.events.some((event) => event.id === id)) return false;
+    const existing = state.events.find((event) => event.id === id);
+    if (!existing) return false;
+    if (Object.prototype.hasOwnProperty.call(patch, "dateText") && patch.dateText !== existing.dateText) {
+      patch = { ...patch, startDateTime: undefined, endDateTime: undefined, ...timingFromText(patch.dateText) };
+    }
     return set({ ...state, events: state.events.map((e) => (e.id === id ? { ...e, ...patch, id: e.id, createdAt: e.createdAt } : e)) }, true);
   },
   deleteEvent(id: string) {
@@ -133,7 +140,10 @@ export const actions = {
     return set({ ...state, events: state.events.filter((e) => e.id !== id), activeEventId: state.activeEventId === id ? null : state.activeEventId }, true);
   },
   setActive(id: string | null) {
-    set({ ...state, activeEventId: id });
+    load();
+    if (id !== null && !state.events.some((event) => event.id === id)) return false;
+    if (state.activeEventId === id) return true;
+    return set({ ...state, activeEventId: id }, true);
   },
   reset() {
     set(EMPTY);
