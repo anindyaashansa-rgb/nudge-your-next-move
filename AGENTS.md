@@ -27,5 +27,6 @@
 - Conversations routes read existing event-owned captures directly; edit/delete actions persist the same IDs through the Nudge store, so capture needs no second save and demo isolation remains intact.
 - Shared BottomNav and ProfileLink controls own product navigation; primary screen headers mount ProfileLink and room mounts BottomNav explicitly to preserve its existing coaching presentation.
 - Keep timing parsing and conservative legacy migration in shared event-timing helpers; event grouping and actions read only confirmed machine timing, while dateText remains display wording.
+- Version timing resolution on persisted events so deliberately unknown or rejected timing is never reinterpreted as legacy display text on reload.
 - Shared Prep and Nudge entry routes resolve only a valid active event, and deliberate event-route entry persists selection; navigation never infers selection from storage order.
 - Events owns its details/edit/delete dialogs; edits preserve event identity and captures, and the Conversations event query only scopes existing event-owned notes without changing its presentation.
