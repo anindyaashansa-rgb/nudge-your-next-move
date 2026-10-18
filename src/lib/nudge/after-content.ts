@@ -26,19 +26,19 @@ export function validateReview(raw: unknown, note: string): ReviewFields {
   const fields = Object.keys(REVIEW_LABELS) as (keyof ReviewFields)[];
   for (const key of fields) if (typeof value[key] !== "string" || !(value[key] as string).trim() || (value[key] as string).length > 1500) throw new Error("The review was incomplete. Please try again.");
   const result = Object.fromEntries(fields.map((key) => [key, (value[key] as string).trim()])) as ReviewFields;
-  const evidence = typeof value.commitmentEvidence === "string" ? value.commitmentEvidence.trim() : "";
+  const evidence = typeof value["commitmentEvidence"] === "string" ? value["commitmentEvidence"].trim() : "";
   const explicit = /\bI\s+(?:(?:told|said to)\s+(?:him|her|them|[A-Z][a-z]+)\s+(?:that\s+)?I['’]d|promised\s+(?:to|I['’]d)|agreed\s+to|said\s+I['’]d|will|['’]ll)\s+/i;
   if (!evidence || !normalized(note).includes(normalized(evidence)) || !explicit.test(evidence) || /\b(?:did not|didn't|never|not sure|maybe|might|could|if)\b/i.test(evidence)) {
     result.commitment = NO_COMMITMENT;
     if (!/\b(?:could|might|if you want|if you'd like|optional)\b/i.test(result.possibleNextStep)) result.possibleNextStep = "Consider whether you want to continue the conversation.";
   }
-  const mention = typeof value.mentionEvidence === "string" ? value.mentionEvidence.trim() : "";
+  const mention = typeof value["mentionEvidence"] === "string" ? value["mentionEvidence"].trim() : "";
   if (!mention || !normalized(note).includes(normalized(mention))) result.theyMentioned = NO_MENTION;
   return result;
 }
 
 export function validateDraft(raw: unknown, review: ReviewFields): string {
-  const draft = raw && typeof raw === "object" ? (raw as Record<string, unknown>).draft : null;
+  const draft = raw && typeof raw === "object" ? (raw as Record<string, unknown>)["draft"] : null;
   if (typeof draft !== "string" || !draft.trim() || draft.length > 3000) throw new Error("The draft was incomplete. You can try again or write your own.");
   if (normalized(review.commitment) === normalized(NO_COMMITMENT) && /\b(?:as promised|as agreed|I['’]ll send|I will send|I promised)\b/i.test(draft)) throw new Error("The draft implied a promise that wasn’t recorded. You can write your own.");
   return draft.trim();

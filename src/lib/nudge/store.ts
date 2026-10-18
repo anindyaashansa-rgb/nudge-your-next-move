@@ -83,7 +83,7 @@ export const actions = {
     load();
     const capture = state.events.find((event) => event.id === eventId)?.conversations?.find((item) => item.id === captureId);
     if (demo !== expectedDemo || !capture || (sourceNote !== undefined && capture.note !== sourceNote)) return false;
-    return set({ ...state, events: state.events.map((event) => event.id === eventId ? { ...event, conversations: event.conversations?.map((item) => item.id === captureId ? { ...item, ...patch } : item) } : event) }, true);
+    return set({ ...state, events: state.events.map((event) => event.id === eventId ? { ...event, conversations: (event.conversations ?? []).map((item) => item.id === captureId ? { ...item, ...patch } : item) } : event) }, true);
   },
   updateDemoJourney(patch: Partial<NonNullable<NudgeState["demoJourney"]>>) {
     load();

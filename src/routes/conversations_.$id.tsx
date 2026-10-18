@@ -4,6 +4,7 @@ import { useState } from "react";
 import { GhostButton, PrimaryButton, Shell } from "@/components/nudge/ui";
 import { AlertDialog, AlertDialogContent, AlertDialogTitle, AlertDialogDescription, AlertDialogCancel } from "@/components/ui/alert-dialog";
 import { actions, useNudge } from "@/lib/nudge/store";
+import { ConversationAfter } from "@/components/nudge/conversation-after";
 
 export const Route = createFileRoute("/conversations_/$id")({
   head: () => ({ meta: [
@@ -17,12 +18,13 @@ export const Route = createFileRoute("/conversations_/$id")({
 
 function ConversationDetail() {
   const { id } = Route.useParams();
-  const { events, hydrated } = useNudge();
+  const { events, hydrated, isDemo } = useNudge();
   const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
+  const [afterOpen, setAfterOpen] = useState(false);
   const event = events.find((item) => item.conversations?.some((capture) => capture.id === id));
   const capture = event?.conversations?.find((item) => item.id === id);
   if (!hydrated) return <div className="min-h-screen bg-background" />;
@@ -32,7 +34,7 @@ function ConversationDetail() {
       <h1 className="mt-6 break-words font-display text-3xl">{capture.name}</h1>
       <p className="mt-3 break-words text-sm text-muted-foreground">{event.name}</p>
       <p className="mt-1 text-xs text-muted-foreground">{new Date(capture.capturedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</p>
-      <section className="mt-7 border-y border-border py-6">
+      <section className={`mt-7 border-y border-border py-6 ${afterOpen ? "hidden" : ""}`}>
         {editing ? <form onSubmit={(e) => {
           e.preventDefault();
           if (actions.editConversation(event.id, id, draft)) { setEditing(false); setError(""); }
@@ -44,10 +46,11 @@ function ConversationDetail() {
           <GhostButton type="button" onClick={() => { setEditing(false); setError(""); }} className="mt-2 border-0 bg-transparent text-muted-foreground">Cancel</GhostButton>
         </form> : <><h2 className="text-sm font-medium">Captured note</h2><p className="mt-3 whitespace-pre-wrap break-words text-base leading-relaxed">{capture.note}</p></>}
       </section>
-      {capture.connectionStatus && <p className="mt-5 text-sm"><span className="text-muted-foreground">Connected: </span>{capture.connectionStatus}</p>}
+      {!afterOpen && <p className="mt-5 text-sm"><span className="text-muted-foreground">Connected: </span>{capture.connectionStatus ?? "Not yet"}</p>}
+      {!editing && <ConversationAfter key={`${id}-${isDemo}`} capture={capture} event={event} isDemo={isDemo} onBusy={setAfterOpen} />}
       {error && <p role="alert" className="mt-4 text-sm text-muted-foreground">{error}</p>}
-      {!editing && <GhostButton onClick={() => { setDraft(capture.note); setEditing(true); setError(""); }} className="mt-6 flex min-h-11 items-center justify-center gap-2"><Pencil className="h-4 w-4" />Edit note</GhostButton>}
-      <GhostButton onClick={() => setDeleting(true)} className="mt-3 flex min-h-11 items-center justify-center gap-2 border-0 bg-transparent text-sm text-muted-foreground"><Trash2 className="h-4 w-4" />Delete conversation</GhostButton>
+      {!editing && !afterOpen && <GhostButton onClick={() => { setDraft(capture.note); setEditing(true); setError(""); }} className="mt-6 flex min-h-11 items-center justify-center gap-2"><Pencil className="h-4 w-4" />Edit note</GhostButton>}
+      {!afterOpen && <GhostButton onClick={() => setDeleting(true)} className="mt-3 flex min-h-11 items-center justify-center gap-2 border-0 bg-transparent text-sm text-muted-foreground"><Trash2 className="h-4 w-4" />Delete conversation</GhostButton>}
       <AlertDialog open={deleting} onOpenChange={setDeleting}>
         <AlertDialogContent className="w-[calc(100%-2.5rem)] max-w-sm rounded-lg shadow-soft">
           <AlertDialogTitle>Delete this conversation?</AlertDialogTitle>
