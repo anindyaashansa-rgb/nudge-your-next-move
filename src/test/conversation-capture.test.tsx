@@ -10,7 +10,7 @@ vi.mock("@tanstack/react-router", () => ({
   createFileRoute: () => (options: unknown) => ({ options, useParams: () => params }),
   Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
   useNavigate: () => vi.fn(),
-  useRouterState: () => ({ location: { pathname: `/room/${params.id}` } }),
+  useRouterState: ({ select }: { select: (state: { location: { pathname: string } }) => unknown }) => select({ location: { pathname: `/room/${params.id}` } }),
 }));
 vi.mock("@/lib/nudge/ai.functions", () => ({ aiGenerate: vi.fn(async () => ({ ok: false, error: "Using a ready-made nudge." })) }));
 import { aiGenerate } from "@/lib/nudge/ai.functions";

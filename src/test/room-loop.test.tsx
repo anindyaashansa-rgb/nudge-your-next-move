@@ -6,7 +6,7 @@ vi.mock("@tanstack/react-router", () => ({
   createFileRoute: () => (options: unknown) => ({ options, useParams: () => ({ id: "room-test" }) }),
   Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
   useNavigate: () => vi.fn(),
-  useRouterState: () => ({ location: { pathname: "/room/room-test" } }),
+  useRouterState: ({ select }: { select: (state: { location: { pathname: string } }) => unknown }) => select({ location: { pathname: "/room/room-test" } }),
 }));
 vi.mock("@/lib/nudge/store", () => ({
   useNudge: () => ({

@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
-import { Shell, Wordmark } from "@/components/nudge/ui";
+import { ProfileLink, Shell, Wordmark } from "@/components/nudge/ui";
 import { useNudge } from "@/lib/nudge/store";
 import { connectionLabel, conversationGroups } from "@/lib/nudge/conversation-capture";
 
@@ -20,7 +20,7 @@ function Conversations() {
   const groups = conversationGroups(events);
   const active = events.find((event) => event.id === activeEventId);
   return <Shell>
-    <Wordmark />
+    <header className="flex items-center justify-between"><Wordmark /><ProfileLink /></header>
     <h1 className="mt-8 font-display text-3xl">Conversations</h1>
     <p className="mt-2 text-sm leading-relaxed text-muted-foreground">People and conversations you wanted to remember.</p>
     {groups.length === 0 ? <section className="mt-12 border-t border-border pt-6">
