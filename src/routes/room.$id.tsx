@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNudge } from "@/lib/nudge/store";
 import { aiGenerate } from "@/lib/nudge/ai.functions";
 import { BREAK_TITLE, BREAK_MESSAGE, SAFETY_MESSAGE, ROOM_FEEDBACK, CUSTOM_ROOM_QUESTION, customRoomFallback, isConcreteCustomNudge, roomSituations, needsSafetyFallback, feedbackDestination, roomContext, roomFallback, roomNudgeSchema, smallerLevel, personalizeRoomNudge, roomSafetyContext, type RoomFeedback, type RoomMode, type RoomNudge, type RoomSituation } from "@/lib/nudge/room-content";
-import { CardLabel, DemoBanner, GhostButton, PrimaryButton, Wordmark } from "@/components/nudge/ui";
+import { BottomNav, CardLabel, DemoBanner, GhostButton, PrimaryButton, ProfileLink, Wordmark } from "@/components/nudge/ui";
 import { ConversationCaptureScreen } from "@/components/nudge/conversation-capture";
 
 export const Route = createFileRoute("/room/$id")({
@@ -84,11 +84,11 @@ function Room() {
   const situations = roomSituations(event, description);
 
   return <div className="min-h-screen bg-background text-foreground">
-    <main className="mx-auto flex min-h-screen max-w-md flex-col px-5 pb-8 pt-5">
+    <main className="mx-auto flex min-h-screen max-w-md flex-col px-5 pb-28 pt-5">
       <DemoBanner />
       <header className="flex items-center justify-between gap-3">
         <Wordmark />
-        {view === "capture" ? <GhostButton onClick={() => chooseSituations()} aria-label="Close conversation capture" className="flex h-11 w-11 items-center justify-center border-0 bg-transparent p-0 text-muted-foreground"><X className="h-5 w-5" /></GhostButton> : <Link to="/prep/$id" params={{ id }} aria-label="Back to quick prep" title="Back to quick prep" className="flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground"><X className="h-5 w-5" /></Link>}
+        <div className="flex items-center gap-1">{view === "capture" ? <GhostButton onClick={() => chooseSituations()} aria-label="Close conversation capture" className="flex h-11 w-11 items-center justify-center border-0 bg-transparent p-0 text-muted-foreground"><X className="h-5 w-5" /></GhostButton> : <Link to="/prep/$id" params={{ id }} aria-label="Back to quick prep" title="Back to quick prep" className="flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground"><X className="h-5 w-5" /></Link>}<ProfileLink /></div>
       </header>
       <p className="mt-2 text-sm text-muted-foreground">At {event.name}</p>
       {isDemo && <p className="mt-2 text-xs text-muted-foreground">Fictional event · Fixed sample nudges</p>}
@@ -183,5 +183,6 @@ function Room() {
       {view === "capture" && <ConversationCaptureScreen eventId={id} onBack={() => chooseSituations()} />}
       {isDemo && view !== "safety" && view !== "capture" && <Link to="/demo/after" className="mt-8 block border-t border-border pt-5 text-center text-sm font-semibold text-primary">Fast-forward: after the event →</Link>}
     </main>
+    <BottomNav />
   </div>;
 }

@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Calendar, Compass, MapPin, NotebookPen, Plus } from "lucide-react";
 import { actions, useNudge } from "@/lib/nudge/store";
 import { shortTarget } from "@/lib/nudge/content";
-import { Card, GhostButton, PrimaryButton, Shell, Wordmark } from "@/components/nudge/ui";
+import { Card, GhostButton, PrimaryButton, ProfileLink, Shell, Wordmark } from "@/components/nudge/ui";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -26,6 +26,7 @@ function Index() {
     <Shell>
       <header className="flex items-center justify-between">
         <Wordmark />
+        <ProfileLink />
       </header>
       <h1 className="mt-8 font-display text-3xl leading-tight">Your events</h1>
       <p className="mt-1 text-muted-foreground">One or two good conversations is enough.</p>

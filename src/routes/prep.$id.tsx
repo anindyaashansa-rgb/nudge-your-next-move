@@ -4,7 +4,7 @@ import { useState } from "react";
 import { actions, useNudge } from "@/lib/nudge/store";
 import { aimForIntention, EVENT_GOALS, fallbackPrep, resolveEventGoal } from "@/lib/nudge/content";
 import { DEMO_STORY } from "@/lib/nudge/demo";
-import { Card, CardLabel, GhostButton, OptionButton, PrepLine, PrimaryButton, Shell } from "@/components/nudge/ui";
+import { Card, CardLabel, GhostButton, OptionButton, PrepLine, PrimaryButton, ProfileLink, Shell } from "@/components/nudge/ui";
 
 export const Route = createFileRoute("/prep/$id")({
   head: () => ({
@@ -41,7 +41,7 @@ function PrepPage() {
   const goHere = () => { actions.setActive(e.id); void nav({ to: "/room/$id", params: { id: e.id } }); };
 
   const header = <>
-    <h1 className="font-display text-3xl leading-tight">Your quick prep</h1>
+    <header className="flex items-center justify-between gap-3"><h1 className="font-display text-3xl leading-tight">Your quick prep</h1><ProfileLink /></header>
     <p className="mt-1 text-sm text-muted-foreground">{e.name} · About a minute</p>
     <p className="mt-3 text-sm italic text-muted-foreground">Take it one conversation at a time.</p>
   </>;
