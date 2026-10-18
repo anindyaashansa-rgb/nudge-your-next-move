@@ -1,9 +1,9 @@
 # Nudge copy and onboarding
 
 ## Events list refinement
-- [ ] Group confirmed dates and show compact cards with contextual actions and explicit goals.
-- [ ] Add in-screen event details, same-record edits, confirmed deletion, and event-scoped Conversations access.
-- [ ] Clean duplicate sample records safely and verify state rules, persistence, and 375/390/430px layouts.
+- [x] Group confirmed dates and show compact cards with contextual actions and explicit goals.
+- [x] Add in-screen event details, same-record edits, confirmed deletion, and event-scoped Conversations access.
+- [x] Clean duplicate sample records safely and verify state rules, persistence, and 375/390/430px layouts.
 
 ## Four-tab navigation
 - [x] Keep Events, Prep, Nudge, Conversations with appropriate line icons and top-right Profile access.
