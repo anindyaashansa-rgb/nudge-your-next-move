@@ -1,5 +1,10 @@
 # Nudge copy and onboarding
 
+## Guided demo clarity refinement
+- [ ] Refine only demo introduction and fixed During sample wording.
+- [ ] Limit inline guidance and make conversation capture the dominant worked-outcome action.
+- [ ] Verify golden path, isolation, exploration and 375/390/430px layouts; keep normal product unchanged.
+
 ## Guided judge demo
 - [x] Reuse real onboarding, prep, room controls and conversation capture with editable fictional defaults.
 - [x] Add guided event/during transitions, After review, follow-up decision, optional reflection and completion.

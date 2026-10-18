@@ -9,10 +9,12 @@ const linkClass = "mt-5 block text-center text-sm font-medium text-primary";
 export function DemoEntry() {
   return <>
     <p className="text-xs text-muted-foreground">Demo · Fictional sample data</p>
-    <h1 className="mt-4 font-display text-3xl">Meet Maya</h1>
-    <p className="mt-3 text-[15px] leading-relaxed">Maya is building her professional network in Warsaw. Follow her through one event to see how Nudge helps before, during and after.</p>
-    <Link to="/onboarding" className="mt-7 block rounded-2xl bg-primary px-6 py-4 text-center font-semibold text-primary-foreground">Start as Maya</Link>
-    <p className="mt-2 text-center text-xs text-muted-foreground">About 3 minutes</p>
+    <h1 className="mt-4 font-display text-3xl">Meet Maya. See Nudge in action.</h1>
+    <p className="mt-3 text-[15px] leading-relaxed">Maya is building her professional network in Warsaw.</p>
+    <p className="mt-4 text-sm leading-relaxed text-muted-foreground">Networking events aren’t usually hard because people don’t know they should network. The difficult part is knowing what to do in the small moments: walking in alone, approaching a group, keeping a conversation going, or remembering what mattered afterward.</p>
+    <div className="mt-5 space-y-3">{[["Before", "Get quick, event-specific preparation."], ["During", "Get one manageable next move when you’re stuck."], ["After", "Remember useful conversations and follow up naturally."]].map(([label, text]) => <section key={label}><CardLabel>{label}</CardLabel><p className="text-sm leading-relaxed">{text}</p></section>)}</div>
+    <Link to="/onboarding" className="mt-6 block rounded-2xl bg-primary px-6 py-4 text-center font-semibold text-primary-foreground">Start as Maya</Link>
+    <p className="mt-2 text-center text-xs text-muted-foreground">About 3 minutes · No sign-up</p>
   </>;
 }
 export function DemoEvent() {
@@ -75,7 +77,6 @@ export function DemoDecision() {
     <h1 className="mt-5 font-display text-3xl">Keep this going?</h1>
     <div className="mt-6 space-y-3">
       <GhostButton onClick={() => choose("yes")} className={demoJourney?.mode === "guided" ? "border-primary/50 bg-primary/5" : ""}>Yes, I’d like to follow up</GhostButton>
-      {demoJourney?.mode === "guided" && <p className="text-xs text-primary">Demo tip · Try the follow-up path</p>}
       <GhostButton onClick={() => choose("later")}>Maybe later</GhostButton>
       <GhostButton onClick={() => choose("no")}>No follow-up needed</GhostButton>
     </div>
