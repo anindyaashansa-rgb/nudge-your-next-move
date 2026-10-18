@@ -9,11 +9,12 @@ const linkClass = "mt-5 block text-center text-sm font-medium text-primary";
 export function DemoEntry() {
   return <>
     <p className="text-xs text-muted-foreground">Demo · Fictional sample data</p>
-    <h1 className="mt-4 font-display text-3xl">Meet Maya. See Nudge in action.</h1>
-    <p className="mt-3 text-[15px] leading-relaxed">Maya is building her professional network in Warsaw.</p>
-    <p className="mt-4 text-sm leading-relaxed text-muted-foreground">The hard part is often a small moment: arriving alone, joining a group, keeping a conversation going, or remembering what mattered afterward.</p>
-    <div className="mt-5 space-y-3">{[["Before", "Get quick, event-specific preparation."], ["During", "Get one manageable next move when you’re stuck."], ["After", "Remember useful conversations and follow up naturally."]].map(([label, text]) => <section key={label}><CardLabel>{label}</CardLabel><p className="text-sm leading-relaxed">{text}</p></section>)}</div>
-    <Link to="/onboarding" className="mt-6 block rounded-2xl bg-primary px-6 py-4 text-center font-semibold text-primary-foreground">Start as Maya</Link>
+    <h1 className="mt-3 font-display text-3xl">Meet Maya. See Nudge in action.</h1>
+    <p className="mt-2 text-[15px] leading-snug">Maya is building her professional network in Warsaw.</p>
+    <p className="mt-3 text-sm leading-relaxed">Nudge is an AI companion for the moments around a networking event when you’re not sure what to do next.</p>
+    <p className="mt-3 text-sm leading-relaxed text-muted-foreground">The hard part is often a small moment: walking in alone, seeing everyone already in groups, running out of things to say, or forgetting a useful conversation afterward.</p>
+    <div className="mt-4 space-y-3">{[["Before", "Get quick, event-specific preparation."], ["During", "Tell Nudge what’s happening and get one manageable next move. If it still feels like too much, make the step smaller or try another approach."], ["After", "Remember what mattered and follow up naturally."]].map(([label, text]) => <section key={label} className="grid grid-cols-[4rem_minmax(0,1fr)] items-baseline gap-3"><p className="text-xs font-semibold uppercase text-primary">{label}</p><p className="min-w-0 text-sm leading-relaxed">{text}</p></section>)}</div>
+    <Link to="/onboarding" className="mt-5 block rounded-2xl bg-primary px-6 py-4 text-center font-semibold text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">Start as Maya</Link>
     <p className="mt-2 text-center text-xs text-muted-foreground">About 3 minutes · No sign-up</p>
   </>;
 }
@@ -36,7 +37,7 @@ export function DemoDuring() {
     <p className="text-xs font-semibold text-primary">2 of 3 · DURING</p>
     <h1 className="mt-5 font-display text-3xl">At the event</h1>
     <p className="mt-4 text-[17px] leading-relaxed">Maya has arrived. Most people already seem to be talking in groups.</p>
-    <Link to="/room/$id" params={{ id: DEMO_EVENT_ID }} className="mt-7 block rounded-2xl bg-primary px-6 py-4 text-center font-semibold text-primary-foreground">See what Nudge suggests</Link>
+    <Link to="/room/$id" params={{ id: DEMO_EVENT_ID }} className="mt-7 block rounded-2xl bg-primary px-6 py-4 text-center font-semibold text-primary-foreground">Choose what’s happening</Link>
   </>;
 }
 const fields = [{ key: "discussed", label: "You talked about" }, { key: "interest", label: "Lena mentioned" }, { key: "commitment", label: "Your commitment" }, { key: "nextStep", label: "Possible next step" }] as const;

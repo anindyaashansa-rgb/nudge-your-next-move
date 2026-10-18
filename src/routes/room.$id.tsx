@@ -27,6 +27,7 @@ function Room() {
   const event = events.find((e) => e.id === id);
   useEffect(() => { if (hydrated && event) actions.setActive(event.id); }, [hydrated, event?.id]);
   const [view, setView] = useState<View>("situations");
+  const [hasChosenSituation, setHasChosenSituation] = useState(false);
   const [situation, setSituation] = useState<RoomSituation>("arrived");
   const [customOpen, setCustomOpen] = useState(false);
   const [description, setDescription] = useState("");
@@ -101,13 +102,13 @@ function Room() {
       {view === "situations" && <section className="mt-7 animate-rise">
         <h1 className="font-display text-3xl">Need a nudge?</h1>
         <p className="mt-2 text-base text-muted-foreground">{situationQuestion}</p>
-        {guided && <p className="mt-2 text-sm text-muted-foreground">Pick the moment that feels closest.</p>}
+        {guided && !hasChosenSituation && <p className="mt-2 text-sm text-muted-foreground">Tap the situation that best matches Maya’s moment.</p>}
         <div className="mt-6 space-y-2.5">
           {situations.map((s) => <div key={s.id}>
-            <GhostButton className={`flex min-h-14 items-center justify-between gap-3 px-4 py-3.5 text-left text-sm leading-snug ${guided && s.id === "groups" ? "border-primary/50 bg-primary/5" : ""}`} onClick={() => s.id === "other" ? setCustomOpen(!customOpen) : void request(s.id)} aria-expanded={s.id === "other" ? customOpen : undefined}>
+            {guided && !hasChosenSituation && s.id === "groups" && <p className="mb-1 text-xs leading-relaxed text-muted-foreground">Demo next · Maya sees everyone already in groups</p>}
+            <GhostButton className={`flex min-h-14 items-center justify-between gap-3 px-4 py-3.5 text-left text-sm leading-snug ${guided && s.id === "groups" ? "border-primary/50 bg-primary/5" : ""}`} onClick={() => { if (s.id === "other") setCustomOpen(!customOpen); else { setHasChosenSituation(true); void request(s.id); } }} aria-expanded={s.id === "other" ? customOpen : undefined}>
               <span>{s.label}</span><ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
             </GhostButton>
-            {guided && s.id === "groups" && <p className="mt-1 text-xs text-muted-foreground">Demo tip · Start here</p>}
             {s.id === "other" && customOpen && <form className="mt-3 space-y-3" onSubmit={(e) => { e.preventDefault(); if (description.trim()) void request("other"); }}>
               <label htmlFor="room-description" className="text-sm text-muted-foreground">Tell Nudge what’s happening…</label>
               <textarea id="room-description" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={300} rows={3} className="w-full resize-y rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:border-primary" />
