@@ -67,14 +67,15 @@ export const aiGenerate = createServerFn({ method: "POST" })
     z.object({ kind: z.enum(["intros", "parse", "prep", "nudge", "review", "followup"]), context: z.string().max(12000), image: z.string().max(7100000).regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/).optional() }),
   )
   .handler(async ({ data }) => {
+    const after = data.kind === "review" || data.kind === "followup";
     const key = process.env["LOVABLE_API_KEY"];
-    if (!key) return { ok: false as const, error: "Event extraction is not configured yet." };
+    if (!key) return { ok: false as const, error: after ? "Nudge AI is not configured yet." : "Event extraction is not configured yet.", retryable: false };
     if (data.image && data.kind !== "parse") return { ok: false as const, error: "Images are only supported for event extraction." };
     try {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const { data: pause, error: pauseError } = await supabaseAdmin.from("ai_gateway_state").select("message").eq("id", "gateway").maybeSingle();
       if (pauseError) return { ok: false as const, error: "Event extraction is temporarily unavailable. You can enter details manually." };
-      if (pause) return { ok: false as const, error: pause.message };
+      if (pause) return { ok: false as const, error: pause.message, retryable: false };
       const gateway = createLovableAiGatewayRunIdFetch();
       const res = await gateway.fetch("https://ai.gateway.lovable.dev/v1/responses", {
         method: "POST",
@@ -101,10 +102,10 @@ export const aiGenerate = createServerFn({ method: "POST" })
       });
       if (!res.ok || !res.body) {
         const t = await res.text().catch(() => "");
-        let message = "Event extraction is unavailable. You can enter details manually.";
+        let message = after ? "Nudge AI is unavailable right now." : "Event extraction is unavailable. You can enter details manually.";
         try { const body = JSON.parse(t); message = body.message || body.error?.message || message; } catch { /* non-JSON upstream failure */ }
         if (res.status === 402 || res.status === 403) await supabaseAdmin.from("ai_gateway_state").upsert({ id: "gateway", status: res.status, message });
-        return { ok: false as const, error: message };
+        return { ok: false as const, error: message, retryable: res.status === 429 || res.status >= 500 };
       }
       const reader = res.body.getReader();
       const dec = new TextDecoder();
@@ -122,7 +123,7 @@ export const aiGenerate = createServerFn({ method: "POST" })
           if (!payload || payload === "[DONE]") continue;
           try {
             const ev = JSON.parse(payload);
-            if (ev.type === "response.refusal.delta" || ev.type === "response.refusal.done") return { ok: false as const, error: ev.refusal || ev.delta || "This event extraction request was declined." };
+            if (ev.type === "response.refusal.delta" || ev.type === "response.refusal.done") return { ok: false as const, error: ev.refusal || ev.delta || "This request was declined.", retryable: false };
             if (ev.type === "error" || ev.type === "response.failed") return { ok: false as const, error: ev.message || ev.response?.error?.message || "Event extraction could not be completed." };
             if (ev.type === "response.output_text.delta") out += ev.delta;
           } catch {
@@ -134,7 +135,7 @@ export const aiGenerate = createServerFn({ method: "POST" })
       return { ok: true as const, json: out };
     } catch (e) {
       console.error(e);
-      return { ok: false as const, error: "Couldn’t connect to event extraction. Your input is still here; you can enter details manually." };
+      return { ok: false as const, error: after ? "Couldn’t connect to Nudge AI. Your saved conversation is still here." : "Couldn’t connect to event extraction. Your input is still here; you can enter details manually." };
     }
   });
 
