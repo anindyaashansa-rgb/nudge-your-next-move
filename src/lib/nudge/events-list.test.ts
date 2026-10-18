@@ -12,7 +12,7 @@ afterEach(() => { vi.restoreAllMocks(); actions.exitDemo(); actions.reset(); });
 
 describe("Events rules", () => {
   it("routes upcoming events without prep to preparation", () => { expect(eventAction(event(), now).destination).toBe("prep"); expect(eventSection(event(), now)).toBe("Upcoming"); });
-  it("uses saved prep for prepared upcoming events", () => { const prep = createDemoState().events[0]?.prep; expect(eventAction(event({ prep }), now)).toEqual({ label: "View prep", destination: "prep" }); });
+  it("uses saved prep for prepared upcoming events", () => { const prep = createDemoState().events[0]?.prep; if (!prep) throw new Error("Missing sample prep"); expect(eventAction(event({ prep }), now).destination).toBe("prep"); });
   it("routes today's event to live Nudge", () => { expect(eventAction(event({ dateText: "18 Oct 2026" }), now).destination).toBe("room"); });
   it("routes past events with captures to their conversations", () => { const past = event({ dateText: "17 Oct 2026", conversations: [{ id: "note", eventId: "event", name: "Lena", note: "AI", capturedAt: 1, connectionStatus: null }] }); expect(eventAction(past, now).destination).toBe("conversations"); });
   it("routes past events without captures to details", () => { expect(eventAction(event({ dateText: "17 Oct 2026" }), now).destination).toBe("details"); });

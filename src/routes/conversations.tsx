@@ -5,7 +5,7 @@ import { useNudge } from "@/lib/nudge/store";
 import { connectionLabel, conversationGroups } from "@/lib/nudge/conversation-capture";
 
 export const Route = createFileRoute("/conversations")({
-  validateSearch: (search: Record<string, unknown>): { event?: string } => ({ event: typeof search.event === "string" ? search.event : undefined }),
+  validateSearch: (search: Record<string, unknown>): { event?: string } => typeof search["event"] === "string" ? { event: search["event"] } : {},
   head: () => ({ meta: [
     { title: "Conversations — Nudge" },
     { name: "description", content: "Return to the people and conversations you wanted to remember, grouped by event." },

@@ -16,7 +16,15 @@ export function eventDate(event: NudgeEvent, now = new Date()): Date | undefined
   if (!calendar) return undefined;
   for (const pattern of ["d MMMM yyyy", "d MMM yyyy", "MMMM d, yyyy", "MMM d, yyyy", "MMMM d yyyy", "MMM d yyyy", "d MMMM", "d MMM", "MMMM d", "MMM d", "yyyy-MM-dd"]) {
     const value = parse(calendar, pattern, now);
-    if (isValid(value)) return value;
+    if (isValid(value)) {
+      const time = text.slice(text.indexOf(calendar) + calendar.length).match(/(?:T|\s|·)(\d{1,2}):(\d{2})(?:\s*(AM|PM))?/i);
+      if (time && Number(time[1]) < 24 && Number(time[2]) < 60) {
+        let hour = Number(time[1]);
+        if (time[3]) hour = hour % 12 + (time[3].toUpperCase() === "PM" ? 12 : 0);
+        value.setHours(hour, Number(time[2]));
+      }
+      return value;
+    }
   }
   return undefined;
 }
@@ -91,7 +99,7 @@ export function cleanEventCopies(events: NudgeEvent[]) {
     const existing = key ? keys.get(key) : undefined;
     if (!existing) { const copy = { ...event }; result.push(copy); if (key) keys.set(key, copy); continue; }
     aliases.set(event.id, existing.id);
-    existing.prep ??= event.prep;
+    if (!existing.prep && event.prep) existing.prep = event.prep;
     existing.eventGoal ??= event.eventGoal;
     existing.steps = Math.max(existing.steps, event.steps);
     const notes = new Map((existing.conversations ?? []).map((note) => [note.id, note]));
