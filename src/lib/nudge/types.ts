@@ -60,6 +60,7 @@ export type NudgeEvent = {
   isSample?: boolean;
   demoFollowUp?: string;
   demoReflectionApproved?: boolean;
+  demoReview?: { discussed: string; interest: string; commitment: string; nextStep: string };
   venue?: string | undefined;
   topic?: string | undefined;
   target?: string | undefined;
@@ -88,4 +89,5 @@ export type NudgeState = {
   profile: Profile | null;
   events: NudgeEvent[];
   activeEventId: string | null;
+  demoJourney?: { mode: "guided" | "explore"; onboardingStep?: number; followUp?: "yes" | "later" | "no" };
 };
