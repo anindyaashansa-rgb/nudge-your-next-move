@@ -75,6 +75,7 @@ function PrepPage() {
     </div>}
     <p className="mt-7 text-center text-xs text-muted-foreground">At the event?</p>
     <PrimaryButton className="mt-2" onClick={goHere}>Help me with my next move</PrimaryButton>
+    <GhostButton className="mt-2 flex items-center justify-center gap-2 border-0 text-muted-foreground" onClick={() => { if (actions.updateEvent(e.id, { prep })) setSaved(true); }}>{saved ? <><Check className="h-4 w-4 text-primary" /> Saved</> : "Save prep"}</GhostButton>
     <GhostButton className="mt-2 border-0 text-muted-foreground" onClick={() => void nav({ to: "/demo" })}>Back to Maya’s event</GhostButton>
   </Shell>;
 

@@ -119,7 +119,8 @@ export function createDemoState(): NudgeState {
 /** Refresh old tab-scoped fixtures without losing demo notes, edits or progress. */
 export function canonicalDemoState(state: NudgeState): NudgeState {
   const canonical = createDemoState().events[0];
-  if (!canonical) return state;
+  if (!canonical?.prep) return state;
+  const prep = canonical.prep;
   return { ...state, events: state.events.map((event) => event.id === DEMO_EVENT_ID
-    ? { ...event, ...DEMO_EVENT, prep: canonical.prep } : event) };
+    ? { ...event, ...DEMO_EVENT, prep } : event) };
 }

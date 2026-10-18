@@ -26,7 +26,7 @@ describe("late prep personalization", () => {
   });
   it("preserves a chosen aim even when it matches the original fallback", () => {
     const { base, id, token } = setup();
-    actions.editPrep(id, { goalTonight: base.goalTonight }, { eventGoal: "Meet someone in my field" });
+    actions.editPrep(id, { goalTonight: base.goalTonight ?? "" }, { eventGoal: "Meet someone in my field" });
     actions.completePrepTailoring(id, token, { ...base, goalTonight: "AI aim" });
     const event = JSON.parse(localStorage.getItem("nudge.v1") ?? "{}").events[0];
     expect(event.prep.goalTonight).toBe(base.goalTonight);
