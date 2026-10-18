@@ -106,7 +106,7 @@ function Room() {
         <div className="mt-6 space-y-2.5">
           {situations.map((s) => <div key={s.id}>
             {guided && !hasChosenSituation && s.id === "groups" && <p className="mb-1 text-xs leading-relaxed text-muted-foreground">Demo next · Maya sees everyone already in groups</p>}
-            <GhostButton className={`flex min-h-14 items-center justify-between gap-3 px-4 py-3.5 text-left text-sm leading-snug ${guided && s.id === "groups" ? "border-primary/50 bg-primary/5" : ""}`} onClick={() => { if (s.id === "other") setCustomOpen(!customOpen); else { setHasChosenSituation(true); void request(s.id); } }} aria-expanded={s.id === "other" ? customOpen : undefined}>
+            <GhostButton className={`flex min-h-14 items-center justify-between gap-3 px-4 py-3.5 text-left text-sm leading-snug ${guided && s.id === "groups" ? "border-primary/50 bg-primary/5" : ""}`} onClick={() => { setHasChosenSituation(true); if (s.id === "other") setCustomOpen(!customOpen); else void request(s.id); }} aria-expanded={s.id === "other" ? customOpen : undefined}>
               <span>{s.label}</span><ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
             </GhostButton>
             {s.id === "other" && customOpen && <form className="mt-3 space-y-3" onSubmit={(e) => { e.preventDefault(); if (description.trim()) void request("other"); }}>
