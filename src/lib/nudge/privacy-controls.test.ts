@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { actions, useNudge } from "./store";
 import { DEMO_EVENT_ID, DEMO_PROFILE } from "./demo";
 import { fallbackPrep } from "./content";
-import { renderHook, cleanup } from "@testing-library/react";
+import { act, renderHook, cleanup } from "@testing-library/react";
 import type { NudgeState } from "./types";
 
 const empty = { profile: null, events: [], activeEventId: null };
@@ -44,7 +44,7 @@ it("refuses failed reset without clearing persisted or live data, and permits re
   expect(localStorage.getItem("nudge.v1")).toBe(original);
   expect(result.current).toEqual(live);
   failure.mockRestore();
-  expect(actions.reset()).toBe(true);
+  act(() => { expect(actions.reset()).toBe(true); });
   expect(read()).toEqual(empty);
 });
 
