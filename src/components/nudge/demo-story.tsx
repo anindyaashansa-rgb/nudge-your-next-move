@@ -11,7 +11,7 @@ export function DemoEntry() {
     <p className="text-xs text-muted-foreground">Demo · Fictional sample data</p>
     <h1 className="mt-4 font-display text-3xl">Meet Maya. See Nudge in action.</h1>
     <p className="mt-3 text-[15px] leading-relaxed">Maya is building her professional network in Warsaw.</p>
-    <p className="mt-4 text-sm leading-relaxed text-muted-foreground">Networking events aren’t usually hard because people don’t know they should network. The difficult part is knowing what to do in the small moments: walking in alone, approaching a group, keeping a conversation going, or remembering what mattered afterward.</p>
+    <p className="mt-4 text-sm leading-relaxed text-muted-foreground">The hard part is often a small moment: arriving alone, joining a group, keeping a conversation going, or remembering what mattered afterward.</p>
     <div className="mt-5 space-y-3">{[["Before", "Get quick, event-specific preparation."], ["During", "Get one manageable next move when you’re stuck."], ["After", "Remember useful conversations and follow up naturally."]].map(([label, text]) => <section key={label}><CardLabel>{label}</CardLabel><p className="text-sm leading-relaxed">{text}</p></section>)}</div>
     <Link to="/onboarding" className="mt-6 block rounded-2xl bg-primary px-6 py-4 text-center font-semibold text-primary-foreground">Start as Maya</Link>
     <p className="mt-2 text-center text-xs text-muted-foreground">About 3 minutes · No sign-up</p>
@@ -20,13 +20,13 @@ export function DemoEntry() {
 export function DemoEvent() {
   return <>
     <p className="text-xs text-muted-foreground">Demo · Sample event</p>
-    <h1 className="mt-4 font-display text-3xl">Tonight</h1>
+    <h1 className="mt-4 font-display text-3xl">Maya’s event</h1>
     <h2 className="mt-5 font-display text-2xl">{DEMO_EVENT.name}</h2>
     <p className="mt-3 text-[15px]">{DEMO_EVENT.dateText}</p>
     <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{DEMO_EVENT.venue}</p>
     <p className="mt-2 text-sm text-muted-foreground">Language · {DEMO_EVENT.language}</p>
     <p className="mt-3 text-sm text-primary">AI Product · Reliability · Responsible AI</p>
-    <p className="mt-5 text-sm text-muted-foreground">Maya is heading there tonight.</p>
+    <p className="mt-5 text-sm text-muted-foreground">Follow Maya from getting ready to remembering a useful conversation.</p>
     <Link to="/prep/$id" params={{ id: DEMO_EVENT_ID }} className="mt-7 block rounded-2xl bg-primary px-6 py-4 text-center font-semibold text-primary-foreground">See Maya’s quick prep</Link>
     <p className="mt-2 text-center text-xs text-muted-foreground">Sample event already added</p>
   </>;

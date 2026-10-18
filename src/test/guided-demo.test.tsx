@@ -18,6 +18,20 @@ const read = () => JSON.parse(sessionStorage.getItem("nudge.demo.v1") ?? "{}");
 beforeEach(() => { actions.exitDemo(); actions.startDemo(); navigate.mockClear(); });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); actions.exitDemo(); });
 describe("guided demo uses real interactions", () => {
+  it("keeps all canonical Maya answers through explicit onboarding completion", () => {
+    const original = localStorage.getItem("nudge.v1");
+    render(<Onboarding />);
+    for (let i = 0; i < 4; i++) fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(navigate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Continue to Maya’s event" }));
+    expect(read().profile).toMatchObject({
+      stage: "In transition", industry: "Product", specialty: "Fintech",
+      goal: "Explore career opportunities", challenges: ["Joining an existing group", "Following up afterward"],
+      location: "Warsaw, Poland", placeTenure: "Just getting started",
+    });
+    expect(navigate).toHaveBeenCalledWith({ to: "/demo/event" });
+    expect(localStorage.getItem("nudge.v1")).toBe(original);
+  });
   it("requires explicit onboarding continuation and stores changed answers only in demo", () => {
     const original = localStorage.getItem("nudge.v1");
     render(<Onboarding />);
