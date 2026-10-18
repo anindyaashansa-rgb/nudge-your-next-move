@@ -85,17 +85,17 @@ export const DEMO_PROFILE: Profile = {
 
 export function demoGroupNudge(level: number, strategy: number): RoomNudge {
   if (level > 0) return {
-    nextMove: level === 1 ? "Move closer to the networking area and notice where conversations begin and end. You don’t need to join one yet." : "Choose one possible opening from where you are. You don’t need to move or speak yet.",
-    cue: "No conversation needed yet. Just notice a possible opening.", example: null, forNow: "Choosing one possible opening is enough.",
+    nextMove: level === 1 ? "Move closer to where people are talking and spend a minute noticing where conversations naturally open up. You don’t need to join one yet." : "Choose one possible opening from where you are. You don’t need to move or speak yet.",
+    cue: "No opener needed yet. Just notice one possible opening.", example: null, forNow: "Choosing one possible group is enough.",
   };
   if (strategy % 2 === 1) return {
-    nextMove: "Instead of joining a group, wait for people to move between sessions and start with one person nearby.",
-    cue: "Use the transition itself as shared context.", example: "What did you think of that session?", forNow: "One short conversation is enough.",
+    nextMove: "Skip the group for now. When people start moving between sessions, look for one person who is also between conversations.",
+    cue: "Use one specific point from the talk as your shared context.", example: "That point about trust was interesting. What did you make of it?", forNow: "One short exchange is enough.",
   };
   return {
-    nextMove: "Look for a pair or small group with space for another person. Listen briefly, then move closer when there’s a natural pause.",
-    cue: "Use what they’re already discussing rather than beginning with a formal introduction.", example: "Were you talking about the last session?",
-    forNow: "Your only job is to enter the conversation. You don’t need to carry it.",
+    nextMove: "Look for a pair or small group with a little space at the edge. Listen for a moment first, then move closer when there’s a natural pause.",
+    cue: "Join through what they’re already talking about rather than restarting the conversation with an introduction.", example: "Were you talking about the last session?",
+    forNow: "You only need to enter the conversation. You don’t need to carry it.",
   };
 }
 
