@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Check } from "lucide-react";
-import { useState } from "react";
-import { actions } from "@/lib/nudge/store";
+import { useEffect, useRef, useState } from "react";
+import { actions, useNudge } from "@/lib/nudge/store";
 import { CHALLENGES, GOALS, INDUSTRIES, PLACE_TENURES, STAGES, STAGE_HELPERS, cityOptions, replaceChallenge, resolveChallenges, resolveGoal, resolveStage, toggleChallenge, challengeDisplay } from "@/lib/nudge/content";
 import type { Profile } from "@/lib/nudge/types";
 import { Card, Chip, GhostButton, OptionButton, PrimaryButton, Shell, Wordmark } from "@/components/nudge/ui";
@@ -22,7 +22,10 @@ export const Route = createFileRoute("/onboarding")({
 
 function Onboarding() {
   const nav = useNavigate();
-  const [step, setStep] = useState(0);
+  const { isDemo, hydrated, profile, demoJourney } = useNudge();
+  const initialized = useRef(false);
+  const [step, setStepValue] = useState(0);
+  const setStep = (value: number) => { setStepValue(value); if (isDemo) actions.updateDemoJourney({ onboardingStep: value }); };
   const [p, setP] = useState<Partial<Profile>>({ intro: "" });
   const [goalSelection, setGoalSelection] = useState<string | null>(null);
   const [otherGoal, setOtherGoal] = useState("");
@@ -38,6 +41,18 @@ function Onboarding() {
   const [cityQuery, setCityQuery] = useState("");
   const [location, setLocation] = useState<string | null>(null);
   const [tenure, setTenure] = useState<string | null>(null);
+  useEffect(() => {
+    if (!hydrated || !isDemo || !profile || initialized.current) return;
+    initialized.current = true;
+    setP(profile); setStageSelection(profile.stage); setFieldSelection(INDUSTRIES.includes(profile.industry) ? profile.industry : "Other");
+    setOtherField(profile.industry); setSpecialty(profile.specialty ?? ""); setSpecialtyOpen(!!profile.specialty);
+    setGoalSelection(GOALS.includes(profile.goal) ? profile.goal : "Something else"); setOtherGoal(profile.goal);
+    setChallengeSelections(profile.challenges ?? []); setCityQuery(profile.location ?? ""); setLocation(profile.location ?? null); setTenure(profile.placeTenure ?? null);
+    setStepValue(demoJourney?.onboardingStep ?? 0);
+  }, [hydrated, isDemo, profile, demoJourney]);
+  useEffect(() => {
+    if (isDemo && initialized.current && profile) actions.setProfile({ ...profile, ...p, location: location ?? "", placeTenure: tenure });
+  }, [p, location, tenure, isDemo]);
   const cityMatches = location ? [] : cityOptions(cityQuery);
   const total = 5;
   const Q = ({ children }: { children: React.ReactNode }) => <h1 className="font-display text-[28px] leading-tight">{children}</h1>;
@@ -51,6 +66,7 @@ function Onboarding() {
         <Wordmark className="text-xl" />
         <span className="w-9" />
       </div>
+      {isDemo && <p className="mt-3 text-xs text-muted-foreground">Demo · Maya’s profile</p>}
       {step < total && (
         <div className="mt-5 flex gap-1.5">
           {Array.from({ length: total }).map((_, i) => (
@@ -114,7 +130,7 @@ function Onboarding() {
             <div className="flex-1" />
             <div className="sticky bottom-0 -mx-5 mt-6 bg-gradient-to-t from-background via-background to-transparent px-5 pb-2 pt-4">
             <PrimaryButton disabled={!fieldSelection || (fieldSelection === "Other" && !otherField.trim())} onClick={() => {
-              setP((x) => ({ ...x, industry: fieldSelection === "Other" ? otherField.trim() : fieldSelection!, specialty: specialty.trim() || undefined, exploring: undefined }));
+              setP((x) => ({ ...x, industry: fieldSelection === "Other" ? otherField.trim() : fieldSelection ?? "", specialty: specialty.trim() || undefined, exploring: undefined }));
               setStep(2);
             }}>Continue</PrimaryButton>
             </div>
@@ -245,8 +261,9 @@ function Onboarding() {
               <PrimaryButton disabled={!location} onClick={() => {
                 if (!location) return;
                 actions.setProfile({ ...p, location, placeTenure: tenure } as Profile);
-                nav({ to: "/events/new" });
-              }}>Add my first event</PrimaryButton>
+                if (isDemo) void nav({ to: "/demo/event" });
+                else void nav({ to: "/events/new" });
+              }}>{isDemo ? "Continue to Maya’s event" : "Add my first event"}</PrimaryButton>
               {location && <button type="button" onClick={() => setStep(0)} className="mx-auto mt-2 block px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground">Edit answers</button>}
             </div>
           </>

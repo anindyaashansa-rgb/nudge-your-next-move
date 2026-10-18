@@ -24,7 +24,7 @@ export const Route = createFileRoute("/prep/$id")({
 function PrepPage() {
   const { id } = Route.useParams();
   const nav = useNavigate();
-  const { events, profile, hydrated, isDemo } = useNudge();
+  const { events, profile, hydrated, isDemo, demoJourney } = useNudge();
   const [alt, setAlt] = useState(0);
   const [saved, setSaved] = useState(false);
   const [deeperOpen, setDeeperOpen] = useState(false);
@@ -41,7 +41,8 @@ function PrepPage() {
   const opener = prep.openers[0] ?? "";
   const questions = prep.keepGoing.slice(0, 2);
   const deeper = prep.deeper;
-  const goHere = () => { actions.setActive(e.id); void nav({ to: "/room/$id", params: { id: e.id } }); };
+  const guided = isDemo && demoJourney?.mode === "guided";
+  const goHere = () => { actions.setActive(e.id); if (guided) void nav({ to: "/demo/during" }); else void nav({ to: "/room/$id", params: { id: e.id } }); };
 
   const header = <>
     <header className="flex items-center justify-between gap-3"><h1 className="font-display text-3xl leading-tight">Your quick prep</h1><ProfileLink /></header>
@@ -49,35 +50,6 @@ function PrepPage() {
     {!isDemo && <p role="status" className="mt-1 min-h-5 text-xs text-muted-foreground">{tailoring ? "Tailoring this to your event…" : ""}</p>}
     <p className="mt-3 text-sm italic text-muted-foreground">Take it one conversation at a time.</p>
   </>;
-
-  if (isDemo) return <Shell nav={false}>
-    <p className="mb-3 text-xs text-muted-foreground">{e.demoReflectionApproved ? "Fixed sample preparation · Maya’s approved reflection" : "Fixed sample preparation · Maya"}</p>
-    {header}
-    <div className="mt-6 space-y-5">
-      <section><CardLabel>Tonight’s aim</CardLabel><p className="text-[17px] font-medium leading-snug">{DEMO_STORY.goal}</p></section>
-      <section><CardLabel>How to start</CardLabel><p className="text-[15px] leading-relaxed">{DEMO_STORY.startTip}</p><p className="mb-1 mt-3 text-xs text-muted-foreground">If you need an opener:</p><PrepLine text={DEMO_STORY.opener} /></section>
-      <section><CardLabel>If they ask about you</CardLabel><PrepLine text={DEMO_STORY.intro} /></section>
-      {prep.knowBefore && prep.knowBefore.length > 0 && <section><CardLabel>Know before you go</CardLabel><ul className="list-disc space-y-1 pl-5 text-[15px] leading-snug">{prep.knowBefore.slice(0, 3).map((f) => <li key={f}>{f}</li>)}</ul></section>}
-      <section><CardLabel>Two questions to have ready</CardLabel><div className="space-y-3">{questions.map((q, i) => <div key={q}><p className="mb-1 text-xs text-muted-foreground">{i === 1 && prep.secondIsSpeaker ? "If you speak to a speaker" : "For someone you meet"}</p><PrepLine text={q} /></div>)}</div></section>
-      <section><CardLabel>Your first move</CardLabel><p className="text-[15px] leading-relaxed">{e.demoReflectionApproved ? DEMO_STORY.nextTime : DEMO_STORY.firstMove}</p>{!e.demoReflectionApproved && <><p className="mb-1 mt-3 text-xs text-muted-foreground">If you need words:</p><PrepLine quiet text={DEMO_STORY.firstMoveWords} /></>}</section>
-    </div>
-    {deeper && <div className="mt-6 border-t border-border pt-5">
-      {deeperOpen ? <div className="space-y-5">
-        <section><CardLabel>Your relevant angle</CardLabel><p className="text-[15px] leading-relaxed">{deeper.angle}</p></section>
-        <section><CardLabel>What to listen for</CardLabel><p className="text-[15px] leading-relaxed">{deeper.listenFor}</p></section>
-        <section><CardLabel>Who to look for</CardLabel><p className="text-[15px] leading-relaxed">{deeper.whoToLookFor}</p></section>
-        {deeper.speakerQuestions && deeper.speakerQuestions.length > 0 && <section><CardLabel>Deeper speaker prep</CardLabel><div className="space-y-2">{deeper.speakerQuestions.map((q) => <PrepLine key={q} quiet text={q} />)}</div>{deeper.speakerListen && <p className="mt-2 text-[15px] leading-relaxed">Listen for: {deeper.speakerListen}</p>}</section>}
-        <section><CardLabel>Exit line</CardLabel><PrepLine quiet text={deeper.exitLine} /></section>
-        <section><CardLabel>When to connect</CardLabel><p className="text-[15px] leading-relaxed">{deeper.whenToConnect}</p></section>
-        <section><CardLabel>Success for tonight</CardLabel><p className="text-[15px] leading-relaxed">{deeper.success}</p></section>
-      </div> :
-      <div className="text-center"><p className="text-sm text-muted-foreground">Have 3 more minutes?</p><GhostButton onClick={() => setDeeperOpen(true)} className="mt-1 inline-flex w-auto items-center gap-2 border-0 py-2 text-sm font-semibold text-primary"><Sparkles className="h-4 w-4" /> Go deeper</GhostButton></div>}
-    </div>}
-    <p className="mt-7 text-center text-xs text-muted-foreground">At the event?</p>
-    <PrimaryButton className="mt-2" onClick={goHere}>Help me with my next move</PrimaryButton>
-    <GhostButton className="mt-2 flex items-center justify-center gap-2 border-0 text-muted-foreground" onClick={() => { if (actions.updateEvent(e.id, { prep })) setSaved(true); }}>{saved ? <><Check className="h-4 w-4 text-primary" /> Saved</> : "Save prep"}</GhostButton>
-    <GhostButton className="mt-2 border-0 text-muted-foreground" onClick={() => void nav({ to: "/demo" })}>Back to Maya’s event</GhostButton>
-  </Shell>;
 
   const linkBtn = "inline-flex items-center gap-1.5 py-2 text-sm font-medium text-primary";
   const pickAim = (choice: string) => {
@@ -94,6 +66,8 @@ function PrepPage() {
 
   return (
     <Shell>
+      {guided && <p className="mb-3 text-xs font-semibold text-primary">1 of 3 · BEFORE</p>}
+      {isDemo && <p className="mb-3 text-xs text-muted-foreground">Fixed sample preparation · Maya</p>}
       {header}
 
       <div className="mt-6 space-y-3">
@@ -139,7 +113,7 @@ function PrepPage() {
         </Card>
         <Card className="[animation-delay:300ms] py-4">
           <CardLabel>Your first move</CardLabel>
-          <p className="text-[15px] leading-relaxed">{prep.firstMove ?? "Look for a small group with space for another person. Listen for a moment, then join when there's a natural pause."}</p>
+          <p className="text-[15px] leading-relaxed">{isDemo && e.demoReflectionApproved ? DEMO_STORY.nextTime : prep.firstMove ?? "Look for a small group with space for another person. Listen for a moment, then join when there's a natural pause."}</p>
           {prep.firstMoveWords && <><p className="mb-1 mt-3 text-xs text-muted-foreground">If you need words:</p><PrepLine quiet text={prep.firstMoveWords} /></>}
         </Card>
       </div>
@@ -163,7 +137,7 @@ function PrepPage() {
       </div>}
       <div className="mt-6 space-y-2.5">
         <p className="text-center text-xs text-muted-foreground">At the event?</p>
-        <PrimaryButton onClick={goHere}>Help me with my next move</PrimaryButton>
+        <PrimaryButton onClick={goHere}>{guided ? "Continue to the event" : "Help me with my next move"}</PrimaryButton>
         <GhostButton onClick={() => { if (actions.updateEvent(e.id, { prep })) setSaved(true); }} className="flex items-center justify-center gap-2 border-0 bg-transparent text-muted-foreground">
           {saved ? <><Check className="h-4 w-4 text-primary" /> Saved</> : "Save prep"}
         </GhostButton>

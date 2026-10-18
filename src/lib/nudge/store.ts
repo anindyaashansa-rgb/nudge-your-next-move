@@ -76,6 +76,11 @@ export function useNudge() {
 }
 
 export const actions = {
+  updateDemoJourney(patch: Partial<NonNullable<NudgeState["demoJourney"]>>) {
+    load();
+    if (!demo) return false;
+    return set({ ...state, demoJourney: { mode: "guided", ...state.demoJourney, ...patch } }, true);
+  },
   beginPrepTailoring(id: string, baseline: Prep) {
     return beginTailoring(id, baseline);
   },

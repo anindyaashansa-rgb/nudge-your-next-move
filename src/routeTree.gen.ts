@@ -19,6 +19,10 @@ import { Route as RoomRouteImport } from './routes/room'
 import { Route as ConversationsIdRouteImport } from './routes/conversations_.$id'
 import { Route as DemoIndexRouteImport } from './routes/demo.index'
 import { Route as DemoAfterRouteImport } from './routes/demo.after'
+import { Route as DemoDecisionRouteImport } from './routes/demo.decision'
+import { Route as DemoDuringRouteImport } from './routes/demo.during'
+import { Route as DemoEndRouteImport } from './routes/demo.end'
+import { Route as DemoEventRouteImport } from './routes/demo.event'
 import { Route as DemoFollowUpRouteImport } from './routes/demo.follow-up'
 import { Route as DemoNextTimeRouteImport } from './routes/demo.next-time'
 import { Route as EventsNewRouteImport } from './routes/events.new'
@@ -77,6 +81,26 @@ const DemoAfterRoute = DemoAfterRouteImport.update({
   path: '/after',
   getParentRoute: () => DemoRoute,
 } as any)
+const DemoDecisionRoute = DemoDecisionRouteImport.update({
+  id: '/decision',
+  path: '/decision',
+  getParentRoute: () => DemoRoute,
+} as any)
+const DemoDuringRoute = DemoDuringRouteImport.update({
+  id: '/during',
+  path: '/during',
+  getParentRoute: () => DemoRoute,
+} as any)
+const DemoEndRoute = DemoEndRouteImport.update({
+  id: '/end',
+  path: '/end',
+  getParentRoute: () => DemoRoute,
+} as any)
+const DemoEventRoute = DemoEventRouteImport.update({
+  id: '/event',
+  path: '/event',
+  getParentRoute: () => DemoRoute,
+} as any)
 const DemoFollowUpRoute = DemoFollowUpRouteImport.update({
   id: '/follow-up',
   path: '/follow-up',
@@ -123,6 +147,10 @@ export interface FileRoutesByFullPath {
   '/room': typeof RoomRouteWithChildren
   '/conversations/$id': typeof ConversationsIdRoute
   '/demo/after': typeof DemoAfterRoute
+  '/demo/decision': typeof DemoDecisionRoute
+  '/demo/during': typeof DemoDuringRoute
+  '/demo/end': typeof DemoEndRoute
+  '/demo/event': typeof DemoEventRoute
   '/demo/follow-up': typeof DemoFollowUpRoute
   '/demo/next-time': typeof DemoNextTimeRoute
   '/events/new': typeof EventsNewRoute
@@ -139,6 +167,10 @@ export interface FileRoutesByTo {
   '/profile': typeof ProfileRoute
   '/conversations/$id': typeof ConversationsIdRoute
   '/demo/after': typeof DemoAfterRoute
+  '/demo/decision': typeof DemoDecisionRoute
+  '/demo/during': typeof DemoDuringRoute
+  '/demo/end': typeof DemoEndRoute
+  '/demo/event': typeof DemoEventRoute
   '/demo/follow-up': typeof DemoFollowUpRoute
   '/demo/next-time': typeof DemoNextTimeRoute
   '/events/new': typeof EventsNewRoute
@@ -159,6 +191,10 @@ export interface FileRoutesById {
   '/room': typeof RoomRouteWithChildren
   '/conversations_/$id': typeof ConversationsIdRoute
   '/demo/after': typeof DemoAfterRoute
+  '/demo/decision': typeof DemoDecisionRoute
+  '/demo/during': typeof DemoDuringRoute
+  '/demo/end': typeof DemoEndRoute
+  '/demo/event': typeof DemoEventRoute
   '/demo/follow-up': typeof DemoFollowUpRoute
   '/demo/next-time': typeof DemoNextTimeRoute
   '/events/new': typeof EventsNewRoute
@@ -180,6 +216,10 @@ export interface FileRouteTypes {
     | '/room'
     | '/conversations/$id'
     | '/demo/after'
+    | '/demo/decision'
+    | '/demo/during'
+    | '/demo/end'
+    | '/demo/event'
     | '/demo/follow-up'
     | '/demo/next-time'
     | '/events/new'
@@ -196,6 +236,10 @@ export interface FileRouteTypes {
     | '/profile'
     | '/conversations/$id'
     | '/demo/after'
+    | '/demo/decision'
+    | '/demo/during'
+    | '/demo/end'
+    | '/demo/event'
     | '/demo/follow-up'
     | '/demo/next-time'
     | '/events/new'
@@ -215,6 +259,10 @@ export interface FileRouteTypes {
     | '/room'
     | '/conversations_/$id'
     | '/demo/after'
+    | '/demo/decision'
+    | '/demo/during'
+    | '/demo/end'
+    | '/demo/event'
     | '/demo/follow-up'
     | '/demo/next-time'
     | '/events/new'
@@ -309,6 +357,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DemoAfterRouteImport
       parentRoute: typeof DemoRoute
     }
+    '/demo/decision': {
+      id: '/demo/decision'
+      path: '/decision'
+      fullPath: '/demo/decision'
+      preLoaderRoute: typeof DemoDecisionRouteImport
+      parentRoute: typeof DemoRoute
+    }
+    '/demo/during': {
+      id: '/demo/during'
+      path: '/during'
+      fullPath: '/demo/during'
+      preLoaderRoute: typeof DemoDuringRouteImport
+      parentRoute: typeof DemoRoute
+    }
+    '/demo/end': {
+      id: '/demo/end'
+      path: '/end'
+      fullPath: '/demo/end'
+      preLoaderRoute: typeof DemoEndRouteImport
+      parentRoute: typeof DemoRoute
+    }
+    '/demo/event': {
+      id: '/demo/event'
+      path: '/event'
+      fullPath: '/demo/event'
+      preLoaderRoute: typeof DemoEventRouteImport
+      parentRoute: typeof DemoRoute
+    }
     '/demo/follow-up': {
       id: '/demo/follow-up'
       path: '/follow-up'
@@ -363,6 +439,10 @@ declare module '@tanstack/react-router' {
 
 interface DemoRouteChildren {
   DemoAfterRoute: typeof DemoAfterRoute
+  DemoDecisionRoute: typeof DemoDecisionRoute
+  DemoDuringRoute: typeof DemoDuringRoute
+  DemoEndRoute: typeof DemoEndRoute
+  DemoEventRoute: typeof DemoEventRoute
   DemoFollowUpRoute: typeof DemoFollowUpRoute
   DemoNextTimeRoute: typeof DemoNextTimeRoute
   DemoIndexRoute: typeof DemoIndexRoute
@@ -370,6 +450,10 @@ interface DemoRouteChildren {
 
 const DemoRouteChildren: DemoRouteChildren = {
   DemoAfterRoute: DemoAfterRoute,
+  DemoDecisionRoute: DemoDecisionRoute,
+  DemoDuringRoute: DemoDuringRoute,
+  DemoEndRoute: DemoEndRoute,
+  DemoEventRoute: DemoEventRoute,
   DemoFollowUpRoute: DemoFollowUpRoute,
   DemoNextTimeRoute: DemoNextTimeRoute,
   DemoIndexRoute: DemoIndexRoute,

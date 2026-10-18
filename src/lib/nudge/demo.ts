@@ -1,5 +1,6 @@
 import { fallbackPrep } from "./content";
 import type { NudgeCard, NudgeState, Profile } from "./types";
+import type { RoomNudge } from "./room-content";
 
 export const DEMO_EVENT_ID = "shebuilds-sample";
 
@@ -10,7 +11,7 @@ export const DEMO_EVENT = {
   endDateTime: "2026-10-21T21:00",
   timingVersion: 1 as const,
   venue: "CIC Warsaw, Varso Place, Chmielna 73, Warsaw",
-  topic: "Product; AI; Responsible AI",
+  topic: "AI Product; Reliability; Responsible AI",
   language: "English",
   networkingText: "19:30–21:00",
   registrationText: "17:30–18:00",
@@ -33,27 +34,27 @@ Topics: responsible AI, guardrails, experimentation, reliability
 
 export const DEMO_STORY = {
   name: "Maya",
-  goal: "Have one useful conversation about how AI is changing product work and notice where your interests might fit.",
+  goal: "Have one useful conversation about how AI is changing product work, and notice where your interests might fit.",
   startTip: "Start with something you already share: the session, the event, or what’s happening around you.",
   opener: "What brought you to this event?",
   intro: "I’m figuring out my next step around product and fintech, and I’ve been getting more interested in AI product work.",
   questions: ["Are you already working with AI in your product, or mostly exploring it?", "Marta, which product skills become most important when moving an AI prototype into production?"],
   knowBefore: [
-    "18:10 · From AI Prototype to Production — Marta Kowalska, Head of Product, Nova Labs: reliability, evaluation, user trust.",
-    "18:40 · Building AI Products People Can Trust — Daniel Meyer, AI Product Lead, Flowbit: responsible AI, guardrails, experimentation, reliability.",
-    "Q&A 19:10–19:30 · Open networking 19:30–21:00. Speakers and companies are fictional samples.",
+    "Prototype → production: Marta will discuss reliability, evaluation, and user trust.",
+    "Responsible AI: Daniel will cover guardrails and the balance between experimentation and reliability.",
+    "Conversation fuel: listen for one point you agree with, disagree with, or want an example of.",
   ],
   firstMove: "Look for a small group with space for another person. Listen for a moment, then join when there’s a natural pause.",
   firstMoveWords: "Mind if I join?",
-  note: "Met Lena, who works in fintech product. We talked about my AI project. She said she’d like to see it when it’s ready.",
-  discussed: "AI product + fintech",
+  note: "We talked about AI reliability and my project. She said she’d like to see it when it’s ready.",
+  discussed: "AI reliability and Maya’s project",
   interest: "She’d be interested in seeing the project when it’s ready.",
-  commitment: "No explicit promise recorded.",
-  nextStep: "Share it when you’re ready, if you’d like to.",
-  draft: "Hi Lena, it was great meeting you at Product & AI Community Night and talking about fintech and AI product work. I’m still working on the project we discussed — happy to share it once it’s ready.",
+  commitment: "No explicit commitment recorded.",
+  nextStep: "Share the project when it’s ready, if Maya wants to.",
+  draft: "Hi Lena, it was great meeting you at Product & AI Community Night and talking about AI reliability and product work. I’m still working on the project we discussed and would be happy to share it once it’s ready.",
   reflection: "Maya found it easier to start conversations immediately after a session than during an unstructured break.",
   worked: "Talking immediately after a session felt easier.",
-  nextTime: "Start your first conversation within five minutes of a session ending.",
+  nextTime: "Start the first conversation near the transition after a session.",
   deeper: {
     angle: "Your interest in AI gives you an easy way into conversations about how it's changing product work in practice.",
     listenFor: "Listen for one concrete example of where AI reliability became difficult in practice. That gives you something specific to ask about later.",
@@ -76,20 +77,34 @@ export const DEMO_SMALLER_GROUP: NudgeCard = {
   why: "Just get comfortable in the space.",
 };
 
-export function createDemoState(): NudgeState {
-  const profile: Profile = {
-    stage: "In transition",
-    industry: "Product",
-    exploring: "AI & Data",
-    goal: "Explore jobs & career opportunities",
-    challenges: ["Joining an existing group", "Following up afterward"],
-    location: "Warsaw, Poland",
-    feeling: "",
-    intro: DEMO_STORY.intro,
+export const DEMO_PROFILE: Profile = {
+  stage: "In transition", industry: "Product", specialty: "Fintech",
+  goal: "Explore career opportunities", challenges: ["Joining an existing group", "Following up afterward"],
+  location: "Warsaw, Poland", placeTenure: "Just getting started", feeling: "", intro: DEMO_STORY.intro,
+};
+
+export function demoGroupNudge(level: number, strategy: number): RoomNudge {
+  if (level > 0) return {
+    nextMove: level === 1 ? "Move closer to the networking area and notice where conversations begin and end. You don’t need to join one yet." : "Choose one possible opening from where you are. You don’t need to move or speak yet.",
+    cue: "No conversation needed yet. Just notice a possible opening.", example: null, forNow: "Choosing one possible opening is enough.",
   };
+  if (strategy % 2 === 1) return {
+    nextMove: "Instead of joining a group, wait for people to move between sessions and start with one person nearby.",
+    cue: "Use the transition itself as shared context.", example: "What did you think of that session?", forNow: "One short conversation is enough.",
+  };
+  return {
+    nextMove: "Look for a pair or small group with space for another person. Listen briefly, then move closer when there’s a natural pause.",
+    cue: "Use what they’re already discussing rather than beginning with a formal introduction.", example: "Were you talking about the last session?",
+    forNow: "Your only job is to enter the conversation. You don’t need to carry it.",
+  };
+}
+
+export function createDemoState(): NudgeState {
+  const profile: Profile = { ...DEMO_PROFILE, challenges: [...(DEMO_PROFILE.challenges ?? [])] };
   const prep = fallbackPrep(profile, "Meetup");
   return {
     profile,
+    demoJourney: { mode: "guided", onboardingStep: 0 },
     activeEventId: DEMO_EVENT_ID,
     events: [{
       id: DEMO_EVENT_ID,
@@ -102,6 +117,7 @@ export function createDemoState(): NudgeState {
       createdAt: 0,
       prep: {
         ...prep,
+        goalTonight: DEMO_STORY.goal,
         anchors: [DEMO_STORY.intro],
         openers: [DEMO_STORY.opener],
         keepGoing: [...DEMO_STORY.questions],
@@ -121,6 +137,6 @@ export function canonicalDemoState(state: NudgeState): NudgeState {
   const canonical = createDemoState().events[0];
   if (!canonical?.prep) return state;
   const prep = canonical.prep;
-  return { ...state, events: state.events.map((event) => event.id === DEMO_EVENT_ID
-    ? { ...event, ...DEMO_EVENT, prep } : event) };
+  return { ...state, demoJourney: state.demoJourney ?? { mode: "guided", onboardingStep: 0 }, events: state.events.map((event) => event.id === DEMO_EVENT_ID
+    ? { ...event, ...DEMO_EVENT, prep: { ...prep, ...event.prep } } : event) };
 }

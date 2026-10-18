@@ -4,10 +4,14 @@ import { CONNECTION_STATUSES, validCapture } from "@/lib/nudge/conversation-capt
 import type { ConnectionStatus } from "@/lib/nudge/types";
 import { GhostButton, PrimaryButton } from "./ui";
 
-export function ConversationCaptureScreen({ eventId, onBack }: { eventId: string; onBack: () => void }) {
-  const [name, setName] = useState("");
-  const [note, setNote] = useState("");
-  const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus | null>(null);
+export function ConversationCaptureScreen({ eventId, onBack, initial, onContinue }: {
+  eventId: string; onBack: () => void;
+  initial?: { name: string; note: string; connectionStatus: ConnectionStatus | null } | undefined;
+  onContinue?: (() => void) | undefined;
+}) {
+  const [name, setName] = useState(initial?.name ?? "");
+  const [note, setNote] = useState(initial?.note ?? "");
+  const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus | null>(initial?.connectionStatus ?? null);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
   const input = { name, note, connectionStatus };
@@ -26,7 +30,7 @@ export function ConversationCaptureScreen({ eventId, onBack }: { eventId: string
     <form className="mt-6 space-y-5" onSubmit={(e) => {
       e.preventDefault();
       if (!validCapture(input)) return;
-      if (actions.captureConversation(eventId, input)) { setError(""); setSaved(true); }
+      if (actions.captureConversation(eventId, input)) { setError(""); if (onContinue) onContinue(); else setSaved(true); }
       else setError("Couldn’t save on this device. Your note is still here — please try again.");
     }}>
       <div>
@@ -44,7 +48,7 @@ export function ConversationCaptureScreen({ eventId, onBack }: { eventId: string
         </div>
       </fieldset>
       {error && <p role="alert" className="text-sm text-muted-foreground">{error}</p>}
-      <PrimaryButton type="submit" disabled={!validCapture(input)} className="min-h-11 px-3 text-sm">Save and get back to the event</PrimaryButton>
+      <PrimaryButton type="submit" disabled={!validCapture(input)} className="min-h-11 px-3 text-sm">{onContinue ? "Save and continue" : "Save and get back to the event"}</PrimaryButton>
     </form>
     <GhostButton className="mt-2 min-h-11 border-0 bg-transparent text-sm text-muted-foreground" onClick={onBack}>Back to the event</GhostButton>
   </section>;
