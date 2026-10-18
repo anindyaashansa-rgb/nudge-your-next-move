@@ -11,9 +11,9 @@ export const Route = createFileRoute("/prep/$id")({
   head: () => ({
     meta: [
       { title: "Your quick prep — Nudge" },
-      { name: "description", content: "Your goal, an opener and a first move, ready in about a minute." },
+      { name: "description", content: "Prepare quickly with your chosen aim, an opener and a manageable first move." },
       { property: "og:title", content: "Your quick prep — Nudge" },
-      { property: "og:description", content: "Your goal, an opener and a first move, ready in about a minute." },
+      { property: "og:description", content: "Prepare quickly with your chosen aim, an opener and a manageable first move." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

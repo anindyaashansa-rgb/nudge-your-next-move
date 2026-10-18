@@ -1,10 +1,10 @@
 # Nudge copy and onboarding
 
 ## P1 consistency and UX
-- [ ] Reorder optional deeper prep before the live CTA and secondary save.
-- [ ] Show nonblocking tailoring status and preserve edits, expanded content and saved state.
-- [ ] Remove stale prep time promises.
-- [ ] Unify the fictional demo event and label illustrative After outputs honestly.
+- [x] Reorder optional deeper prep before the live CTA and secondary save.
+- [x] Show nonblocking tailoring status and preserve edits, expanded content and saved state.
+- [x] Remove stale prep time promises.
+- [x] Unify the fictional demo event and label illustrative After outputs honestly.
 - [ ] Run async regression tests and mobile/demo flow checks.
 
 ## P0 correctness
