@@ -92,7 +92,7 @@ export function PrimaryButton({ className, ...p }: React.ButtonHTMLAttributes<HT
     <button
       {...p}
       className={cn(
-        "w-full rounded-2xl bg-primary px-6 py-4 text-base font-semibold text-primary-foreground shadow-soft transition-all active:scale-[0.98] disabled:opacity-40",
+        "w-full rounded-2xl bg-primary px-6 py-4 text-base font-semibold text-primary-foreground shadow-soft transition-all active:scale-[0.98] disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring",
         className,
       )}
     />
@@ -103,7 +103,7 @@ export function GhostButton({ className, ...p }: React.ButtonHTMLAttributes<HTML
   return (
     <button
       {...p}
-      className={cn("w-full rounded-2xl border border-border bg-card px-6 py-3.5 text-[15px] font-medium transition-all active:scale-[0.98]", className)}
+      className={cn("w-full rounded-2xl border border-border bg-card px-6 py-3.5 text-[15px] font-medium transition-all active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring", className)}
     />
   );
 }
@@ -118,18 +118,30 @@ export function CardLabel({ children }: { children: ReactNode }) {
 
 export function CopyButton({ text }: { text: string }) {
   const [done, setDone] = useState(false);
+  const [failed, setFailed] = useState(false);
   return (
-    <button
-      aria-label="Copy"
-      onClick={() => {
-        navigator.clipboard?.writeText(text);
-        setDone(true);
-        setTimeout(() => setDone(false), 1400);
+    <span className="inline-flex shrink-0 flex-col items-end">
+    <GhostButton
+      aria-label={done ? "Copied" : "Copy"}
+      title={done ? "Copied" : "Copy"}
+      onClick={async () => {
+        setFailed(false);
+        setDone(false);
+        try {
+          if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
+          await navigator.clipboard.writeText(text);
+          setDone(true);
+          setTimeout(() => setDone(false), 1400);
+        } catch {
+          setFailed(true);
+        }
       }}
-      className="inline-flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted"
+      className="inline-flex h-11 w-11 items-center justify-center rounded-full border-0 bg-transparent p-0 text-muted-foreground transition hover:bg-muted"
     >
       {done ? <Check className="h-4 w-4 text-primary" /> : <Copy className="h-4 w-4" />}
-    </button>
+    </GhostButton>
+    {failed && <span role="status" className="max-w-36 text-right text-xs text-muted-foreground">Couldn’t copy. Select the text to copy it.</span>}
+    </span>
   );
 }
 
