@@ -9,7 +9,8 @@ const now = new Date(2026, 9, 18, 12);
 describe("confirmed timing", () => {
   it.each(["Next Thursday", "21 October", "10/11/2026", "31 February 2026"])("leaves ambiguous or invalid legacy wording unknown: %s", (dateText) => {
     const original = event({ dateText });
-    expect(migrateEventTiming(original)).toEqual(original);
+    expect(migrateEventTiming(original)).toEqual({ ...original, timingVersion: 1 });
+    expect(migrateEventTiming(original).startDateTime).toBeUndefined();
     expect(eventSection(original, now)).toBe("Upcoming");
   });
   it("migrates a full date and explicit range without changing original text or inventing timezone", () => {
@@ -35,6 +36,12 @@ describe("confirmed timing", () => {
   it("rejects invented AI timing when the original source has no year", () => {
     const facts = normalizeEventFacts({ name: "Event A", dateText: "21 October", venue: null, topic: null, language: null, format: null, languageEvidence: null, formatEvidence: null, startDateTime: "2026-10-21", endDateTime: null, timingEvidence: "21 October 2026" }, "Event A, 21 October");
     expect(confirmedEvent(facts, {})?.startDateTime).toBeUndefined();
+  });
+  it("never remigrates a rejected AI-invented date after confirmation and reload", () => {
+    const facts = normalizeEventFacts({ name: "Event A", dateText: "21 October 2026", venue: null, topic: null, language: null, format: null, languageEvidence: null, formatEvidence: null, startDateTime: "2026-10-21", endDateTime: null, timingEvidence: "21 October 2026" }, "Event A, 21 October");
+    const confirmed = confirmedEvent(facts, {});
+    expect(confirmed?.startDateTime).toBeUndefined();
+    expect(migrateEventTiming(event(JSON.parse(JSON.stringify(confirmed))))).not.toHaveProperty("startDateTime");
   });
   it("rejects invalid machine dates and never infers an overnight end", () => {
     expect(machineDate("2026-02-31T18:00")).toBeUndefined();

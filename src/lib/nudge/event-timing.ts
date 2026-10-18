@@ -42,9 +42,9 @@ export function timingFromText(raw?: string): EventTiming {
 }
 
 export function migrateEventTiming(event: NudgeEvent): NudgeEvent {
-  if (event.startDateTime !== undefined || event.endDateTime !== undefined) return event;
+  if (event.timingVersion === 1 || event.startDateTime !== undefined || event.endDateTime !== undefined) return event;
   const timing = timingFromText(event.dateText || event.date);
-  return timing.startDateTime ? { ...event, ...timing } : event;
+  return { ...event, ...timing, timingVersion: 1 };
 }
 
 /** Calendar day in an explicitly supplied offset; otherwise retain local calendar semantics. */

@@ -60,7 +60,7 @@ export function eventSource(text: string) {
 
 export function normalizeEventFacts(value: unknown, sourceText?: string): EventFacts {
   const parsed = eventFactsSchema.parse(value);
-  const facts = { ...EMPTY_EVENT };
+  const facts: EventFacts = { ...EMPTY_EVENT, startDateTime: undefined, endDateTime: undefined };
   for (const { key } of EVENT_FIELDS) facts[key] = parsed[key]?.trim() ?? "";
   facts.format = parsed.format?.trim() ?? "";
   const evidenceKeys = { language: "languageEvidence", format: "formatEvidence", networkingText: "networkingEvidence", registrationText: "registrationEvidence" } as const;
@@ -76,6 +76,10 @@ export function normalizeEventFacts(value: unknown, sourceText?: string): EventF
       facts.startDateTime = supported.startDateTime;
       if (parsed.endDateTime === supported.endDateTime && supported.endDateTime) facts.endDateTime = supported.endDateTime;
     }
+  }
+  // A literal source-backed dateText is also evidence, never an AI-invented full date.
+  if (!facts.startDateTime && facts.dateText && (sourceText === undefined || sourceText.includes(facts.dateText))) {
+    Object.assign(facts, timingFromText(facts.dateText));
   }
   return facts;
 }
@@ -96,8 +100,8 @@ export function confirmedEvent(facts: EventFacts, source: { sourceText?: string 
     name,
     type: "Other",
     dateText: facts.dateText.trim() || undefined,
-    ...timingFromText(facts.dateText),
-    ...(facts.startDateTime ? { startDateTime: facts.startDateTime, endDateTime: facts.endDateTime } : {}),
+    ...(Object.prototype.hasOwnProperty.call(facts, "startDateTime") ? { startDateTime: facts.startDateTime, endDateTime: facts.endDateTime } : timingFromText(facts.dateText)),
+    timingVersion: 1 as const,
     venue: facts.venue.trim() || undefined,
     topic: facts.topic.trim() || undefined,
     language: facts.language.trim() || undefined,

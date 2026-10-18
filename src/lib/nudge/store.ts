@@ -130,7 +130,7 @@ export const actions = {
     const existing = state.events.find((event) => event.id === id);
     if (!existing) return false;
     if (Object.prototype.hasOwnProperty.call(patch, "dateText") && patch.dateText !== existing.dateText) {
-      patch = { ...patch, startDateTime: undefined, endDateTime: undefined, ...timingFromText(patch.dateText) };
+      patch = { ...patch, startDateTime: undefined, endDateTime: undefined, ...timingFromText(patch.dateText), timingVersion: 1 };
     }
     return set({ ...state, events: state.events.map((e) => (e.id === id ? { ...e, ...patch, id: e.id, createdAt: e.createdAt } : e)) }, true);
   },
