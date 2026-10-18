@@ -1,5 +1,12 @@
 # Nudge copy and onboarding
 
+## P0 correctness
+- [ ] Remove voice functionality while preserving Copy.
+- [ ] Require deliberate active-event selection for Prep/Nudge and preserve it across tabs.
+- [ ] Verify explicit event-filtered Conversations and unfiltered global entry.
+- [ ] Use confirmed machine timing, conservative legacy migration and user edit overrides.
+- [ ] Add first-use AI disclosure and run regression and browser checks.
+
 ## Events list refinement
 - [x] Group confirmed dates and show compact cards with contextual actions and explicit goals.
 - [x] Add in-screen event details, same-record edits, confirmed deletion, and event-scoped Conversations access.
