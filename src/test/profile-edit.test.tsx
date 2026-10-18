@@ -61,12 +61,24 @@ describe("current profile editing", () => {
     const id = actions.addEvent({ name: "Saved event", type: "Meetup" });
     actions.captureConversation(id, { name: "Lena", note: "Saved note", connectionStatus: null });
     const original = localStorage.getItem("nudge.v1");
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     render(<ProfilePage />);
     tap("Reset Nudge data");
     expect(localStorage.getItem("nudge.v1")).toBe(original);
-    confirm.mockReturnValue(true);
+    tap("Cancel");
+    expect(localStorage.getItem("nudge.v1")).toBe(original);
     tap("Reset Nudge data");
+    tap("Reset data");
     expect(read()).toEqual({ profile: null, events: [], activeEventId: null });
+  });
+  it("does not leave Profile or claim a reset when browser storage refuses the write", () => {
+    actions.setProfile(DEMO_PROFILE);
+    const original = localStorage.getItem("nudge.v1");
+    render(<ProfilePage />);
+    tap("Reset Nudge data");
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("Blocked"); });
+    tap("Reset data");
+    expect(localStorage.getItem("nudge.v1")).toBe(original);
+    expect(navigate).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toBeTruthy();
   });
 });

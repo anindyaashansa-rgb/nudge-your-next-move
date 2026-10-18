@@ -32,3 +32,5 @@
 
 - Profile editing uses an explicit onboarding edit search flag to prefill current resolved answers and save back to Profile; fresh setup and guided demo keep their existing entry and completion behavior.
 - Shared after-content helpers own review evidence validation, prompts and status labels; use the existing AI boundary and same event-owned captures with source-note and demo checks to prevent stale confirmation writes.
+- Keep the MVP privacy notice in its own content route linked from Profile; describe implemented data flows rather than unsupported legal assurances.
+- Real-data reset belongs to the Nudge store and requires successful browser persistence before clearing live state or transient tailoring jobs; this prevents false deletion success and leaves demo definitions intact.

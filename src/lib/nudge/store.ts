@@ -179,7 +179,18 @@ export const actions = {
     return set({ ...state, activeEventId: id }, true);
   },
   reset() {
+    load();
+    if (demo) return false;
+    let previousTheme: string | null;
+    try {
+      previousTheme = localStorage.getItem("nudge.theme");
+      localStorage.removeItem("nudge.theme");
+    } catch { return false; }
+    if (!set(EMPTY, true)) {
+      try { if (previousTheme !== null) localStorage.setItem("nudge.theme", previousTheme); } catch { /* storage remains unavailable */ }
+      return false;
+    }
     clearTailoring();
-    set(EMPTY);
+    return true;
   },
 };
