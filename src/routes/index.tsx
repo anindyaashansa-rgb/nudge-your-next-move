@@ -1,8 +1,8 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, Calendar, Compass, MapPin, NotebookPen, Plus } from "lucide-react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Calendar, Compass, NotebookPen } from "lucide-react";
 import { actions, useNudge } from "@/lib/nudge/store";
-import { shortTarget } from "@/lib/nudge/content";
-import { Card, GhostButton, PrimaryButton, ProfileLink, Shell, Wordmark } from "@/components/nudge/ui";
+import { EventsList } from "@/components/nudge/events-list";
+import { GhostButton, PrimaryButton, ProfileLink, Shell, Wordmark } from "@/components/nudge/ui";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -28,37 +28,7 @@ function Index() {
         <Wordmark />
         <ProfileLink />
       </header>
-      <h1 className="mt-8 font-display text-3xl leading-tight">Your events</h1>
-      <p className="mt-1 text-muted-foreground">One or two good conversations is enough.</p>
-
-      {!isDemo && <Link to="/events/new" className="mt-6 flex items-center gap-3 rounded-3xl border-2 border-dashed border-primary/40 bg-primary/5 p-5 text-primary transition active:scale-[0.98]">
-        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground"><Plus className="h-5 w-5" /></span>
-        <span className="font-semibold">Add an event</span>
-      </Link>}
-
-      <div className="mt-4 space-y-3">
-        {events.map((e) => (
-          <Card key={e.id} className="p-0">
-            <Link to="/prep/$id" params={{ id: e.id }} className="block p-5">
-              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{e.type}</p>
-              <p className="mt-1 text-lg font-semibold leading-snug">{e.name}</p>
-              {e.isSample && <p className="mt-1 text-xs text-muted-foreground">Fictional sample event</p>}
-              <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                {e.date && <span className="inline-flex items-center gap-1"><Calendar className="h-3.5 w-3.5" />{new Date(e.date).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</span>}
-                {e.venue && <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{e.venue}</span>}
-              </div>
-              <div className="mt-3 flex items-center justify-between">
-                <span className="rounded-full bg-muted px-3 py-1 text-xs">Target: {shortTarget(e.target)}</span>
-                {e.steps > 0 && <span className="text-xs text-primary">{e.steps} step{e.steps > 1 ? "s" : ""} taken</span>}
-              </div>
-            </Link>
-            <Link to="/room/$id" params={{ id: e.id }} className="flex items-center justify-between border-t border-border px-5 py-3.5 text-sm font-semibold text-primary">
-              I'm here — give me a nudge <ArrowRight className="h-4 w-4" />
-            </Link>
-          </Card>
-        ))}
-        {events.length === 0 && <p className="pt-6 text-center text-sm text-muted-foreground">No events yet.</p>}
-      </div>
+      <EventsList events={events} isDemo={isDemo} />
     </Shell>
   );
 }
