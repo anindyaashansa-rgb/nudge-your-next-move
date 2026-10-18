@@ -1,8 +1,8 @@
 # Nudge copy and onboarding
 
 ## Demo introduction and During continuity
-- [ ] Replace only the introduction and clarify guided During entry and first tile choice.
-- [ ] Verify requested path, one-tap fixed output, unchanged real/explore behavior and 375/390/430px layouts.
+- [x] Replace only the introduction and clarify guided During entry and first tile choice.
+- [x] Verify requested path, one-tap fixed output, unchanged real/explore behavior and 375/390/430px layouts.
 
 ## Compact Profile presentation
 - [x] Compact Profile context and Settings rows without changing data, actions or navigation.
