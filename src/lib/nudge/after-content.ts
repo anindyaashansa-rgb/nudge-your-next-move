@@ -27,7 +27,7 @@ export function validateReview(raw: unknown, note: string): ReviewFields {
   for (const key of fields) if (typeof value[key] !== "string" || !(value[key] as string).trim() || (value[key] as string).length > 1500) throw new Error("The review was incomplete. Please try again.");
   const result = Object.fromEntries(fields.map((key) => [key, (value[key] as string).trim()])) as ReviewFields;
   const evidence = typeof value["commitmentEvidence"] === "string" ? value["commitmentEvidence"].trim() : "";
-  const explicit = /\bI\s+(?:(?:told|said to)\s+(?:him|her|them|[A-Z][a-z]+)\s+(?:that\s+)?I['’]d|promised\s+(?:to|I['’]d)|agreed\s+to|said\s+I['’]d|will|['’]ll)\s+/i;
+  const explicit = /\b(?:I['’]ll|I\s+(?:(?:told|said to)\s+(?:him|her|them|[A-Z][a-z]+)\s+(?:that\s+)?I['’]d|promised\s+(?:to|I['’]d)|agreed\s+to|said\s+I['’]d|will))\s+/i;
   if (!evidence || !normalized(note).includes(normalized(evidence)) || !explicit.test(evidence) || /\b(?:did not|didn't|never|not sure|maybe|might|could|if)\b/i.test(evidence)) {
     result.commitment = NO_COMMITMENT;
     if (!/\b(?:could|might|if you want|if you'd like|optional)\b/i.test(result.possibleNextStep)) result.possibleNextStep = "Consider whether you want to continue the conversation.";

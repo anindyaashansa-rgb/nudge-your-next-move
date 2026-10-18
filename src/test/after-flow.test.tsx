@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ConversationAfter } from "@/components/nudge/conversation-after";
 import { actions, useNudge } from "@/lib/nudge/store";
 import { NO_COMMITMENT } from "@/lib/nudge/after-content";
+import { DEMO_EVENT_ID, DEMO_STORY } from "@/lib/nudge/demo";
 const generate = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/nudge/ai.functions", () => ({ aiGenerate: generate }));
 vi.mock("@tanstack/react-router", () => ({ Link: () => null }));
@@ -45,4 +46,16 @@ it("does not confirm stale source notes or write real reviews into demo state", 
   actions.editConversation(eventId, capture.id, "Changed source"); expect(actions.saveConversationReview(eventId, capture.id, { ...review, confirmedAt: 1 }, capture.note, false)).toBe(false);
   actions.startDemo(); expect(actions.updateConversation(eventId, capture.id, { followUp: { status: "done" } }, false)).toBe(false);
   await waitFor(() => expect(read().review).toBeUndefined());
+});
+it("reviews and saves fixed demo outputs without AI or changing real storage", async () => {
+  const original = localStorage.getItem("nudge.v1"); actions.startDemo();
+  actions.captureConversation(DEMO_EVENT_ID, { name: "Lena", note: DEMO_STORY.note, connectionStatus: "LinkedIn" });
+  render(<Page />); tap("Review conversation"); await screen.findByRole("button", { name: "Looks right" }); tap("Looks right"); tap("Yes, I’d like to follow up"); await screen.findByLabelText("Follow-up draft"); tap("Save draft");
+  expect(generate).not.toHaveBeenCalled(); expect(localStorage.getItem("nudge.v1")).toBe(original);
+  expect(JSON.parse(sessionStorage.getItem("nudge.demo.v1") ?? "{}").events[0].conversations[0].followUp.status).toBe("draft_ready");
+});
+it("does not confirm a review when saving fails", async () => {
+  render(<Page />); tap("Review conversation"); await screen.findByRole("button", { name: "Looks right" });
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("Full"); });
+  tap("Looks right"); expect(read().review).toBeUndefined(); expect(screen.queryByRole("button", { name: "Yes, I’d like to follow up" })).toBeNull();
 });
