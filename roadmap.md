@@ -1,5 +1,10 @@
 # Nudge copy and onboarding
 
+## Focused privacy and data controls
+- [ ] Add compact Privacy entry, plain-language notice and subtle conversation-note helper.
+- [ ] Verify/fix real-state reset, edit/delete persistence, AI confirmation and demo isolation.
+- [ ] Run acceptance checks and phone layouts; report actual storage/AI context and unverified legal/provider facts.
+
 ## Demo introduction and During continuity
 - [x] Replace only the introduction and clarify guided During entry and first tile choice.
 - [x] Verify requested path, one-tap fixed output, unchanged real/explore behavior and 375/390/430px layouts.
@@ -33,7 +38,7 @@
 - [x] Add guided event/during transitions, After review, follow-up decision, optional reflection and completion.
 - [x] Preserve isolated demo state through reload, explore and restart without touching real records.
 - [x] Verify the golden path, alternative choices, mobile layouts and real-user regressions without live AI.
-- Privacy fixes remain paused at the user's request (waiting for permission to resume).
+- Focused privacy controls resumed under the user's new brief; legal/provider verification remains external.
 
 ## P1 consistency and UX
 - [x] Reorder optional deeper prep before the live CTA and secondary save.

@@ -39,7 +39,8 @@ export function ConversationCaptureScreen({ eventId, onBack, initial, onContinue
       </div>
       <div>
         <label htmlFor="capture-note" className="mb-2 block text-sm font-medium">What do you want to remember?</label>
-        <textarea id="capture-note" required rows={4} placeholder="Anything useful — what you talked about, something they mentioned, an idea, or what you said you’d do…" value={note} onChange={(e) => setNote(e.target.value)} className="w-full resize-y rounded-xl border border-input bg-card px-4 py-3 text-base leading-relaxed outline-none placeholder:text-muted-foreground focus:border-primary" />
+        <textarea id="capture-note" aria-describedby="capture-note-privacy" required rows={4} placeholder="Anything useful — what you talked about, something they mentioned, an idea, or what you said you’d do…" value={note} onChange={(e) => setNote(e.target.value)} className="w-full resize-y rounded-xl border border-input bg-card px-4 py-3 text-base leading-relaxed outline-none placeholder:text-muted-foreground focus:border-primary" />
+        <p id="capture-note-privacy" className="mt-1.5 text-xs leading-relaxed text-muted-foreground">Keep notes brief. Avoid adding sensitive or confidential information.</p>
       </div>
       <fieldset>
         <legend className="mb-2 text-sm font-medium">Connected already? <span className="ml-1 text-xs font-normal text-muted-foreground">Optional</span></legend>

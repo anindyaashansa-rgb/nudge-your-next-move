@@ -1,8 +1,9 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Moon, Sun } from "lucide-react";
+import { ChevronRight, Moon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
 import { actions, useNudge } from "@/lib/nudge/store";
-import { GhostButton, Shell, Wordmark } from "@/components/nudge/ui";
+import { GhostButton, PrimaryButton, Shell, Wordmark } from "@/components/nudge/ui";
+import { AlertDialog, AlertDialogContent, AlertDialogTitle, AlertDialogDescription, AlertDialogCancel } from "@/components/ui/alert-dialog";
 
 import { challengeDisplay } from "@/lib/nudge/content";
 
@@ -24,6 +25,8 @@ function ProfilePage() {
   const { profile, isDemo } = useNudge();
   const nav = useNavigate();
   const [dark, setDark] = useState(false);
+  const [resetting, setResetting] = useState(false);
+  const [resetError, setResetError] = useState("");
   useEffect(() => setDark(document.documentElement.classList.contains("dark")), []);
   const toggle = () => {
     const n = !dark;
@@ -59,8 +62,22 @@ function ProfilePage() {
           <span className="min-w-0 text-muted-foreground">Appearance</span><span className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2"><span className="min-w-0 break-words">{dark ? "Dark mode" : "Light mode"}</span>{dark ? <Moon aria-hidden="true" className="h-4 w-4 shrink-0" /> : <Sun aria-hidden="true" className="h-4 w-4 shrink-0" />}</span>
         </GhostButton>
         <GhostButton aria-label={isDemo ? "Restart demo" : "Try the demo"} onClick={loadDemo} className="grid min-h-11 grid-cols-[minmax(0,32fr)_minmax(0,68fr)] items-center gap-x-3 rounded-none border-0 border-t border-border bg-transparent px-0 py-2 text-left text-sm font-normal text-foreground"><span className="min-w-0 text-muted-foreground">Demo</span><span className="min-w-0 break-words">{isDemo ? "Restart demo" : "Try the demo"}</span></GhostButton>
-        {!isDemo && <GhostButton aria-label="Reset Nudge data" onClick={() => { if (confirm("Reset Nudge data? This removes your profile, saved events, saved conversations and local Nudge data from this browser. This cannot be undone.")) { actions.reset(); void nav({ to: "/" }); } }} className="grid min-h-11 grid-cols-[minmax(0,32fr)_minmax(0,68fr)] items-center gap-x-3 rounded-none border-0 border-t border-border bg-transparent px-0 py-2 text-left text-sm font-normal text-destructive"><span className="min-w-0 text-muted-foreground">Data</span><span className="min-w-0 break-words">Reset Nudge data</span></GhostButton>}
+        <Link to="/privacy" className="flex min-h-11 items-center justify-between gap-3 border-t border-border py-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"><span className="text-muted-foreground">Privacy</span><ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0" /></Link>
+        {!isDemo && <GhostButton aria-label="Reset Nudge data" onClick={() => { setResetError(""); setResetting(true); }} className="grid min-h-11 grid-cols-[minmax(0,32fr)_minmax(0,68fr)] items-center gap-x-3 rounded-none border-0 border-t border-border bg-transparent px-0 py-2 text-left text-sm font-normal text-destructive"><span className="min-w-0 text-muted-foreground">Data</span><span className="min-w-0 break-words">Reset Nudge data</span></GhostButton>}
       </section>
+      <AlertDialog open={resetting} onOpenChange={setResetting}>
+        <AlertDialogContent className="w-[calc(100%-2.5rem)] max-w-sm rounded-lg shadow-soft">
+          <AlertDialogTitle>Reset all Nudge data?</AlertDialogTitle>
+          <AlertDialogDescription>This will remove your profile, events, preparation, active event, saved conversations, confirmed reviews and follow-up drafts/status from this browser. This can’t be undone.</AlertDialogDescription>
+          {resetError && <p role="alert" className="text-sm text-destructive">{resetError}</p>}
+          <PrimaryButton className="bg-destructive text-destructive-foreground" onClick={() => {
+            if (!actions.reset()) { setResetError("Couldn’t reset data in this browser. Your data is still here. Please try again."); return; }
+            document.documentElement.classList.remove("dark");
+            setResetting(false); void nav({ to: "/" });
+          }}>Reset data</PrimaryButton>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+        </AlertDialogContent>
+      </AlertDialog>
     </Shell>
   );
 }
