@@ -1,8 +1,8 @@
 # Nudge copy and onboarding
 
 ## Compact Profile presentation
-- [ ] Compact Profile context and Settings rows without changing data, actions or navigation.
-- [ ] Verify editing, theme, demo and reset behavior plus readable layouts at 375/390/430px.
+- [x] Compact Profile context and Settings rows without changing data, actions or navigation.
+- [x] Verify editing, theme, demo and reset behavior plus readable layouts at 375/390/430px.
 
 ## Complete judge-mode QA
 - [x] Run the clean golden path, clarity/canonical-copy checks and offline AI checks.
