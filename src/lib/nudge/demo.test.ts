@@ -1,10 +1,31 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { createDemoState, DEMO_EVENT_ID, DEMO_GROUP_NUDGES, DEMO_SMALLER_GROUP, DEMO_STORY } from "./demo";
+import { canonicalDemoState, createDemoState, DEMO_EVENT_ID, DEMO_GROUP_NUDGES, DEMO_SMALLER_GROUP, DEMO_STORY } from "./demo";
 import { actions, useNudge } from "./store";
 import { NUDGES, smallerNudge } from "./content";
 
 describe("judging demo", () => {
+  it("uses the canonical confirmed timing and venue", () => {
+    expect(createDemoState().events[0]).toMatchObject({
+      dateText: "21 October 2026 · 17:30–21:00", startDateTime: "2026-10-21T17:30", endDateTime: "2026-10-21T21:00",
+      venue: "CIC Warsaw, Varso Place, Chmielna 73, Warsaw", language: "English", timingVersion: 1,
+    });
+  });
+  it("provides the complete fictional speaker and agenda evidence", () => {
+    const source = createDemoState().events[0]?.sourceText;
+    for (const fact of ["17:30–18:00 Registration and welcome drinks", "18:00–18:10 Opening remarks", "18:10–18:40 From AI Prototype to Production", "Marta Kowalska, Head of Product, Nova Labs", "18:40–19:10 Building AI Products People Can Trust", "Daniel Meyer, AI Product Lead, Flowbit", "19:10–19:30 Q&A", "19:30–21:00 Open networking"]) expect(source).toContain(fact);
+  });
+  it("updates old demo facts without losing saved demo progress", () => {
+    const state = createDemoState();
+    const event = state.events[0];
+    if (!event) throw new Error("Missing demo");
+    event.dateText = "22 October 2026";
+    event.venue = "Studio Nowa";
+    event.demoFollowUp = "Edited by judge";
+    event.demoReflectionApproved = true;
+    event.steps = 3;
+    expect(canonicalDemoState(state).events[0]).toMatchObject({ dateText: "21 October 2026 · 17:30–21:00", demoFollowUp: "Edited by judge", demoReflectionApproved: true, steps: 3 });
+  });
   it("loads the requested fictional profile", () => {
     expect(createDemoState().profile).toMatchObject({
       stage: "In transition", industry: "Product", exploring: "AI & Data",
@@ -62,7 +83,7 @@ describe("judging demo", () => {
   });
   it("keeps Maya’s five-part preparation coherent with the event topics", () => {
     expect(createDemoState().profile?.intro).toBe(DEMO_STORY.intro);
-    expect(createDemoState().events[0]?.topic).toBe("Product; AI; Startups");
+    expect(createDemoState().events[0]?.topic).toBe("Product; AI; Responsible AI");
     expect(createDemoState().events[0]?.prep?.openers).toEqual([DEMO_STORY.opener]);
     expect(DEMO_STORY.questions).toHaveLength(2);
   });

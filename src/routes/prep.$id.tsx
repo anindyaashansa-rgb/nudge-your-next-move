@@ -4,15 +4,16 @@ import { useEffect, useState } from "react";
 import { actions, useNudge } from "@/lib/nudge/store";
 import { aimForIntention, EVENT_GOALS, fallbackPrep, resolveEventGoal } from "@/lib/nudge/content";
 import { DEMO_STORY } from "@/lib/nudge/demo";
+import { usePrepTailoring } from "@/lib/nudge/prep-tailoring";
 import { Card, CardLabel, GhostButton, OptionButton, PrepLine, PrimaryButton, ProfileLink, Shell } from "@/components/nudge/ui";
 
 export const Route = createFileRoute("/prep/$id")({
   head: () => ({
     meta: [
       { title: "Your quick prep — Nudge" },
-      { name: "description", content: "Your goal, an opener and a first move, ready in about a minute." },
+      { name: "description", content: "Prepare quickly with your chosen aim, an opener and a manageable first move." },
       { property: "og:title", content: "Your quick prep — Nudge" },
-      { property: "og:description", content: "Your goal, an opener and a first move, ready in about a minute." },
+      { property: "og:description", content: "Prepare quickly with your chosen aim, an opener and a manageable first move." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -30,6 +31,7 @@ function PrepPage() {
   const [changingAim, setChangingAim] = useState(false);
   const [editingIntro, setEditingIntro] = useState(false);
   const [introDraft, setIntroDraft] = useState("");
+  const tailoring = usePrepTailoring(id);
   const e = events.find((x) => x.id === id);
   useEffect(() => { if (hydrated && e) actions.setActive(e.id); }, [hydrated, e?.id]);
   if (!hydrated) return <Shell><span /></Shell>;
@@ -44,6 +46,7 @@ function PrepPage() {
   const header = <>
     <header className="flex items-center justify-between gap-3"><h1 className="font-display text-3xl leading-tight">Your quick prep</h1><ProfileLink /></header>
     <p className="mt-1 text-sm text-muted-foreground">{e.name} · About a minute</p>
+    {!isDemo && <p role="status" className="mt-1 min-h-5 text-xs text-muted-foreground">{tailoring ? "Tailoring this to your event…" : ""}</p>}
     <p className="mt-3 text-sm italic text-muted-foreground">Take it one conversation at a time.</p>
   </>;
 
@@ -63,26 +66,28 @@ function PrepPage() {
         <section><CardLabel>Your relevant angle</CardLabel><p className="text-[15px] leading-relaxed">{deeper.angle}</p></section>
         <section><CardLabel>What to listen for</CardLabel><p className="text-[15px] leading-relaxed">{deeper.listenFor}</p></section>
         <section><CardLabel>Who to look for</CardLabel><p className="text-[15px] leading-relaxed">{deeper.whoToLookFor}</p></section>
+        {deeper.speakerQuestions && deeper.speakerQuestions.length > 0 && <section><CardLabel>Deeper speaker prep</CardLabel><div className="space-y-2">{deeper.speakerQuestions.map((q) => <PrepLine key={q} quiet text={q} />)}</div>{deeper.speakerListen && <p className="mt-2 text-[15px] leading-relaxed">Listen for: {deeper.speakerListen}</p>}</section>}
         <section><CardLabel>Exit line</CardLabel><PrepLine quiet text={deeper.exitLine} /></section>
         <section><CardLabel>When to connect</CardLabel><p className="text-[15px] leading-relaxed">{deeper.whenToConnect}</p></section>
         <section><CardLabel>Success for tonight</CardLabel><p className="text-[15px] leading-relaxed">{deeper.success}</p></section>
       </div> :
-      <button onClick={() => setDeeperOpen(true)} className="mt-1 inline-flex items-center gap-2 py-2 text-sm font-semibold text-primary"><Sparkles className="h-4 w-4" /> Go deeper</button>}
+      <div className="text-center"><p className="text-sm text-muted-foreground">Have 3 more minutes?</p><GhostButton onClick={() => setDeeperOpen(true)} className="mt-1 inline-flex w-auto items-center gap-2 border-0 py-2 text-sm font-semibold text-primary"><Sparkles className="h-4 w-4" /> Go deeper</GhostButton></div>}
     </div>}
     <p className="mt-7 text-center text-xs text-muted-foreground">At the event?</p>
     <PrimaryButton className="mt-2" onClick={goHere}>Help me with my next move</PrimaryButton>
+    <GhostButton className="mt-2 flex items-center justify-center gap-2 border-0 text-muted-foreground" onClick={() => { if (actions.updateEvent(e.id, { prep })) setSaved(true); }}>{saved ? <><Check className="h-4 w-4 text-primary" /> Saved</> : "Save prep"}</GhostButton>
     <GhostButton className="mt-2 border-0 text-muted-foreground" onClick={() => void nav({ to: "/demo" })}>Back to Maya’s event</GhostButton>
   </Shell>;
 
   const linkBtn = "inline-flex items-center gap-1.5 py-2 text-sm font-medium text-primary";
   const pickAim = (choice: string) => {
     const eventGoal = resolveEventGoal(choice, profile?.goal);
-    actions.updateEvent(e.id, { eventGoal, prep: { ...prep, goalTonight: aimForIntention(eventGoal, profile?.industry) } });
+    actions.editPrep(e.id, { goalTonight: aimForIntention(eventGoal, profile?.industry) }, { eventGoal });
     setChangingAim(false);
   };
   const saveIntro = () => {
     const text = introDraft.trim();
-    if (text) actions.updateEvent(e.id, { prep: { ...prep, anchors: [text, ...prep.anchors.filter((a) => a !== text)] } });
+    if (text) actions.editPrep(e.id, { anchors: [text, ...prep.anchors.filter((a) => a !== text)] });
     setAlt(0);
     setEditingIntro(false);
   };
@@ -139,14 +144,6 @@ function PrepPage() {
         </Card>
       </div>
 
-      <div className="mt-6 space-y-2.5">
-        <p className="text-center text-xs text-muted-foreground">At the event?</p>
-        <PrimaryButton onClick={goHere}>Help me with my next move</PrimaryButton>
-        <GhostButton onClick={() => { actions.updateEvent(e.id, { prep }); setSaved(true); }} className="flex items-center justify-center gap-2 border-0 bg-transparent text-muted-foreground">
-          {saved ? <><Check className="h-4 w-4 text-primary" /> Saved</> : "Save prep"}
-        </GhostButton>
-      </div>
-
       {deeper && <div className="mt-6 border-t border-border pt-5">
         {deeperOpen ? <div className="space-y-5">
           <section><CardLabel>Your relevant angle</CardLabel><p className="text-[15px] leading-relaxed">{deeper.angle}</p></section>
@@ -161,9 +158,16 @@ function PrepPage() {
           <section><CardLabel>Success for tonight</CardLabel><p className="text-[15px] leading-relaxed">{deeper.success}</p></section>
         </div> : <div className="text-center">
           <p className="text-sm text-muted-foreground">Have 3 more minutes?</p>
-          <button onClick={() => setDeeperOpen(true)} className="mt-1 inline-flex items-center gap-2 py-2 text-sm font-semibold text-primary"><Sparkles className="h-4 w-4" /> Go deeper</button>
+          <GhostButton onClick={() => setDeeperOpen(true)} className="mt-1 inline-flex w-auto items-center gap-2 border-0 py-2 text-sm font-semibold text-primary"><Sparkles className="h-4 w-4" /> Go deeper</GhostButton>
         </div>}
       </div>}
+      <div className="mt-6 space-y-2.5">
+        <p className="text-center text-xs text-muted-foreground">At the event?</p>
+        <PrimaryButton onClick={goHere}>Help me with my next move</PrimaryButton>
+        <GhostButton onClick={() => { if (actions.updateEvent(e.id, { prep })) setSaved(true); }} className="flex items-center justify-center gap-2 border-0 bg-transparent text-muted-foreground">
+          {saved ? <><Check className="h-4 w-4 text-primary" /> Saved</> : "Save prep"}
+        </GhostButton>
+      </div>
     </Shell>
   );
 }
