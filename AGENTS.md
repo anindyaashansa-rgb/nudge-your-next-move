@@ -30,3 +30,4 @@
 - Version timing resolution on persisted events so deliberately unknown or rejected timing is never reinterpreted as legacy display text on reload.
 - Shared Prep and Nudge entry routes resolve only a valid active event, and deliberate event-route entry persists selection; navigation never infers selection from storage order.
 - Events owns its details/edit/delete dialogs; edits preserve event identity and captures, and the Conversations event query only scopes existing event-owned notes without changing its presentation.
+- Track prep tailoring in a browser-safe transient job registry with per-request tokens and field overrides; merge against current persisted prep so late AI never replaces user edits or leaks across demo entry/exit.

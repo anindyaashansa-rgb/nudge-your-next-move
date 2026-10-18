@@ -4,6 +4,8 @@ import { createDemoState, DEMO_EVENT_ID } from "./demo";
 import { validCapture, type CaptureInput } from "./conversation-capture";
 import { cleanEventCopies, duplicateKey } from "./events-list";
 import { migrateEventTiming, timingFromText } from "./event-timing";
+import { beginTailoring, clearTailoring, mergeTailoredPrep, overridePrepFields, takeTailoringJob } from "./prep-tailoring";
+import type { Prep } from "./types";
 
 const KEY = "nudge.v1";
 const DEMO_KEY = "nudge.demo.v1";
@@ -74,6 +76,22 @@ export function useNudge() {
 }
 
 export const actions = {
+  beginPrepTailoring(id: string, baseline: Prep) {
+    return beginTailoring(id, baseline);
+  },
+  completePrepTailoring(id: string, token: symbol, generated: Partial<Prep> | null) {
+    const job = takeTailoringJob(id, token);
+    const event = state.events.find((item) => item.id === id);
+    if (!job || !event?.prep || !generated?.anchors?.length) return false;
+    return actions.updateEvent(id, { prep: mergeTailoredPrep(event.prep, job.baseline, generated, job.overrides) });
+  },
+  editPrep(id: string, patch: Partial<Prep>, eventPatch: Partial<NudgeEvent> = {}) {
+    const event = state.events.find((item) => item.id === id);
+    if (!event?.prep) return false;
+    const saved = actions.updateEvent(id, { ...eventPatch, prep: { ...event.prep, ...patch } });
+    if (saved) overridePrepFields(id, Object.keys(patch) as (keyof Prep)[]);
+    return saved;
+  },
   editConversation(eventId: string, captureId: string, note: string): boolean {
     load();
     const event = state.events.find((item) => item.id === eventId);
@@ -97,11 +115,13 @@ export const actions = {
   },
   startDemo() {
     load();
+    clearTailoring();
     demo = true;
     set(createDemoState());
     return DEMO_EVENT_ID;
   },
   exitDemo() {
+    clearTailoring();
     demo = false;
     state = EMPTY;
     try {
@@ -145,6 +165,7 @@ export const actions = {
     return set({ ...state, activeEventId: id }, true);
   },
   reset() {
+    clearTailoring();
     set(EMPTY);
   },
 };

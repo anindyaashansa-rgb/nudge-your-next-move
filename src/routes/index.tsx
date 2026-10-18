@@ -10,7 +10,7 @@ export const Route = createFileRoute("/")({
       { title: "Nudge — Small steps. Real connections." },
       { name: "description", content: "An AI networking companion that helps you prepare for events and get unstuck in the room." },
       { property: "og:title", content: "Nudge — Small steps. Real connections." },
-      { property: "og:description", content: "Prepare in 30 seconds and get a gentle nudge when you're standing alone at an event." },
+      { property: "og:description", content: "Prepare quickly and get a calm next step when you need one at an event." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
