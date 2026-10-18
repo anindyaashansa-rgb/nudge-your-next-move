@@ -3,6 +3,7 @@ import { ChevronRight } from "lucide-react";
 import { ProfileLink, Shell, Wordmark } from "@/components/nudge/ui";
 import { useNudge } from "@/lib/nudge/store";
 import { connectionLabel, conversationGroups } from "@/lib/nudge/conversation-capture";
+import { FOLLOW_UP_LABELS } from "@/lib/nudge/after-content";
 
 export const Route = createFileRoute("/conversations")({
   validateSearch: (search: Record<string, unknown>): { event?: string } => typeof search["event"] === "string" ? { event: search["event"] } : {},
@@ -44,6 +45,7 @@ function Conversations() {
               <h3 className="break-words text-base font-semibold">{capture.name}</h3>
               <p className="mt-1 line-clamp-2 break-words text-sm leading-relaxed text-muted-foreground">{capture.note}</p>
               {connectionLabel(capture.connectionStatus) && <p className="mt-2 text-xs text-muted-foreground">{connectionLabel(capture.connectionStatus)}</p>}
+              {capture.followUp && <p className="mt-2 text-xs text-muted-foreground">Follow-up · {FOLLOW_UP_LABELS[capture.followUp.status]}</p>}
             </div>
             <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground" />
           </Link>)}

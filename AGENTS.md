@@ -9,9 +9,7 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 
-- Keep professional-situation validation and unknown-context handling in the shared Nudge content helpers so onboarding, preparation, and in-room prompts agree.
-- Keep city suggestion and custom-entry resolution in shared Nudge content helpers so any nonblank city can be explicitly selected without duplicate suggestions.
-- Keep primary-goal choices and validation in shared Nudge content helpers; onboarding stores the resolved single outcome so downstream prompts receive the user's answer rather than a custom-option label.
+- Shared Nudge content helpers own professional situation, unknown context, city resolution and primary-goal validation so onboarding and prompts agree and store resolved answers.
 - Store onboarding difficulties in optional `Profile.challenges` as resolved self-reported answers or null on skip, preserving legacy `feeling` for existing profiles; shared content helpers enforce selection and replacement rules without deriving personality traits.
 - Keep event extraction normalization, source separation, explicit agenda evidence, topic limits, edit overrides, and confirmation in shared event-input helpers; raw date wording uses dateText rather than the parsed date field to preserve existing event-list compatibility.
 - Keep event intake source, quick review, and editing in one route, and navigate from confirmed values directly to preparation with a deterministic fallback; this preserves source and user corrections without extra confirmation screens.
@@ -33,3 +31,4 @@
 - Track prep tailoring in a browser-safe transient job registry with per-request tokens and field overrides; merge against current persisted prep so late AI never replaces user edits or leaks across demo entry/exit.
 
 - Profile editing uses an explicit onboarding edit search flag to prefill current resolved answers and save back to Profile; fresh setup and guided demo keep their existing entry and completion behavior.
+- Shared after-content helpers own review evidence validation, prompts and status labels; use the existing AI boundary and same event-owned captures with source-note and demo checks to prevent stale confirmation writes.

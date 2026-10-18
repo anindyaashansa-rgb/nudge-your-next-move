@@ -80,7 +80,13 @@ export type ConversationCapture = {
   note: string;
   connectionStatus: ConnectionStatus | null;
   capturedAt: number;
+  review?: ConversationReview;
+  followUp?: { status: FollowUpStatus; draft?: string };
 };
+
+export type ReviewFields = { discussed: string; theyMentioned: string; commitment: string; possibleNextStep: string };
+export type ConversationReview = ReviewFields & { confirmedAt: number };
+export type FollowUpStatus = "not_decided" | "later" | "draft_ready" | "no_follow_up" | "done";
 
 export type Situation = { id: string; label: string };
 export type NudgeCard = { action: string; words: string; why: string };
