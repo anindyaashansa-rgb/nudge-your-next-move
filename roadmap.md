@@ -1,9 +1,9 @@
 # Nudge copy and onboarding
 
 ## Complete judge-mode QA
-- [ ] Run the clean golden path, clarity/canonical-copy checks and offline AI checks.
-- [ ] Refine only demonstrated demo issues; verify back, refresh, re-entry and real-data isolation.
-- [ ] Check 375/390/430px, accessibility, duration and the full regression suite; report results.
+- [x] Run the clean golden path, clarity/canonical-copy checks and offline AI checks.
+- [x] Refine only demonstrated demo issues; verify back, refresh, re-entry and real-data isolation.
+- [x] Check 375/390/430px, accessibility, duration and the full regression suite; report results.
 
 ## Real After-event flow
 - [x] Add deliberate AI review, separately editable proposals and same-record confirmation.
