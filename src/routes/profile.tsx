@@ -55,11 +55,11 @@ function ProfilePage() {
       </>}
       <h2 className="mt-7 border-b border-border pb-2 text-base font-semibold">Settings</h2>
       <section className="mt-4"><h3 className="text-xs text-muted-foreground">Appearance</h3>
-        <GhostButton onClick={toggle} className="mt-1 flex items-center justify-between border-0 bg-transparent px-0 text-sm">
+        <GhostButton onClick={toggle} className="mt-1 flex items-center justify-between border-0 bg-transparent px-0 text-sm text-foreground">
           <span>{dark ? "Dark mode" : "Light mode"}</span>{dark ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
         </GhostButton>
       </section>
-      <section className="mt-3 border-t border-border pt-3"><h3 className="text-xs text-muted-foreground">Demo</h3><GhostButton onClick={loadDemo} className="mt-1 border-0 bg-transparent px-0 text-left text-sm">{isDemo ? "Restart demo" : "Try the demo"}</GhostButton></section>
+      <section className="mt-3 border-t border-border pt-3"><h3 className="text-xs text-muted-foreground">Demo</h3><GhostButton onClick={loadDemo} className="mt-1 border-0 bg-transparent px-0 text-left text-sm text-foreground">{isDemo ? "Restart demo" : "Try the demo"}</GhostButton></section>
       {!isDemo && <section className="mt-3 border-t border-border pt-3"><h3 className="text-xs text-muted-foreground">Data</h3><GhostButton onClick={() => { if (confirm("Reset Nudge data? This removes your profile, saved events, saved conversations and local Nudge data from this browser. This cannot be undone.")) { actions.reset(); void nav({ to: "/" }); } }} className="mt-1 border-0 bg-transparent px-0 text-left text-sm text-destructive">Reset Nudge data</GhostButton></section>}
     </Shell>
   );
