@@ -40,27 +40,27 @@ function ProfilePage() {
   return (
     <Shell>
       <Wordmark />
-      <h1 className="mt-6 font-display text-3xl">Profile</h1>
-      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">This is the context Nudge uses to personalise your prep and in-room suggestions.</p>
+      <h1 className="mt-4 font-display text-3xl">Profile</h1>
+      <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Context Nudge uses to personalise your experience.</p>
       {isDemo && <p className="mt-2 text-xs text-muted-foreground">Fictional sample profile</p>}
       {profile && <>
         {[
-          { title: "Professional context", rows: [["Professional situation", profile.stage], ["Field", profile.industry], ["Industry or specialty", profile.specialty]] },
-          { title: "Networking", rows: [["Networking goal", profile.goal], ["Focus", profile.challenges?.map(challengeDisplay).join(" · ")], ["Building your network in", profile.location], ["Network here", profile.placeTenure]] },
-        ].map(({title, rows}) => <section key={title} className="mt-6">
-          <h2 className="border-b border-border pb-2 text-base font-semibold">{title}</h2>
-          <dl className="mt-3 space-y-3">{rows.filter(([, value]) => value?.trim()).map(([label, value]) => <div key={label}><dt className="text-xs text-muted-foreground">{label}</dt><dd className="mt-1 break-words text-[15px] leading-snug">{value}</dd></div>)}</dl>
+          { title: "Professional", rows: [["Situation", profile.stage], ["Field", profile.industry], ["Specialty", profile.specialty]] },
+          { title: "Networking", rows: [["Goal", profile.goal], ["Focus", profile.challenges?.map(challengeDisplay).join(" · ")], ["Location", profile.location], ["Network here", profile.placeTenure]] },
+        ].map(({title, rows}) => <section key={title} className="mt-4">
+          <h2 className="border-b border-border pb-1.5 text-base font-semibold">{title}</h2>
+          <dl className="mt-1">{rows.filter(([, value]) => value?.trim()).map(([label, value]) => <div key={label} className="grid grid-cols-[minmax(0,32fr)_minmax(0,68fr)] items-baseline gap-x-3 py-1.5"><dt className="min-w-0 break-words text-sm leading-snug text-muted-foreground">{label}</dt><dd className="min-w-0 break-words text-[15px] leading-snug">{value}</dd></div>)}</dl>
         </section>)}
-        <Link to="/onboarding" search={{ edit: true }} className="mt-5 flex min-h-11 items-center justify-center rounded-2xl border border-border bg-card px-5 py-3 text-sm font-medium text-primary">Edit profile</Link>
+        <Link to="/onboarding" search={{ edit: true }} className="mt-2 flex min-h-11 items-center justify-center rounded-2xl border border-border bg-card px-4 py-2 text-sm font-medium text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">Edit profile</Link>
       </>}
-      <h2 className="mt-7 border-b border-border pb-2 text-base font-semibold">Settings</h2>
-      <section className="mt-4"><h3 className="text-xs text-muted-foreground">Appearance</h3>
-        <GhostButton onClick={toggle} className="mt-1 flex items-center justify-between border-0 bg-transparent px-0 text-sm text-foreground">
-          <span>{dark ? "Dark mode" : "Light mode"}</span>{dark ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+      <section className="mt-4">
+        <h2 className="border-b border-border pb-1.5 text-base font-semibold">Settings</h2>
+        <GhostButton aria-label={dark ? "Dark mode" : "Light mode"} onClick={toggle} className="grid min-h-11 grid-cols-[minmax(0,32fr)_minmax(0,68fr)] items-center gap-x-3 rounded-none border-0 bg-transparent px-0 py-2 text-left text-sm font-normal text-foreground">
+          <span className="min-w-0 text-muted-foreground">Appearance</span><span className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2"><span className="min-w-0 break-words">{dark ? "Dark mode" : "Light mode"}</span>{dark ? <Moon aria-hidden="true" className="h-4 w-4 shrink-0" /> : <Sun aria-hidden="true" className="h-4 w-4 shrink-0" />}</span>
         </GhostButton>
+        <GhostButton aria-label={isDemo ? "Restart demo" : "Try the demo"} onClick={loadDemo} className="grid min-h-11 grid-cols-[minmax(0,32fr)_minmax(0,68fr)] items-center gap-x-3 rounded-none border-0 border-t border-border bg-transparent px-0 py-2 text-left text-sm font-normal text-foreground"><span className="min-w-0 text-muted-foreground">Demo</span><span className="min-w-0 break-words">{isDemo ? "Restart demo" : "Try the demo"}</span></GhostButton>
+        {!isDemo && <GhostButton aria-label="Reset Nudge data" onClick={() => { if (confirm("Reset Nudge data? This removes your profile, saved events, saved conversations and local Nudge data from this browser. This cannot be undone.")) { actions.reset(); void nav({ to: "/" }); } }} className="grid min-h-11 grid-cols-[minmax(0,32fr)_minmax(0,68fr)] items-center gap-x-3 rounded-none border-0 border-t border-border bg-transparent px-0 py-2 text-left text-sm font-normal text-destructive"><span className="min-w-0 text-muted-foreground">Data</span><span className="min-w-0 break-words">Reset Nudge data</span></GhostButton>}
       </section>
-      <section className="mt-3 border-t border-border pt-3"><h3 className="text-xs text-muted-foreground">Demo</h3><GhostButton onClick={loadDemo} className="mt-1 border-0 bg-transparent px-0 text-left text-sm text-foreground">{isDemo ? "Restart demo" : "Try the demo"}</GhostButton></section>
-      {!isDemo && <section className="mt-3 border-t border-border pt-3"><h3 className="text-xs text-muted-foreground">Data</h3><GhostButton onClick={() => { if (confirm("Reset Nudge data? This removes your profile, saved events, saved conversations and local Nudge data from this browser. This cannot be undone.")) { actions.reset(); void nav({ to: "/" }); } }} className="mt-1 border-0 bg-transparent px-0 text-left text-sm text-destructive">Reset Nudge data</GhostButton></section>}
     </Shell>
   );
 }
