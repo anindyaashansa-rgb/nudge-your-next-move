@@ -89,7 +89,7 @@ New `relationship-follow-up.ts`/tests, `relationship-follow-up.tsx`, store/perso
 
 ### QA buffer — 4–6 hours
 
-**Total 20–28 hours**, target 24 by cutting P1 first. Automatic organisation runs once after persisted capture only with consent/auth/budget; otherwise manual/fixed samples, labelled honestly.
+**20–28 hours**; cut P1 to target 24. Automatic organisation needs consent/auth/budget; otherwise labelled manual/sample mode.
 
 Exclude LinkedIn/email/messaging/discovery/CRM pipeline/new infrastructure/paid purchases/sync/autonomous reminders/full legal certification.
 
@@ -109,4 +109,4 @@ New relationship-memory.test.ts, relationship-follow-up.test.ts, src/test/relati
 - Reload persists; different device empty/local-only disclosure; demo restart/exit preserves real records/zero AI.
 - Full regressions ≤2 workers; browser capture/repeat/approve/reject/draft/outcome/reload/delete at 375/390/430px + desktop; focus/44px/overflow/errors. Published parity/access separately; live smoke test requires spend approval.
 
-Approval: local-only/safe sample/no new spend. Deadline/privacy contact needed. No implementation started.
+Approval: local-only/sample/no spend. Deadline/contact needed; no implementation started.
