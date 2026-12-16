@@ -4,15 +4,15 @@
 
 Build **person-centred, browser-local hybrid relationship memory** on the existing app, not a synced CRM. Preserve event support; foreground Capture → Organise → Reconnect → History.
 
-Assume three focused working days (24 hours); actual deadline unknown. Below 12 hours, deliver approval states, a person timeline and fictional demonstration only. No code/database/configuration/settings changes or paid AI calls occurred; this plan is the sole file written. Source/tools inspected; tests not rerun. Logs unavailable; HTTP 200 is not flow verification. Database reads failed twice; live schema/grants/pause/health unverified.
+Assume 24 hours/three days; deadline unknown. Below 12 hours: approvals/timeline/sample only. Only this plan was written; no app/database/settings changes or AI spend. Tests not rerun; logs unavailable; HTTP 200 not flow verification. Database reads failed twice; live schema/health unverified.
 
 ## 1. Architecture and journeys
 
-React 19, TanStack Start/Router, Tailwind 4, Vite 8.1.5. `router.tsx`: routing/query context; `__root.tsx`: shell/fonts/errors; `store.ts`: browser external state, not database queries.
+React 19/TanStack Start/Router/Tailwind 4/Vite 8.1.5. router.tsx: routing; __root.tsx: shell/fonts/errors; store.ts: browser state.
 
 - `/`: Welcome/Events (`EventsList`); `/onboarding`: five stages/review/edit.
 - `/events/new`: paste/manual/extract/Quick check/intention/fallback prep/AI tailoring. No screenshot UI or URL fetching.
-- `/prep[/ $id]`: event selection/prep/edit/copy/save; `/room[/ $id]`: situations/adaptation/feedback/safety/capture (`ConversationCaptureScreen`). Actual paths: `/prep`, `/prep/$id`, `/room`, `/room/$id`.
+- `/prep[/ $id]`: event selection/prep/edit/copy/save; `/room[/ $id]`: situations/adaptation/feedback/safety/capture (`ConversationCaptureScreen`). Paths: `/prep`, `/prep/$id`, `/room`, `/room/$id`.
 - `/conversations`: event-grouped/filterable notes; `/conversations/$id` (`conversations_.$id.tsx`): edit/delete/review/confirm/choice/draft/Done (`ConversationAfter`).
 - `/profile`, `/privacy`: context/settings/reset/notice.
 - `/demo` children index/event/during/after/decision/follow-up/next-time/end: guarded Maya story, reused onboarding/prep/room/capture; `demo-story.tsx` After/reflection fixed and illustrative.
@@ -31,15 +31,15 @@ Preserve optional onboarding/any-city/profile edits, event review/timing/selecti
 
 Server handles AI. Repository migration/generated types describe `public.ai_gateway_state` only: global 402/403 pause status/message/time, RLS enabled, service-role access. No product-record database writes found; live inventory unavailable.
 
-Different browser/device/origin starts empty; preview/published separate. No sync/backup/export/cross-tab conflict handling. Browser users/scripts can read records.
+Different device/browser/origin empty; no sync/backup/export/cross-tab conflicts handling. Browser users/scripts can read records.
 
 ## 4. AI / costs / reliability
 
 `ai.functions.ts`: public POST aiGenerate; intros (no UI caller found), parse/prep/nudge/review/followup. Lovable Gateway fetch requests **openai/gpt-6-astra**, streaming, low reasoning, strict JSON schemas, store:false. Requested provider/model known; downstream routing/availability unverified. Managed LOVABLE_API_KEY configured; no separate provider key needed.
 
-Inputs: context ≤12,000 characters; parse-only image ≤7.1 million characters. Calm/untrusted-input/no-enrichment prompts. Payloads: extraction source; prep profile/confirmed event/4,000 source characters; room situation/profile/event; review note/name/event; draft adds confirmed review.
+Limits: 12,000 context/7.1 million parse-image characters. Calm/untrusted-input/no-enrichment prompts. Inputs: source extraction; profile/event/4,000 source characters prep; situation/profile/event room; note/name/event review; approved review added for draft.
 
-Validation: extraction Zod/evidence, room Zod/effort, review strings/quoted evidence, draft length/promise regex; prep lacks full runtime validation. Failures retain inputs with manual/fallback/retry paths. Database failure blocks all AI; 402/403 globally pauses indefinitely; 429/5xx retry. Prep’s 20-second race does not cancel work. Stream collected, not progressively displayed. No output cap/quota/auth requirement; start.ts token attachment/CSRF is not authorisation.
+Validation: extraction Zod/evidence, room Zod/effort, review quotes, draft length/promise regex; prep incomplete. Manual/fallback/retry retain inputs. Database failure blocks AI; 402/403 global indefinite pause; 429/5xx retry. Prep timeout does not cancel work; stream collected. No output cap/quota/auth; CSRF/token attachment is not authorisation.
 
 **Billing:** 4.00 shared workspace credits spendable for AI, not reserved. No gateway requests in queried window; not proof of free calls. Model pricing/token cost unverified; AI and hosting consume usage. Fixed demo uses no AI; no purchases assumed.
 
@@ -53,7 +53,7 @@ Public AI lacks authorisation/quota/cost gate: callers could spend credits/trigg
 
 Published public, updated 18 October 2026; **visitor analytics/click tracking enabled**, not specifically explained in notice. Published parity unverified; principal scans stale despite no findings.
 
-Risks: third-party sensitive notes, unencrypted storage, error reporting, oversized notes, silent profile/event/demo save failures, stale context/outages and Google Fonts requests. Controller/contact/legal basis/third-party notice/retention/AI training/countries/contracts/transfers unresolved. Reset cannot delete logs. **Not GDPR-certified**; prefer fictional public data.
+Risks: sensitive notes/local storage/error logs/oversized inputs/save failures/stale context/outages/Google Fonts. Controller/contact/legal basis/notice/retention/AI training/countries/contracts/transfers unresolved. Reset excludes service logs. **GDPR readiness unestablished**; use fictional public data.
 
 ## 7. Implementation after approval
 
