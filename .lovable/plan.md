@@ -35,7 +35,7 @@ Different browser/device/origin starts empty; preview/published separate. No syn
 
 ## 4. AI / costs / reliability
 
-`ai.functions.ts`: public POST aiGenerate; intros (no UI caller found), parse/prep/nudge/review/followup. Raw Lovable Gateway Responses fetch requests **openai/gpt-6-astra**, streaming, low reasoning, strict JSON schemas, store:false. Requested provider/model known; downstream routing/availability unverified. Managed LOVABLE_API_KEY configured; no separate provider key needed.
+`ai.functions.ts`: public POST aiGenerate; intros (no UI caller found), parse/prep/nudge/review/followup. Lovable Gateway fetch requests **openai/gpt-6-astra**, streaming, low reasoning, strict JSON schemas, store:false. Requested provider/model known; downstream routing/availability unverified. Managed LOVABLE_API_KEY configured; no separate provider key needed.
 
 Inputs: context ≤12,000 characters; parse-only image ≤7.1 million characters. Calm/untrusted-input/no-enrichment prompts. Payloads: extraction source; prep profile/confirmed event/4,000 source characters; room situation/profile/event; review note/name/event; draft adds confirmed review.
 
@@ -45,11 +45,7 @@ Validation: extraction Zod/evidence, room Zod/effort, review strings/quoted evid
 
 ## 5. Exact gaps
 
-Events-first home/story; no person overview/identity/repeated-interaction timeline. Four review strings approved together; no persisted explicit/inferred/unknown provenance or individual rejection history. Quote presence does not prove an interpretation.
-
-editConversation replaces notes; no original/revisions. Confirmed review/draft survives source edits; review edits overwrite prior confirmation. Commitment validator can accept unrelated promise text with genuine promise evidence; mention checks quote presence, not attribution. Topics/next steps lack equivalent checks; draft regex misses obligations/completion claims.
-
-Drafts consume raw notes/review without rejected/stale exclusion or supported-reason/no-reason decision. Done lacks outcome/time; reminders/replies/later interactions absent.
+Events-first, not person-first; no identity/history. Review approval is whole-object, not persisted fact/inference/unknown or per-item rejection. Note edits lose originals and leave review/draft stale; review edits overwrite prior confirmation. Promise evidence can validate unrelated commitment text; mention evidence lacks attribution checks; topics/actions/draft claims lack comprehensive grounding. Raw notes feed drafts without rejection filtering/no-reason decision. Done lacks outcome/time; reminders/replies/later encounters absent.
 
 ## 6. Privacy/security blockers
 
@@ -65,31 +61,31 @@ Helper paths mean `src/lib/nudge/`; components mean `src/components/nudge/`.
 
 ### P0: memory — 6–8 hours
 
-`types.ts`, `store.ts`; new `relationship-memory.ts`/tests: Person, capture personId, original/revisions; items with source capture/revision/quote, explicit/inference/user origin, pending/approved/rejected decision, timestamps/supersession. Automatically organise direct fields/verbatim factual excerpts only; paraphrases/common ground/commitments/actions require approval. Unknown remains null. Quote presence cannot confirm interpretation.
+`types.ts`, `store.ts`, new `relationship-memory.ts`/tests: Person/personId, original/revisions; memory source/quote/revision/origin/decision/timestamps/supersession. Automatically organise direct fields/verbatim facts only; paraphrases/interests/commitments/actions need approval. Unknown null; evidence presence alone insufficient.
 
-Idempotent migration preserves IDs/records; legacy people remain separate until deliberately linked. Legacy approved reviews remain summaries, not explicit facts. Source edits flag dependent memory/drafts stale for reapproval. Persist before success; no automatic name merges/overwrites.
+Idempotent migration preserves IDs; legacy people separate until explicitly linked; approved reviews remain summaries. Source edits flag stale memory/drafts for reapproval. Persist before success; no silent merges/overwrites.
 
 `after-content.ts`, `conversation-after.tsx`; new `relationship-memory-review.tsx`: facts/suggestions/unknown, item approve/edit/reject, original/review access retained.
 
 ### P0: people/history/reconnect — 5–7 hours
 
-`src/routes/conversations.tsx`, new `relationship-list.tsx`, `src/routes/people.$id.tsx`: person overview in existing Conversations tab, latest encounter/pending review/due follow-up and dated source-linked timeline. Preserve event filter; explicit same/new-person selection.
+`src/routes/conversations.tsx`, new `relationship-list.tsx`, `src/routes/people.$id.tsx`: person overview/latest encounter/pending review/due follow-up/timeline in Conversations; preserve event filter, explicit identity selection.
 
-`conversation-capture.tsx`, new `relationship-capture.tsx`, `store.ts`: retain quick capture; person detail adds later interaction without current event, optional event link; no duplicated captures.
+`conversation-capture.tsx`, new `relationship-capture.tsx`, `store.ts`: retain quick capture; add later person interaction with optional event, without duplicates.
 
 `after-content.ts`, `ai.functions.ts`, `conversation-after.tsx`: draft from current explicit/approved context only; exclude pending/rejected/stale. Require supported reason or “No clear reason to reconnect yet”; accept user context. Validate claim source IDs; reject unsupported outputs. Human review essential; semantics cannot be guaranteed.
 
 ### P0: safety/persistence — 2–3 hours
 
-`ai.functions.ts`, new `ai-policy.server.ts`/tests: server default-deny anonymous paid calls; enabled AI requires verified existing Cloud authentication, input/output caps/safe errors. No new account flow/provider in base scope; manual/fixed flows work. Public live AI deferred pending sign-in/budget approval.
+`ai.functions.ts`, new `ai-policy.server.ts`/tests: deny anonymous paid calls; enabled AI needs verified Cloud auth/caps/safe errors. No new account flow/provider in base scope; manual/fixed flows work. Public live AI deferred pending sign-in/budget approval.
 
 `store.ts`, `src/routes/onboarding.tsx`, `events.new.tsx`, `profile.tsx`: failed-save retry, no false success/navigation. `src/routes/privacy.tsx`: disclose person history/tracking; real contact only when supplied. Recommend separately approved tracking disablement.
 
 ### P1: lifecycle/story — 3–4 hours
 
-New `relationship-follow-up.ts`/tests, `relationship-follow-up.tsx`; store/person views: user-set due date/snooze/cancel/draft-ready, user-recorded sent/replied and separately recorded commitment completion/timestamps. Copy never sets outcomes. Reminders appear on app open only.
+New `relationship-follow-up.ts`/tests, `relationship-follow-up.tsx`, store/person views: user due/snooze/cancel/draft status, recorded sent/replied and separate commitment completion/time. Copy sets no outcome; reminders on app open only.
 
-`src/routes/index.tsx`, `demo-story.tsx`, `demo.ts`, `src/routes/demo.after.tsx`, `demo.follow-up.tsx`, `demo.end.tsx`: relationship-first positioning; fixed second encounter/rejected inference/approved reason. Retain Before/During/four tabs/sample labels; affected metadata updated. Root AGENTS.md/roadmap.md record architecture/tasks during implementation.
+`src/routes/index.tsx`, `demo-story.tsx`, `demo.ts`, `src/routes/demo.after.tsx`, `demo.follow-up.tsx`, `demo.end.tsx`: relationship-first copy, fixed second encounter/rejection/approved reason; preserve Before/During/four tabs/sample labels; update metadata. AGENTS.md/roadmap.md record decisions/tasks.
 
 ### QA buffer — 4–6 hours
 
@@ -113,4 +109,4 @@ New relationship-memory.test.ts, relationship-follow-up.test.ts, src/test/relati
 - Reload persists; different device empty/local-only disclosure; demo restart/exit preserves real records/zero AI.
 - Full regressions ≤2 workers; browser capture/repeat/approve/reject/draft/outcome/reload/delete at 375/390/430px + desktop; focus/44px/overflow/errors. Published parity/access separately; live smoke test requires spend approval.
 
-Approval assumptions: local-only MVP/safe anonymous sample/no new spend. Deadline/operator/privacy contact remain user-supplied. No implementation started.
+Approval: local-only/safe sample/no new spend. Deadline/privacy contact needed. No implementation started.
