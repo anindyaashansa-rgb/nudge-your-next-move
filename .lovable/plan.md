@@ -1,113 +1,122 @@
-# Nudge fellowship audit and implementation plan
+# Nudge: fellowship audit and approval plan
 
-## Recommendation and evidence
+## Recommendation / evidence
 
-Reposition the existing app around **people, approved relationship memory, and meaningful reconnection**, keeping event support intact. Build a browser-local fellowship MVP, not a synced CRM.
+Build **person-centred, browser-local relationship memory** on the existing app, not a synced CRM. Preserve event support; make capture → organisation → meaningful reconnection → history the main story.
 
-**Deadline assumption:** three focused working days, about 24 implementation/QA hours. No actual deadline was supplied. Below 12 hours, deliver only safe memory states, one person timeline, and a deterministic demonstration; defer reminders and automatic organisation. Estimates are planning ranges, not delivery guarantees.
+Assume **three focused working days / 24 hours**; no deadline was supplied. Below 12 hours, limit delivery to safe memory approval, a person timeline and a fictional demonstration; defer reminders and automatic organisation.
 
-**Read-only audit:** inspected routes, store, models, AI handler, prompts, helpers, tests, privacy notice, dependencies, existing security results and publish settings. No app code, database, configuration or settings changed; this review document is the sole file written. No AI generation, purchase, deployment or new security scan ran. Existing tests were read, not rerun. Current diagnostic logs were unavailable; localhost responded HTTP 200, which is not journey verification. Database reads failed twice because the connection pooler was unavailable; live tables, grants, pause rows and service health remain unverified.
+Read-only inspection covered source, routes, models, prompts, tests, secrets’ names, billing, publish settings and existing security results. No code, database, configuration, settings, deployment or paid AI calls changed; only this review document was written. Tests were read, not rerun. Diagnostic logs were unavailable; localhost returned HTTP 200, not journey verification. Database queries failed twice: live schema, grants, pause rows and service health remain unverified.
 
-## 1. Current architecture and journeys
+## 1. Architecture and current journeys
 
-- React 19 + TanStack Start/Router, Vite (package declares 8.1.5), Tailwind 4, shared Nudge controls and semantic styles. `src/router.tsx` owns routing/query context; `src/routes/__root.tsx` owns page shell, fonts, error boundary and query provider. Product state uses `useSyncExternalStore`, not query-backed database reads.
-- `/`: welcome without a profile, otherwise Events (`EventsList`). `/onboarding`: five question stages and final review; `?edit=true` prefills the current profile.
-- `/events/new`: pasted text or manual entry → extraction → editable Quick check → intention → saved event and immediate fallback prep; optional AI tailoring continues without blocking navigation. Screenshot support exists in server/helpers but not the current intake UI; URLs are not fetched.
-- `/prep`, `/prep/$id`: explicit active-event selection, quick/deeper preparation, editable aim/introduction, copy/save. `/room`, `/room/$id`: situation selection, contextual nudges, smaller steps, alternative approaches, feedback, breaks/safety and raw capture.
-- `/conversations`: event-grouped notes, optional `?event=` filter. `/conversations/$id` (file `conversations_.$id.tsx`): original/current note, edit/delete, `ConversationAfter` review → edit → Looks right → follow-up decision → editable/copyable draft → explicit Mark as done.
-- `/profile`: context editing, appearance, demo, privacy, confirmed reset. `/privacy`: implemented data flows and limitations.
-- `/demo` and children `index`, `event`, `during`, `after`, `decision`, `follow-up`, `next-time`, `end`: guarded fictional Maya journey. Reuses onboarding/prep/room/capture, with separate fixed After story presentation in `demo-story.tsx`. Reflection is illustrative, not real relationship history.
-- Main modules: `content.ts`, `event-input.ts`, `event-timing.ts`, `room-content.ts`, `active-event.ts`, `prep-tailoring.ts`, `conversation-capture.ts`, `after-content.ts`, `demo.ts`, `store.ts`; presentation under `src/components/nudge/`.
+React 19, TanStack Start/Router, Tailwind 4; package declares Vite 8.1.5. `src/router.tsx` owns routing/query context; `__root.tsx` owns shell/fonts/errors. Product state is `useSyncExternalStore` in `store.ts`, not database-backed queries.
+
+| Routes | Current journey / main components |
+|---|---|
+| `/` | Welcome without profile; otherwise `EventsList` |
+| `/onboarding` | Five question stages and final review; `?edit=true` prefills profile |
+| `/events/new` | Paste/manual entry → AI extraction → editable Quick check → intention → fallback prep + asynchronous tailoring |
+| `/prep`, `/prep/$id` | Explicit event selection; quick/deeper prep, aim/introduction edits, copy/save |
+| `/room`, `/room/$id` | Situation → contextual nudge → smaller/alternative/feedback/break/safety; `ConversationCaptureScreen` |
+| `/conversations` | Event-grouped captures; explicit `?event=` filter |
+| `/conversations/$id` | File `conversations_.$id.tsx`; note edit/delete; `ConversationAfter`: review → edit → Looks right → choice → editable draft → explicit Done |
+| `/profile`, `/privacy` | Context/settings/reset; data-flow notice |
+| `/demo/*` | Guarded Maya story: index, event, during, after, decision, follow-up, next-time, end; `demo-story.tsx` |
+
+Shared helpers: `content.ts`, `event-input.ts`, `event-timing.ts`, `room-content.ts`, `active-event.ts`, `prep-tailoring.ts`, `conversation-capture.ts`, `after-content.ts`, `demo.ts`. Nudge components live under `src/components/nudge/`. Demo reuses onboarding/prep/room/capture; After story is separate fixed presentation. Reflection is illustrative, not real history.
 
 ## 2. Preserve
 
-Preserve optional onboarding answers, any-city selection, resolved context editing, paste-first event review, confirmed machine timing, explicit event selection and event filters. Preserve fallback prep, user-edit protection during late tailoring, low-pressure room coaching, deterministic smaller/safety steps, raw fast capture, confirmed deletion/reset and four navigation slots with Profile top-right.
+Preserve resolved optional onboarding answers, any-city selection and profile editing; paste-first event review, explicit timing/selection/filter rules; nonblocking fallback prep and late-AI user-edit protection; calm coaching, deterministic smaller/safety steps; fast raw capture; editable confirmed review/drafts; Copy ≠ sent/done; persistence-confirmed deletion/reset; four navigation slots and top-right Profile; isolated, clearly labelled AI-free demo.
 
-Keep deliberate AI disclosure, editable review/drafts, successful-persistence-before-save feedback, Copy ≠ sent/done, and fictional demo isolation. Tests already cover these behaviours (`src/test/*`, `src/lib/nudge/*.test.ts`); their presence is evidence of intended coverage, not a fresh passing result.
+Existing helper/component tests cover these intentions, including after-flow, capture, privacy, demo and tailoring. Their presence is not a fresh passing result. Screenshot support exists server-side/in helpers but not current intake UI; pasted URLs are not fetched.
 
-## 3. Data and persistence
+## 3. Models, persistence and reviewer implications
 
-| Location | Current contents and consequence |
-|---|---|
-| `localStorage: nudge.v1` | `Profile`, `NudgeEvent[]`, `activeEventId`; events own prep and `ConversationCapture[]`. Captures own note/name/time/connection status, optional confirmed four-field review and follow-up status/draft. No person entity, owner ID or relationship history model. |
-| `localStorage: nudge.theme` | Appearance preference. |
-| `sessionStorage: nudge.demo.v1` | Separate fictional state and guided progress; reload survives in that tab, closing the session loses progress. |
-| Browser memory | Pending review proposal and request tokens; tailoring registry. Pending review is lost on reload. |
-| Server/database | AI requests; repository migration/generated types describe `public.ai_gateway_state` only, storing global 402/403 pause status/message/time. Migration enables RLS and grants service-role access. No product-record database writes found. Live database inventory could not be verified. |
+- `types.ts`: `Profile`; `NudgeEvent` owns `Prep` and optional `ConversationCapture[]`. Capture has ID/event ID/name/note/time/connection status, optional four-string confirmed review and follow-up status/draft. No person entity or relationship identity.
+- `localStorage['nudge.v1']`: all real profile/events/prep/captures/reviews/drafts/active selection. `nudge.theme`: appearance.
+- `sessionStorage['nudge.demo.v1']`: fictional state/progress; reload survives in that tab, closing the session loses progress. Pending review proposals and tailoring jobs are browser-memory-only.
+- Server: AI requests. Repository migration/generated types describe `public.ai_gateway_state` only: global 402/403 pause status/message/time. Migration enables RLS and service-role access. No product-record database writes found; live inventory unavailable.
+- Another browser/device/origin starts empty; preview and published origins do not share records. No sync, backup/export or cross-tab conflict handling. Browser access and same-origin scripts can read local records.
 
-A reviewer on another browser/device or origin starts fresh; the owner’s notes never appear automatically. Preview and published origins do not share browser records. No backup/sync/export or cross-tab conflict handling exists. Browser data is readable by someone using that browser and by scripts executing on that origin.
+## 4. AI / costs / reliability
 
-## 4. AI, cost and reliability
+`src/lib/nudge/ai.functions.ts`: public POST `aiGenerate` with `intros` (no UI caller found), `parse`, `prep`, `nudge`, `review`, `followup`. Raw Lovable Gateway Responses fetch requests **`openai/gpt-6-astra`**, streaming, low reasoning, strict JSON schemas, `store:false`. Requested model/provider is known; actual routing/availability is unverified. Managed `LOVABLE_API_KEY` is configured; no separate OpenAI key needed or exposed to users.
 
-`src/lib/nudge/ai.functions.ts` exposes one POST `aiGenerate`: `intros` (no current UI caller found), `parse`, `prep`, `nudge`, `review`, `followup`. It uses the Lovable AI Gateway Responses endpoint, requested model **`openai/gpt-6-astra`**, streaming, low reasoning, strict JSON schemas and `store:false`. This identifies the requested provider/model, not verified downstream routing or availability.
+Inputs: context ≤12,000 characters; optional parse-only image ≤7.1 million characters. Prompts require calm/simple language, untrusted-input handling, no manipulation/enrichment. Extraction uses supplied source; prep uses profile + confirmed event + up to 4,000 source characters; room uses situation/profile/event/baseline/context; review uses note/name/confirmed event; follow-up adds confirmed review.
 
-- Input: enum kind, context ≤12,000 characters; optional image ≤7.1 million characters, parse only. Managed `LOVABLE_API_KEY` is configured; no separate OpenAI key is required for this integration. Secret values remain server-side.
-- Prompts: calm/simple language, untrusted inputs, no manipulation or enrichment; extraction requires source evidence for timing/language/agenda; prep uses profile + confirmed event + up to 4,000 source characters; room uses situation/profile/event/baseline/context; review uses note/name/confirmed event; follow-up adds confirmed review.
-- Validation: extraction Zod/evidence normalization; room Zod/effort checks; review required fields plus quoted commitment/mention evidence; draft has length and a narrow promise regex. Prep uses a generic parsed type, not complete runtime validation.
-- Errors: original inputs retained; manual extraction, fallback prep/nudge, retry/manual draft. 402/403 writes a durable global pause across all kinds, with no expiry/recovery path found. Database pause lookup failure blocks AI even before reaching the model. 429/5xx can be retried manually. The 20-second prep race does not cancel the server request. Streaming is collected server-side; users receive status, not partial output. No output-token limit or app-side usage quota found.
-- Billing read: **4.00 workspace credits currently spendable for AI**, shared with eligible other usage; not a reserved demo budget. Gateway usage query returned no calls in its reported window, not proof of historically free calls. Model usage spends credits at model/provider pricing; exact per-request price and token volume were not verified. Do not assume free AI or approve top-ups. Fixed demo actions make no AI calls, but app hosting has its own usage dependencies.
+Validation: extraction Zod/source evidence; room Zod/effort checks; review required fields and quoted promise/mention checks; draft length/narrow promise regex. Prep lacks complete runtime output validation. Draft claims have no comprehensive source validation.
 
-## 5. Exact product gaps
+Failures preserve inputs: manual extraction, fallback prep/nudge, retry/manual draft. Database pause lookup failure blocks all AI; 402/403 persists a global pause with no expiry/recovery path found. 429/5xx allows manual retry. Prep’s 20-second race does not cancel the server request. Stream is collected, not shown incrementally. No output-token cap, user quota or required-auth middleware found; token attachment/CSRF in `start.ts` does not authorise callers.
 
-1. Events-first welcome/home and Before/During/After demo do not establish lasting relationships as the primary value.
-2. A name on a capture is not an identity. Repeated encounters create disconnected records; no per-person timeline, explicit linking or same-name disambiguation.
-3. Review confirms four strings as one unit. No explicit-fact/inference/unknown provenance, item-level approve/edit/reject, persisted pending proposals or rejected-item history. Exact quote evidence does not establish that the generated interpretation follows from it.
-4. `editConversation` replaces the note; no immutable original or revision history. Existing confirmed review/draft remains after editing its source. Review edits replace the confirmed object without history.
-5. Commitment validation can accept an unrelated commitment if its evidence contains a genuine first-person promise; mention validation checks quote presence, not attribution/meaning. Discussed/next-step fields lack equivalent grounding checks. Draft regex misses many invented obligations, completed-action claims and unsupported details.
-6. Follow-up takes raw note plus confirmed review; rejected context cannot be excluded because rejection is not represented. No grounded reason/no-reason decision. `done` has no recorded outcome/time; reminders, due dates, replies and later interactions are absent.
+**Billing:** 4.00 workspace credits currently spendable for AI, shared with other eligible usage—not reserved for Nudge. Gateway log query returned no requests in its reported window, not proof of historically free calls. Requests spend credits at model/provider pricing; exact token price/per-call cost was not verified. Hosting also has usage dependencies. No purchases or spend assumed; fixed demo uses no live AI.
 
-## 6. Public-demo privacy/security risks
+## 5. Gaps against hybrid relationship memory
 
-**Release blockers for unrestricted live AI:** handler has no required-auth middleware, per-user quota or server cost gate; `src/start.ts` has CSRF protection and token attachment, but neither authorises the caller. Public callers could spend workspace credits and trigger a global pause. Paid AI must be disabled server-side for anonymous requests or protected before submission; hiding a button is insufficient.
+1. Events-first home and Before/During/After story underplay lasting relationships.
+2. Captured names do not link repeated encounters; no per-person history/disambiguation/dashboard.
+3. Four review strings are approved together; no persisted item-level explicit/inferred/unknown provenance or approve/edit/reject history. Exact quote presence does not prove an interpretation.
+4. `editConversation` replaces notes; no immutable original/revisions. Confirmed review/draft survives source edits. Review edits overwrite the previous confirmed object.
+5. Commitment validator can accept an unrelated promise if evidence contains a genuine first-person promise. Mention checks quote presence, not attribution; topics/next steps lack equivalent grounding. Draft regex misses many invented obligations and completion claims.
+6. Draft context includes raw notes + review; rejected/stale context cannot be excluded. No explicit reason/no-reason decision. Done lacks outcome/time; reminders, replies and later interactions absent.
 
-Publish settings show a **public site**, last published 18 October 2026, with **visitor analytics and click tracking enabled**. Inspected source is not proof that this published version matches it. Existing notice mentions technical reporting but does not specifically explain enabled visitor/click tracking. Existing scans have no findings, but principal code/database/dependency scans are stale; no clean-security claim is justified.
+## 6. Privacy/security and submission blockers
 
-Other risks: sensitive third-party notes, unencrypted browser records, raw errors/exception details reaching reporting, unbounded capture fields exceeding the AI context limit, silent persistence failure for profile/add-event/demo entry, stale confirmed context, and AI/database outages. Google Fonts requests remain. Controller identity/contact, legal basis, third-party notice duties, retention, AI training/routing/countries, processor agreements and transfers remain unresolved. Reset cannot delete service logs. GDPR compliance is **not established**; fictional public demos are safer than soliciting real personal notes.
+- Public AI endpoint lacks authorisation/quota/cost gate: callers could spend credits or trigger a global pause. Hiding controls is insufficient.
+- Publish settings: public, last published 18 October 2026; **visitor analytics and click tracking enabled**. Source audit does not establish published-version parity. Notice does not specifically explain those enabled trackers.
+- Existing scans report no findings, but principal code/database/dependency scans are stale; no clean-security claim. Database outage prevents verification.
+- Sensitive third-party notes and unencrypted local storage; raw error details can reach reporting; unbounded capture fields may exceed AI limits; profile/add-event/demo entry can silently tolerate persistence failures.
+- Google Fonts receives browser requests. Operator/contact, legal basis, third-party notice duties, retention, AI training/routing/countries, processor agreements and transfers remain unresolved. Reset cannot delete service logs. **GDPR compliance is not established.** Prefer fictional public demonstration, not solicitation of sensitive real notes.
 
-## 7. Prioritised implementation — only after approval
+## 7. Prioritised implementation after approval
 
-### P0: trustworthy memory foundation — 6–8 hours
+Paths below are relative to `src/`; helpers under `lib/nudge/`, components under `components/nudge/` unless stated.
 
-- `types.ts`, `store.ts`; new `relationship-memory.ts` and tests: add stable `Person`, capture `personId`, immutable original note + revisions; memory items with source capture/revision/exact quote, origin (`explicit`/`inference`/`user`), decision (`pending`/`approved`/`rejected`), timestamps and supersession. Unknown is null/missing, never guessed. Direct captured fields/verbatim factual excerpts can be organised automatically; paraphrases, common ground, commitments and actions require item approval. Quoted evidence alone cannot confirm an interpretation.
-- Idempotent local migration: retain event/capture IDs; separate person per legacy capture until user deliberately links them. Legacy confirmed reviews remain user-approved summaries, not automatically promoted explicit facts. Note edits flag dependent memory/drafts stale; keep history and require reapproval. Reject/save operations persist before success; reject never enters draft context. No silent overwrite/merge by name.
-- `after-content.ts`, `conversation-after.tsx`: use a focused memory review component (new `relationship-memory-review.tsx`) showing Captured facts / Suggestions to review / Unknown; approve/edit/reject individual proposals. Preserve original note and existing confirmed review access.
+### P0 — Memory foundation: 6–8 hours
 
-### P0: people and meaningful reconnection — 5–7 hours
+- `types.ts`, `store.ts`; new `relationship-memory.ts` + tests: stable Person, capture `personId`, immutable original/revisions; memory item source capture/revision/quote, origin explicit/inference/user, pending/approved/rejected state, timestamps/supersession. Automatically organise only direct captured fields/verbatim factual excerpts; paraphrases, common ground, commitments and actions require approval. Unknown remains null. Quote presence alone never confirms interpretation.
+- Idempotent local migration preserves IDs/records. Legacy captures remain separate people until deliberately linked; legacy confirmed reviews remain approved summaries, not explicit facts. Source edits mark dependent memory/drafts stale; reapproval required. Persist before reporting success; no name-based automatic merges or silent overwrites.
+- `after-content.ts`, `conversation-after.tsx`; new `relationship-memory-review.tsx`: Captured facts / Suggestions to review / Unknown; item-level approve/edit/reject, preserving original notes and existing review access.
 
-- `conversations.tsx`, new `components/nudge/relationship-list.tsx`, `routes/people.$id.tsx`: person-centred view inside the existing Conversations destination, with latest encounter, pending review and due follow-ups; retain event-filtered notes. Person detail shows dated event/source-linked interactions and confirmed/pending memory. Explicit “same person” selection or “new person”; never automatic contact discovery.
-- `conversation-capture.tsx`, new `relationship-capture.tsx`: preserve fast in-room capture; add “Add interaction” from a person, linked to that person without requiring a current event. Keep legacy event-owned records; support later interactions with optional event context. No duplicate copies of original captures.
-- `after-content.ts`, `ai.functions.ts`, `conversation-after.tsx`: build draft context only from explicit current evidence and approved current memory, excluding rejected/stale proposals. Require a supported reconnection reason; otherwise show “No clear reason to reconnect yet” and allow user-added context, not invented outreach. Structured draft claims reference permitted memory IDs; validate them and conservatively reject unsupported outputs. Semantic guarantees remain limited: editable drafts still require human review.
+### P0 — People/history and grounded reconnect: 5–7 hours
 
-### P0: public safety and cost controls — 2–3 hours
+- `routes/conversations.tsx`, new `relationship-list.tsx`, `routes/people.$id.tsx`: person-centred view in existing Conversations destination; latest encounter/pending review/due follow-up, dated source-linked timeline. Retain event-filtered notes; explicit same-person/new-person choice.
+- `conversation-capture.tsx`, new `relationship-capture.tsx`, `store.ts`: retain fast room capture; person detail can add later interaction without a current event, optional event link. Reuse legacy captures rather than duplicating them.
+- `after-content.ts`, `ai.functions.ts`, `conversation-after.tsx`: draft only from current explicit/approved context; exclude rejected/stale items. Require supported reconnect reason, otherwise “No clear reason to reconnect yet”; accept new user context rather than invent outreach. Structured claims reference allowed memory IDs; reject unsupported outputs conservatively. Human draft review remains essential; schema checks cannot guarantee semantics.
 
-- `ai.functions.ts`, new `ai-policy.server.ts` + tests: default-deny anonymous paid calls on the server; require verified existing Cloud authentication for any enabled live AI, bound inputs/outputs and avoid raw provider errors. Keep fixed sample/manual flows usable with AI unavailable. Do not add account setup to the base deadline; live public AI is deferred unless a safe signed-in flow and budget are separately approved.
-- `store.ts`, `onboarding.tsx`, `events.new.tsx`, `profile.tsx`: fix demonstrated persistence failure paths, preserve drafts and surface retry; do not navigate on failed saves.
-- `privacy.tsx`, `profile.tsx`: disclose new person/history storage and real contact only when supplied. Recommend disabling visitor/click tracking for the submission **as a separately approved settings change**; otherwise accurately disclose it. No new infrastructure or provider.
+### P0 — Safety/persistence: 2–3 hours
 
-### P1: lifecycle and fellowship demonstration — 3–4 hours
+- `ai.functions.ts`, new `ai-policy.server.ts` + tests: server-side default denial of anonymous paid calls; any enabled live AI requires verified existing Cloud authentication, bounded inputs/output and safe errors. No account setup/new provider in base deadline. Fixed sample/manual paths work without AI. Live public AI is deferred pending approved safe sign-in and budget.
+- `store.ts`, `routes/onboarding.tsx`, `routes/events.new.tsx`, `routes/profile.tsx`: surface failed saves/retry; no false success/navigation.
+- `routes/privacy.tsx`: disclose person history and tracking accurately; real contact only when supplied. Recommend disabling visitor/click tracking as a separately approved settings change, not an audit action.
 
-- New `relationship-follow-up.ts`/tests and `relationship-follow-up.tsx`; `store.ts`, person detail/list: optional user-set date, snooze/cancel, draft-ready, user-recorded sent/replied and separately recorded commitment completion with timestamps. Copy never sets outcomes. Due reminders appear only when opening the app; no background notifications or promised delivery while closed.
-- `index.tsx`, `demo-story.tsx`, `demo.ts`, `demo.after.tsx`, `demo.follow-up.tsx`, `demo.end.tsx`: update positioning and prioritise Capture → Organise → Reconnect → History. Add a fictional second interaction, one rejected inference and one approved reason. Keep sample outputs clearly labelled, fixed and AI-free; preserve existing Before/During access. Maintain four tabs; no fifth dashboard. Update affected page metadata.
-- `AGENTS.md`, `roadmap.md`: record architecture and scoped tasks during implementation, not this audit.
+### P1 — Lifecycle and submission story: 3–4 hours
 
-### QA/release buffer — 4–6 hours
+- New `relationship-follow-up.ts` + tests / `relationship-follow-up.tsx`; `store.ts`, person list/detail: user-set due date, snooze/cancel, draft-ready, user-recorded sent/replied and separately recorded commitment completion with timestamps. Copy never sets outcomes. Due reminders appear on app open only—no background notifications.
+- `routes/index.tsx`, `demo-story.tsx`, `demo.ts`, `routes/demo.after.tsx`, `demo.follow-up.tsx`, `demo.end.tsx`: relationship-first positioning; fixed fictional second encounter, rejected inference and approved reason. Keep Before/During accessible, four tabs, honest sample labels and affected route metadata.
+- Root `AGENTS.md` / `roadmap.md`: record architecture/tasks during implementation.
 
-Total **20–28 hours**; target 24 by cutting P1 before cutting grounding, deletion or safety. No automatic messaging, LinkedIn/email integration, discovery, CRM pipeline, new database infrastructure, paid API purchase, cloud sync or autonomous reminders. Cross-device history and a complete legal compliance programme are not reliable short-deadline promises.
+### QA buffer: 4–6 hours
+
+**Total 20–28 hours**, target 24 by cutting P1 before grounding/deletion/safety. If AI is enabled with consent/auth/budget, organise once after successful capture and persist proposals; without it, use manual entry/fixed demo honestly. Do not claim live automatic AI is delivered in anonymous demo mode.
+
+Excluded: LinkedIn/email integration, messaging, discovery, CRM pipeline, new database infrastructure, purchased APIs, cross-device sync, autonomous reminders or complete legal certification.
 
 ## 8. Acceptance checklist
 
-Add focused tests next to current tests (`relationship-memory.test.ts`, `relationship-follow-up.test.ts`, `src/test/relationship-history.test.tsx`; extend after-flow/capture/privacy/demo suites):
+New `relationship-memory.test.ts`, `relationship-follow-up.test.ts`, `src/test/relationship-history.test.tsx`; extend after-flow/capture/privacy/demo tests:
 
-- “She’d like to see my project” is interest, not a promise. “I said I’d send the article tomorrow” supports that article/deadline only; reject a generated project promise with the same quote.
-- Reject “shared fintech interest”; it stays rejected across reload and never appears in memory/drafts. Approval/edit creates a dated user-approved item without erasing prior versions.
-- “Met Sam. Nice chat.” produces unknown employer/role and no fabricated reason. Negated promises, reported speech, ambiguous names, sensitive notes and prompt injection do not become facts.
-- Two encounters deliberately linked to Lena form one timeline; two different Lenas remain separate. Migration repeated twice does not duplicate or merge captures.
-- Edit note during/after AI: late output cannot confirm old facts; original/revisions remain; dependent approved items and drafts become stale, not silently rewritten.
-- Draft uses permitted sources only; no invented commitment, completed action, reply or send claim. Copy/save never records sent/completed. Only explicit outcome entry does.
-- Due date, snooze and cancellation persist; closed app sends no notification; reopening recomputes due items without AI.
-- Offline, malformed JSON, missing key, database failure, 402/403/429/5xx and refused AI retain notes; manual paths work; anonymous direct requests generate zero paid calls.
-- Storage full/blocked: capture/profile/event/approval/reset shows failure without false success; retry succeeds. Delete person removes linked captures/memory/drafts/reminders after confirmation; event deletion invalidates/removes its derived memory without deleting unrelated interactions. Reset clears all real relationship data, not demo definitions.
-- Same-origin reload persists; new browser/device starts empty with clear local-only wording. Demo entry/edit/restart/exit leaves real storage unchanged; full fixed journey makes zero AI calls.
-- Run full regression suite with ≤2 workers, then real-state browser journeys at 375/390/430px and desktop: capture → link repeated encounter → approve/reject → draft → record outcome → reload/delete. Check focus, 44px targets, overflow and no errors. Verify published version/access separately; live AI smoke test only with explicit spend approval.
+- Lena’s interest ≠ promise; Adam’s “send article tomorrow” supports that article/deadline only, not a project promise using the same quote.
+- Reject shared-interest inference → reload → remains rejected and absent from drafts. Approval/edit records history; no silent overwrite.
+- “Met Sam. Nice chat.” → unknown role/employer, no invented reason. Test negation, reported speech, prompt injection and incomplete notes.
+- Two linked Lena encounters → one timeline; different Lenas stay separate; repeat migration creates no duplicates.
+- Edit source during/after AI → no stale confirmation; preserve original/revisions and flag dependent drafts/memory.
+- Draft excludes pending/rejected/stale items; no invented sent/replied/completed claims. Copy/save ≠ outcome; explicit recording only.
+- Due date/snooze/cancel persists; closed app promises no notifications; reopen calculates due items without AI.
+- Offline/malformed JSON/missing key/database failure/402/403/429/5xx → retained notes and manual paths. Direct anonymous endpoint calls → zero paid generation.
+- Storage full/blocked → no false save/reset success; retry works. Confirmed person deletion removes linked captures/memory/drafts/reminders. Event deletion removes/invalidates its derived memory but preserves unrelated interactions. Reset clears all real data, not demo definitions.
+- Same-origin reload persists; new browser/device starts fresh with local-only wording. Demo edits/restart/exit preserve real storage and make zero AI calls.
+- Full regression suite ≤2 workers; browser checks at 375/390/430px + desktop: capture → repeated encounter → approve/reject → draft → record outcome → reload/delete; focus/44px targets/overflow/errors. Verify published parity/access separately. Live AI smoke test requires explicit spend approval.
 
-**Approval basis:** browser-local MVP, default safe anonymous demonstration, no new spend. Confirm the actual submission deadline and supply operator/privacy contact before making legal-readiness claims. No implementation has started.
+**Approval assumptions:** local-only MVP, safe anonymous sample, no new spend. Actual deadline and operator/privacy contact remain user-supplied. No implementation has started.
