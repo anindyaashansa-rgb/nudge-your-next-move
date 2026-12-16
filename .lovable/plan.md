@@ -2,7 +2,7 @@
 
 ## Recommendation / evidence
 
-Build **person-centred, browser-local hybrid relationship memory** on the existing app, not a synced CRM. Preserve event support; foreground Capture → Organise → Reconnect → History.
+**Browser-local hybrid relationship memory**, not synced CRM; preserve event support. Capture → Organise → Reconnect → History.
 
 Assume 24 hours/three days; deadline unknown. Below 12 hours: approvals/timeline/sample only. Only this plan was written; no app/database/settings changes or AI spend. Tests not rerun; logs unavailable; HTTP 200 not flow verification. Database reads failed twice; live schema/health unverified.
 
@@ -12,12 +12,12 @@ React 19/TanStack Start/Router/Tailwind 4/Vite 8.1.5. router.tsx: routing; __roo
 
 - `/`: Welcome/Events (`EventsList`); `/onboarding`: five stages/review/edit.
 - `/events/new`: paste/manual/extract/Quick check/intention/fallback prep/AI tailoring. No screenshot UI or URL fetching.
-- `/prep[/ $id]`: event selection/prep/edit/copy/save; `/room[/ $id]`: situations/adaptation/feedback/safety/capture (`ConversationCaptureScreen`). Paths: `/prep`, `/prep/$id`, `/room`, `/room/$id`.
+- `/prep`, `/prep/$id`: selection/prep/edit/copy/save; `/room`, `/room/$id`: situations/feedback/safety/capture (`ConversationCaptureScreen`).
 - `/conversations`: event-grouped/filterable notes; `/conversations/$id` (`conversations_.$id.tsx`): edit/delete/review/confirm/choice/draft/Done (`ConversationAfter`).
 - `/profile`, `/privacy`: context/settings/reset/notice.
 - `/demo` children index/event/during/after/decision/follow-up/next-time/end: guarded Maya story, reused onboarding/prep/room/capture; `demo-story.tsx` After/reflection fixed and illustrative.
 
-Helpers in `src/lib/nudge/`: content, event-input/timing, room-content, active-event, prep-tailoring, conversation-capture, after-content, demo, store. Components: `src/components/nudge/`.
+Helpers: src/lib/nudge/{content,event-input,event-timing,room-content,active-event,prep-tailoring,conversation-capture,after-content,demo,store}. Components: src/components/nudge/.
 
 ## 2. Preserve
 
@@ -77,7 +77,7 @@ Idempotent migration preserves IDs; legacy people separate until explicitly link
 
 ### P0: safety/persistence — 2–3 hours
 
-`ai.functions.ts`, new `ai-policy.server.ts`/tests: deny anonymous paid calls; enabled AI needs verified Cloud auth/caps/safe errors. No new account flow/provider in base scope; manual/fixed flows work. Public live AI deferred pending sign-in/budget approval.
+`ai.functions.ts`, new `ai-policy.server.ts`/tests: deny anonymous paid calls; enabled AI needs verified Cloud auth/caps/safe errors. No new account/provider; manual/sample works. Public AI awaits sign-in/budget approval.
 
 `store.ts`, `src/routes/onboarding.tsx`, `events.new.tsx`, `profile.tsx`: failed-save retry, no false success/navigation. `src/routes/privacy.tsx`: disclose person history/tracking; real contact only when supplied. Recommend separately approved tracking disablement.
 
