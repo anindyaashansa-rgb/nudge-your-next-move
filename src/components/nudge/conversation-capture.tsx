@@ -35,11 +35,11 @@ export function ConversationCaptureScreen({ eventId, onBack, initial, onContinue
     }}>
       <div>
         <label htmlFor="capture-name" className="mb-2 block text-sm font-medium">Who was it?</label>
-        <input id="capture-name" required autoComplete="off" placeholder="Name or nickname" value={name} onChange={(e) => setName(e.target.value)} className="min-h-11 w-full rounded-xl border border-input bg-card px-4 py-3 text-base outline-none placeholder:text-muted-foreground focus:border-primary" />
+        <input id="capture-name" required maxLength={120} autoComplete="off" placeholder="Name or nickname" value={name} onChange={(e) => setName(e.target.value)} className="min-h-11 w-full rounded-xl border border-input bg-card px-4 py-3 text-base outline-none placeholder:text-muted-foreground focus:border-primary" />
       </div>
       <div>
         <label htmlFor="capture-note" className="mb-2 block text-sm font-medium">What do you want to remember?</label>
-        <textarea id="capture-note" aria-describedby="capture-note-privacy" required rows={4} placeholder="Anything useful — what you talked about, something they mentioned, an idea, or what you said you’d do…" value={note} onChange={(e) => setNote(e.target.value)} className="w-full resize-y rounded-xl border border-input bg-card px-4 py-3 text-base leading-relaxed outline-none placeholder:text-muted-foreground focus:border-primary" />
+        <textarea id="capture-note" aria-describedby="capture-note-privacy" required maxLength={4000} rows={4} placeholder="Anything useful — what you talked about, something they mentioned, an idea, or what you said you’d do…" value={note} onChange={(e) => setNote(e.target.value)} className="w-full resize-y rounded-xl border border-input bg-card px-4 py-3 text-base leading-relaxed outline-none placeholder:text-muted-foreground focus:border-primary" />
         <p id="capture-note-privacy" className="mt-1.5 text-xs leading-relaxed text-muted-foreground">Keep notes brief. Avoid adding sensitive or confidential information.</p>
       </div>
       <fieldset>

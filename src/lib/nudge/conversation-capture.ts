@@ -4,7 +4,7 @@ export const CONNECTION_STATUSES: ConnectionStatus[] = ["LinkedIn", "Other", "No
 export type CaptureInput = { name: string; note: string; connectionStatus: ConnectionStatus | null };
 
 export function validCapture(input: CaptureInput): boolean {
-  return Boolean(input.name.trim() && input.note.trim()) &&
+  return Boolean(input.name.trim() && input.note.trim()) && input.name.length <= 120 && input.note.length <= 4000 &&
     (input.connectionStatus === null || CONNECTION_STATUSES.includes(input.connectionStatus));
 }
 

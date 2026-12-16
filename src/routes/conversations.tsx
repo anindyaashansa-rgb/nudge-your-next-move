@@ -3,13 +3,16 @@ import { ChevronRight } from "lucide-react";
 import { ProfileLink, Shell, Wordmark } from "@/components/nudge/ui";
 import { useNudge } from "@/lib/nudge/store";
 import { connectionLabel, conversationGroups } from "@/lib/nudge/conversation-capture";
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { RelationshipList } from '@/components/nudge/relationship-list';
 import { FOLLOW_UP_LABELS } from "@/lib/nudge/after-content";
 
 export const Route = createFileRoute("/conversations")({
   validateSearch: (search: Record<string, unknown>): { event?: string } => typeof search["event"] === "string" ? { event: search["event"] } : {},
   head: () => ({ meta: [
     { title: "Conversations — Nudge" },
-    { name: "description", content: "Return to the people and conversations you wanted to remember, grouped by event." },
+    { name: "description", content: "Keep people, approved relationship memory and your original encounters together." },
     { property: "og:title", content: "Conversations — Nudge" },
     { property: "og:description", content: "Keep your conversation notes and event context together." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
@@ -18,7 +21,9 @@ export const Route = createFileRoute("/conversations")({
 
 function Conversations() {
   const { event: eventId } = Route.useSearch();
-  const { events, activeEventId, hydrated } = useNudge();
+  const state = useNudge();
+  const { events, activeEventId, hydrated } = state;
+  const [view, setView] = useState<"people" | "events">("people");
   if (!hydrated) return <div className="min-h-screen bg-background" />;
   const groups = conversationGroups(events, eventId);
   const filteredEvent = eventId ? events.find((event) => event.id === eventId) : undefined;
@@ -27,11 +32,13 @@ function Conversations() {
     <header className="flex items-center justify-between"><Wordmark /><ProfileLink /></header>
     <h1 className="mt-8 font-display text-3xl">Conversations</h1>
     <p className="mt-2 text-sm leading-relaxed text-muted-foreground">People and conversations you wanted to remember.</p>
+    {!eventId && <div className="mt-5 flex gap-2"><Button variant={view === 'people' ? 'default' : 'outline'} className="min-h-11" onClick={() => setView('people')}>People</Button><Button variant={view === 'events' ? 'default' : 'outline'} className="min-h-11" onClick={() => setView('events')}>By event</Button></div>}
+    {!eventId && view === 'people' && <RelationshipList state={state} />}
     {eventId && <div className="mt-3">
       <p className="break-words text-sm text-muted-foreground">{filteredEvent?.name ?? "Event not found"}</p>
       <Link to="/conversations" search={{}} className="inline-flex min-h-11 items-center text-sm font-medium text-primary">View all conversations</Link>
     </div>}
-    {groups.length === 0 ? <section className="mt-12 border-t border-border pt-6">
+    {(eventId || view === "events") && (groups.length === 0 ? <section className="mt-12 border-t border-border pt-6">
       <h2 className="text-lg font-semibold">No conversations saved yet</h2>
       <p className="mt-3 text-sm leading-relaxed text-muted-foreground">After a conversation at an event, save a quick note so you can remember what mattered later.</p>
       {active && <Link to="/room/$id" params={{ id: active.id }} className="mt-5 inline-flex min-h-11 items-center text-sm font-medium text-primary">Back to Nudge</Link>}
@@ -51,6 +58,6 @@ function Conversations() {
           </Link>)}
         </div>
       </section>)}
-    </div>}
+    </div>)}
   </Shell>;
 }

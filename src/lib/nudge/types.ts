@@ -80,6 +80,12 @@ export type ConversationCapture = {
   note: string;
   connectionStatus: ConnectionStatus | null;
   capturedAt: number;
+  personId?: string;
+  originalNote?: string;
+  revision?: number;
+  revisions?: { note: string; revision: number; changedAt: number }[];
+  reviewHistory?: ConversationReview[];
+  stale?: boolean;
   review?: ConversationReview;
   followUp?: { status: FollowUpStatus; draft?: string };
 };
@@ -95,5 +101,20 @@ export type NudgeState = {
   profile: Profile | null;
   events: NudgeEvent[];
   activeEventId: string | null;
+  people?: Person[];
+  interactions?: ConversationCapture[];
   demoJourney?: { mode: "guided" | "explore"; onboardingStep?: number; followUp?: "yes" | "later" | "no" };
 };
+
+export type MemoryItem = {
+  id: string; captureId: string; revision: number; text: string; quote: string;
+  origin: "explicit" | "inference" | "user"; category: "note" | "interest" | "commitment" | "reason";
+  decision: "pending" | "approved" | "rejected"; stale: boolean; createdAt: number;
+  history: { text: string; decision: "pending" | "approved" | "rejected"; at: number }[];
+};
+export type RelationshipFollowUp = {
+  dueDate: string | null; status: "not_decided" | "later" | "draft_ready" | "no_follow_up" | "sent" | "replied";
+  draft: string; reasonId: string | null;
+  outcomes: { kind: "sent" | "replied" | "commitment_completed"; at: number; detail: string }[];
+};
+export type Person = { id: string; name: string; createdAt: number; memory: MemoryItem[]; followUp?: RelationshipFollowUp };

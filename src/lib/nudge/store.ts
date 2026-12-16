@@ -5,7 +5,9 @@ import { validCapture, type CaptureInput } from "./conversation-capture";
 import { cleanEventCopies, duplicateKey } from "./events-list";
 import { migrateEventTiming, timingFromText } from "./event-timing";
 import { beginTailoring, clearTailoring, mergeTailoredPrep, overridePrepFields, takeTailoringJob } from "./prep-tailoring";
-import type { Prep } from "./types";
+import type { Prep, MemoryItem, RelationshipFollowUp } from "./types";
+import { migrateRelationships, relationshipCaptures, reviseCapture } from './relationship-memory';
+import { EMPTY_FOLLOW_UP, reconnectReasons, validDueDate } from './relationship-follow-up';
 
 const KEY = "nudge.v1";
 const DEMO_KEY = "nudge.demo.v1";
@@ -25,11 +27,15 @@ function load() {
       state = canonicalDemoState(JSON.parse(sample));
       demo = true;
       cleanLoadedCopies();
+      const related = migrateRelationships(state);
+      if (related !== state) set(related, true);
       return;
     }
     const raw = localStorage.getItem(KEY);
     if (raw) state = { ...EMPTY, ...JSON.parse(raw) };
     cleanLoadedCopies();
+    const related = migrateRelationships(state);
+    if (related !== state) set(related, true);
   } catch {
     /* ignore */
   }
@@ -44,6 +50,7 @@ function cleanLoadedCopies() {
 }
 
 function set(next: NudgeState, requirePersistence = false) {
+  next = migrateRelationships(next);
   try {
     if (demo) sessionStorage.setItem(DEMO_KEY, JSON.stringify(next));
     else localStorage.setItem(KEY, JSON.stringify(next));
@@ -76,6 +83,65 @@ export function useNudge() {
 }
 
 export const actions = {
+  addInteraction(personId: string, note: string, expectedDemo: boolean, eventId = '') {
+    load();
+    const person = state.people?.find(p => p.id === personId);
+    if (!person || demo !== expectedDemo || !note.trim() || note.length > 4000) return false;
+    if (eventId && !state.events.some(e => e.id === eventId)) return false;
+    const capture: ConversationCapture = { id: crypto.randomUUID(), eventId, personId, name: person.name, note, capturedAt: Date.now(), connectionStatus: null };
+    return set(eventId ? { ...state, events: state.events.map(e => e.id === eventId ? { ...e, conversations: [...(e.conversations ?? []), capture] } : e) } : { ...state, interactions: [...(state.interactions ?? []), capture] }, true);
+  },
+  linkPerson(captureId: string, personId: string, expectedDemo: boolean) {
+    load();
+    if (demo !== expectedDemo || !state.people?.some(p => p.id === personId) || !relationshipCaptures(state).some(x => x.capture.id === captureId)) return false;
+    const sourcePerson = state.people.find(p => p.memory.some(m => m.captureId === captureId));
+    const move = (c: ConversationCapture) => c.id === captureId ? { ...c, personId } : c;
+    return set({ ...state, events: state.events.map(e => e.conversations ? { ...e, conversations: e.conversations.map(move) } : e), interactions: (state.interactions ?? []).map(move), people: state.people.map(p => p.id === personId ? { ...p, memory: [...p.memory, ...(sourcePerson?.memory.filter(m => m.captureId === captureId) ?? [])].filter((m, i, all) => all.findIndex(x => x.id === m.id) === i) } : p) }, true);
+  },
+  addMemory(personId: string, captureId: string, sourceNote: string, text: string, category: MemoryItem['category'], origin: 'inference' | 'user', expectedDemo: boolean, quote = '') {
+    load();
+    const capture = relationshipCaptures(state).find(x => x.capture.id === captureId && x.capture.personId === personId)?.capture;
+    if (demo !== expectedDemo || !capture || capture.note !== sourceNote || !text.trim() || text.length > 500 || (origin === 'inference' && (!quote || !sourceNote.includes(quote)))) return false;
+    const item: MemoryItem = { id: crypto.randomUUID(), captureId, revision: capture.revision ?? 0, text: text.trim(), quote, category, origin, decision: 'pending', stale: false, createdAt: Date.now(), history: [] };
+    return set({ ...state, people: (state.people ?? []).map(p => p.id === personId ? { ...p, memory: [...p.memory, item] } : p) }, true);
+  },
+  decideMemory(personId: string, itemId: string, decision: MemoryItem['decision'], text: string, expectedDemo: boolean) {
+    load();
+    const item = state.people?.find(p => p.id === personId)?.memory.find(m => m.id === itemId);
+    if (demo !== expectedDemo || !item || item.stale || !text.trim() || text.length > 4000) return false;
+    return set({ ...state, people: (state.people ?? []).map(p => p.id === personId ? { ...p, memory: p.memory.map(m => m.id === itemId ? { ...m, text: text.trim(), ...(text.trim() !== m.text ? { origin: 'user' as const } : {}), decision, history: [...m.history, { text: m.text, decision: m.decision, at: Date.now() }] } : m) } : p) }, true);
+  },
+  saveRelationshipFollowUp(personId: string, patch: Partial<Omit<RelationshipFollowUp, 'outcomes'>>, expectedDemo: boolean) {
+    load();
+    const person = state.people?.find(p => p.id === personId);
+    if (!person || demo !== expectedDemo || patch.status === 'sent' || patch.status === 'replied') return false;
+    const next = { ...EMPTY_FOLLOW_UP, ...person.followUp, ...patch };
+    if (!validDueDate(next.dueDate) || next.draft.length > 3000 || (next.reasonId && !reconnectReasons(state, person).some(m => m.id === next.reasonId))) return false;
+    return set({ ...state, people: (state.people ?? []).map(p => p.id === personId ? { ...p, followUp: next } : p) }, true);
+  },
+  recordRelationshipOutcome(personId: string, kind: 'sent' | 'replied' | 'commitment_completed', detail: string, expectedDemo: boolean) {
+    load();
+    const person = state.people?.find(p => p.id === personId);
+    if (!person || demo !== expectedDemo || !detail.trim() || detail.length > 500) return false;
+    if (kind === 'commitment_completed' && !reconnectReasons(state, person).some(m => m.category === 'commitment')) return false;
+    const current = { ...EMPTY_FOLLOW_UP, ...person.followUp };
+    return set({ ...state, people: (state.people ?? []).map(p => p.id === personId ? { ...p, followUp: { ...current, ...(kind !== 'commitment_completed' ? { status: kind, dueDate: null } : {}), outcomes: [...current.outcomes, { kind, detail: detail.trim(), at: Date.now() }] } } : p) }, true);
+  },
+  deletePerson(personId: string, expectedDemo: boolean) {
+    load();
+    if (demo !== expectedDemo || !state.people?.some(p => p.id === personId)) return false;
+    return set({ ...state, people: state.people.filter(p => p.id !== personId), interactions: (state.interactions ?? []).filter(c => c.personId !== personId), events: state.events.map(e => e.conversations ? { ...e, conversations: e.conversations.filter(c => c.personId !== personId) } : e) }, true);
+  },
+  editInteraction(captureId: string, note: string, expectedDemo: boolean) {
+    load();
+    if (demo !== expectedDemo || !note.trim() || note.length > 4000 || !state.interactions?.some(c => c.id === captureId)) return false;
+    return set({ ...state, interactions: state.interactions.map(c => c.id === captureId ? reviseCapture(c, note, Date.now()) : c) }, true);
+  },
+  deleteInteraction(captureId: string, expectedDemo: boolean) {
+    load();
+    if (demo !== expectedDemo || !state.interactions?.some(c => c.id === captureId)) return false;
+    return set({ ...state, interactions: state.interactions.filter(c => c.id !== captureId) }, true);
+  },
   saveConversationReview(eventId: string, captureId: string, review: ConversationReview, sourceNote: string, expectedDemo: boolean) {
     return actions.updateConversation(eventId, captureId, { review }, expectedDemo, sourceNote);
   },
@@ -83,7 +149,7 @@ export const actions = {
     load();
     const capture = state.events.find((event) => event.id === eventId)?.conversations?.find((item) => item.id === captureId);
     if (demo !== expectedDemo || !capture || (sourceNote !== undefined && capture.note !== sourceNote)) return false;
-    return set({ ...state, events: state.events.map((event) => event.id === eventId ? { ...event, conversations: (event.conversations ?? []).map((item) => item.id === captureId ? { ...item, ...patch } : item) } : event) }, true);
+    return set({ ...state, events: state.events.map((event) => event.id === eventId ? { ...event, conversations: (event.conversations ?? []).map((item) => item.id === captureId ? { ...item, ...patch, ...(patch.review ? { stale: false, reviewHistory: [...(item.reviewHistory ?? []), ...(item.review ? [item.review] : [])] } : {}) } : item) } : event) }, true);
   },
   updateDemoJourney(patch: Partial<NonNullable<NudgeState["demoJourney"]>>) {
     load();
@@ -109,9 +175,9 @@ export const actions = {
   editConversation(eventId: string, captureId: string, note: string): boolean {
     load();
     const event = state.events.find((item) => item.id === eventId);
-    if (!note.trim() || !event?.conversations?.some((item) => item.id === captureId)) return false;
+    if (!note.trim() || note.length > 4000 || !event?.conversations?.some((item) => item.id === captureId)) return false;
     return set({ ...state, events: state.events.map((item) => item.id === eventId
-      ? { ...item, conversations: (item.conversations ?? []).map((capture) => capture.id === captureId ? { ...capture, note } : capture) } : item) }, true);
+      ? { ...item, conversations: (item.conversations ?? []).map((capture) => capture.id === captureId ? reviseCapture(capture, note, Date.now()) : capture) } : item) }, true);
   },
   deleteConversation(eventId: string, captureId: string): boolean {
     load();
@@ -130,8 +196,9 @@ export const actions = {
   startDemo() {
     load();
     clearTailoring();
+    const previousDemo = demo;
     demo = true;
-    set(createDemoState());
+    if (!set(createDemoState(), true)) { demo = previousDemo; return ''; }
     return DEMO_EVENT_ID;
   },
   exitDemo() {
@@ -141,13 +208,14 @@ export const actions = {
     try {
       sessionStorage.removeItem(DEMO_KEY);
       const raw = localStorage.getItem(KEY);
-      if (raw) state = { ...EMPTY, ...JSON.parse(raw) };
+      if (raw) state = migrateRelationships({ ...EMPTY, ...JSON.parse(raw) });
     } catch { /* ignore */ }
     loaded = true;
     listeners.forEach((l) => l());
   },
   setProfile(profile: Profile) {
-    set({ ...state, profile });
+    load();
+    return set({ ...state, profile }, true);
   },
   addEvent(e: Omit<NudgeEvent, "id" | "steps" | "createdAt">): string {
     load();
@@ -155,8 +223,7 @@ export const actions = {
     const existing = key ? state.events.find((event) => duplicateKey(event) === key) : undefined;
     if (existing) return existing.id;
     const id = Math.random().toString(36).slice(2, 10);
-    set({ ...state, events: [{ ...e, timingVersion: 1, id, steps: 0, createdAt: Date.now() }, ...state.events] });
-    return id;
+    return set({ ...state, events: [{ ...e, timingVersion: 1, id, steps: 0, createdAt: Date.now() }, ...state.events] }, true) ? id : "";
   },
   updateEvent(id: string, patch: Partial<NudgeEvent>) {
     load();

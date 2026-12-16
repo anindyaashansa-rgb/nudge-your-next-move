@@ -27,6 +27,7 @@ import { Route as DemoEventRouteImport } from './routes/demo.event'
 import { Route as DemoFollowUpRouteImport } from './routes/demo.follow-up'
 import { Route as DemoNextTimeRouteImport } from './routes/demo.next-time'
 import { Route as EventsNewRouteImport } from './routes/events.new'
+import { Route as PeopleIdRouteImport } from './routes/people.$id'
 import { Route as PrepIndexRouteImport } from './routes/prep.index'
 import { Route as PrepIdRouteImport } from './routes/prep.$id'
 import { Route as RoomIndexRouteImport } from './routes/room.index'
@@ -122,6 +123,11 @@ const EventsNewRoute = EventsNewRouteImport.update({
   path: '/events/new',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PeopleIdRoute = PeopleIdRouteImport.update({
+  id: '/people/$id',
+  path: '/people/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PrepIndexRoute = PrepIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -161,6 +167,7 @@ export interface FileRoutesByFullPath {
   '/demo/follow-up': typeof DemoFollowUpRoute
   '/demo/next-time': typeof DemoNextTimeRoute
   '/events/new': typeof EventsNewRoute
+  '/people/$id': typeof PeopleIdRoute
   '/prep/$id': typeof PrepIdRoute
   '/room/$id': typeof RoomIdRoute
   '/demo/': typeof DemoIndexRoute
@@ -182,6 +189,7 @@ export interface FileRoutesByTo {
   '/demo/follow-up': typeof DemoFollowUpRoute
   '/demo/next-time': typeof DemoNextTimeRoute
   '/events/new': typeof EventsNewRoute
+  '/people/$id': typeof PeopleIdRoute
   '/prep/$id': typeof PrepIdRoute
   '/room/$id': typeof RoomIdRoute
   '/demo': typeof DemoIndexRoute
@@ -207,6 +215,7 @@ export interface FileRoutesById {
   '/demo/follow-up': typeof DemoFollowUpRoute
   '/demo/next-time': typeof DemoNextTimeRoute
   '/events/new': typeof EventsNewRoute
+  '/people/$id': typeof PeopleIdRoute
   '/prep/$id': typeof PrepIdRoute
   '/room/$id': typeof RoomIdRoute
   '/demo/': typeof DemoIndexRoute
@@ -233,6 +242,7 @@ export interface FileRouteTypes {
     | '/demo/follow-up'
     | '/demo/next-time'
     | '/events/new'
+    | '/people/$id'
     | '/prep/$id'
     | '/room/$id'
     | '/demo/'
@@ -254,6 +264,7 @@ export interface FileRouteTypes {
     | '/demo/follow-up'
     | '/demo/next-time'
     | '/events/new'
+    | '/people/$id'
     | '/prep/$id'
     | '/room/$id'
     | '/demo'
@@ -278,6 +289,7 @@ export interface FileRouteTypes {
     | '/demo/follow-up'
     | '/demo/next-time'
     | '/events/new'
+    | '/people/$id'
     | '/prep/$id'
     | '/room/$id'
     | '/demo/'
@@ -296,6 +308,7 @@ export interface RootRouteChildren {
   RoomRoute: typeof RoomRouteWithChildren
   ConversationsIdRoute: typeof ConversationsIdRoute
   EventsNewRoute: typeof EventsNewRoute
+  PeopleIdRoute: typeof PeopleIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -426,6 +439,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EventsNewRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/people/$id': {
+      id: '/people/$id'
+      path: '/people/$id'
+      fullPath: '/people/$id'
+      preLoaderRoute: typeof PeopleIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/prep/': {
       id: '/prep/'
       path: '/'
@@ -516,6 +536,7 @@ const rootRouteChildren: RootRouteChildren = {
   RoomRoute: RoomRouteWithChildren,
   ConversationsIdRoute: ConversationsIdRoute,
   EventsNewRoute: EventsNewRoute,
+  PeopleIdRoute: PeopleIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

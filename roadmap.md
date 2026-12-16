@@ -1,3 +1,12 @@
+# Fellowship relationship-memory MVP
+Submission deadline: 18 December 2026, 13:59 Europe/Warsaw (12:59 UTC).
+- [ ] Preserve original notes; migrate person identities; explicit/pending/approved/rejected memory.
+- [ ] Person overview/history; repeated and standalone captures; grounded reconnection.
+- [ ] Default-deny public paid AI; save failure handling; privacy accuracy.
+- [ ] User-recorded outcomes and on-open reminders; fixed relationship demo.
+- [ ] Regression, mobile/desktop end-to-end checks and release review.
+- [ ] Public privacy contact — waiting for user answer.
+
 # Nudge copy and onboarding
 
 ## Focused privacy and data controls
