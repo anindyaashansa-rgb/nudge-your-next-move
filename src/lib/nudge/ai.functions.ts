@@ -209,10 +209,12 @@ export const fetchEventUrlText = createServerFn({ method: "POST" })
         const hopRes = await fetch(currentUrl.toString(), {
           method: "GET",
           redirect: "manual",
-          signal: AbortSignal.timeout(4500),
+          signal: AbortSignal.timeout(6000),
           headers: {
-            Accept: "text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.5",
-            "User-Agent": "Mozilla/5.0 (compatible; NudgeEventReader/1.0)",
+            Accept: "text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.8",
+            "Accept-Language": "en-US,en;q=0.9",
+            "User-Agent":
+              "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
           },
         });
         if (hopRes.status >= 300 && hopRes.status < 400) {

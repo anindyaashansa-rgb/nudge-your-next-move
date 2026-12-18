@@ -54,8 +54,19 @@ export const EVENT_FIELDS: { key: keyof EventFacts; label: string }[] = [
 export const SAMPLE_EVENT: EventFacts = { ...EMPTY_EVENT, name: "Product & AI Community Night", venue: "Sample community space", topic: "Product and AI", format: "Short talks and networking" };
 
 export function eventSource(text: string) {
-  const urls = text.match(/https?:\/\/[^\s<>]+/gi) ?? [];
-  return { sourceUrl: urls[0], details: text.replace(/https?:\/\/[^\s<>]+/gi, "").trim() };
+  const explicitUrls = text.match(/https?:\/\/[^\s<>]+/gi) ?? [];
+  if (explicitUrls[0]) {
+    return { sourceUrl: explicitUrls[0], details: text.replace(/https?:\/\/[^\s<>]+/gi, "").trim() };
+  }
+  const bareMatch = text.match(/(?:^|\s)((?:www\.|(?:lu\.ma|luma\.com|meetup\.com|eventbrite\.[a-z.]+)\/)[^\s<>]+)/i);
+  if (bareMatch?.[1]) {
+    const rawBare = bareMatch[1].trim();
+    return {
+      sourceUrl: `https://${rawBare}`,
+      details: text.replace(rawBare, "").trim(),
+    };
+  }
+  return { sourceUrl: undefined, details: text.trim() };
 }
 
 export function normalizeEventFacts(value: unknown, sourceText?: string): EventFacts {
@@ -267,6 +278,110 @@ function formatLocationFromJsonLd(loc: unknown): string {
   return "";
 }
 
+const ISO_MONTH_NAMES = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+] as const;
+
+function formatIsoRangeForEvent(startRaw: string, endRaw = ""): string {
+  const mStart = startRaw.match(/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/);
+  if (!mStart?.[1] || !mStart[2] || !mStart[3]) {
+    return endRaw ? `${startRaw} to ${endRaw}` : startRaw;
+  }
+  const year = Number(mStart[1]);
+  const monthIdx = Number(mStart[2]) - 1;
+  const day = Number(mStart[3]);
+  const monthName = ISO_MONTH_NAMES[monthIdx];
+  if (!monthName) return startRaw;
+  const baseDate = `${day} ${monthName} ${year}`;
+  if (!mStart[4] || !mStart[5]) return baseDate;
+  const startClock = `${mStart[4]}:${mStart[5]}`;
+  const mEnd = endRaw.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+  if (mEnd?.[1] === mStart[1] && mEnd[2] === mStart[2] && mEnd[3] === mStart[3] && mEnd[4] && mEnd[5]) {
+    return `${baseDate}, ${startClock}–${mEnd[4]}:${mEnd[5]}`;
+  }
+  return `${baseDate}, ${startClock}`;
+}
+
+function extractProseMirrorText(node: unknown, chunks: string[]): void {
+  if (!node || typeof node !== "object") return;
+  if (Array.isArray(node)) {
+    for (const child of node) extractProseMirrorText(child, chunks);
+    return;
+  }
+  const rec = node as Record<string, unknown>;
+  if (typeof rec["text"] === "string") chunks.push(rec["text"]);
+  if (Array.isArray(rec["content"])) {
+    const before = chunks.length;
+    extractProseMirrorText(rec["content"], chunks);
+    if (chunks.length > before && typeof rec["type"] === "string" && /^(?:paragraph|heading|list_item|bullet_list)$/i.test(rec["type"])) {
+      chunks.push("\n");
+    }
+  }
+}
+
+function extractNextDataEventLines(html: string): string[] {
+  const match = /<script[^>]+id=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/i.exec(html);
+  if (!match?.[1]) return [];
+  try {
+    const root = JSON.parse(match[1].trim()) as Record<string, unknown>;
+    const lines: string[] = [];
+    const queue: unknown[] = [root["props"]];
+    let visited = 0;
+    while (queue.length > 0 && visited < 400) {
+      const cur = queue.shift();
+      visited += 1;
+      if (!cur || typeof cur !== "object") continue;
+      if (Array.isArray(cur)) {
+        for (const item of cur.slice(0, 30)) queue.push(item);
+        continue;
+      }
+      const obj = cur as Record<string, unknown>;
+      // Luma & Meetup Next.js event structures
+      if (typeof obj["name"] === "string" && (typeof obj["start_at"] === "string" || typeof obj["dateTime"] === "string")) {
+        if (!lines.some((l) => l.startsWith("Title:"))) {
+          lines.push(`Title: ${obj["name"].trim()}`);
+        }
+        const startIso = (typeof obj["start_at"] === "string" ? obj["start_at"] : typeof obj["dateTime"] === "string" ? obj["dateTime"] : "").trim();
+        const endIso = (typeof obj["end_at"] === "string" ? obj["end_at"] : typeof obj["endTime"] === "string" ? obj["endTime"] : "").trim();
+        if (startIso && !lines.some((l) => l.startsWith("When:"))) {
+          lines.push(`When: ${formatIsoRangeForEvent(startIso, endIso)}`);
+        }
+        const geo = obj["geo_address_info"] ?? obj["geo_address_json"] ?? obj["venue"];
+        const geoWhere =
+          geo && typeof geo === "object"
+            ? [
+                (geo as Record<string, unknown>)["address"],
+                (geo as Record<string, unknown>)["full_address"],
+                (geo as Record<string, unknown>)["name"],
+                (geo as Record<string, unknown>)["city_state"],
+                (geo as Record<string, unknown>)["city"],
+              ]
+                .filter((v): v is string => typeof v === "string" && Boolean(v.trim()))
+                .join(", ")
+            : "";
+        if (geoWhere && !lines.some((l) => l.startsWith("Where:"))) {
+          lines.push(`Where: ${geoWhere}`);
+        }
+      }
+      if (obj["description_mirror"] && typeof obj["description_mirror"] === "object") {
+        const chunks: string[] = [];
+        extractProseMirrorText(obj["description_mirror"], chunks);
+        const mirrorText = chunks.join("").replace(/\n{3,}/g, "\n\n").trim();
+        if (mirrorText.length >= 15) lines.push(mirrorText);
+      } else if (typeof obj["description"] === "string" && obj["description"].trim().length >= 25) {
+        lines.push(obj["description"].trim());
+      }
+      for (const val of Object.values(obj)) {
+        if (val && typeof val === "object") queue.push(val);
+      }
+    }
+    return lines;
+  } catch {
+    return [];
+  }
+}
+
 export function extractReadableTextFromEventHtml(html: string): string {
   if (!html || typeof html !== "string") return "";
   const lines: string[] = [];
@@ -291,7 +406,7 @@ export function extractReadableTextFromEventHtml(html: string): string {
     const start = typeof ev["startDate"] === "string" ? ev["startDate"].trim() : "";
     const end = typeof ev["endDate"] === "string" ? ev["endDate"].trim() : "";
     if (start) {
-      lines.push(`When: ${end ? `${start} to ${end}` : start}`);
+      lines.push(`When: ${formatIsoRangeForEvent(start, end)}`);
     }
     const where = formatLocationFromJsonLd(ev["location"]);
     if (where) {
@@ -300,6 +415,11 @@ export function extractReadableTextFromEventHtml(html: string): string {
     if (typeof ev["description"] === "string" && ev["description"].trim()) {
       lines.push(decodeHtmlEntities(ev["description"].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()));
     }
+  }
+
+  // 1b. Extract Next.js __NEXT_DATA__ event payloads (used heavily by lu.ma / luma.com and Meetup)
+  for (const nextLine of extractNextDataEventLines(html)) {
+    if (!lines.includes(nextLine)) lines.push(nextLine);
   }
 
   // 2. Extract OpenGraph / meta title & description

@@ -94,4 +94,43 @@ describe("event intake facts", () => {
     expect(parsed.name).toBe("Warsaw FinTech & AI Night");
     expect(parsed.venue).toBe("CIC Warsaw, Chmielna 73, Warsaw");
   });
+
+  it("extracts Luma-style __NEXT_DATA__ events, converts ISO timestamps cleanly, and recognizes bare lu.ma links", () => {
+    expect(eventSource("lu.ma/warsaw-product")).toEqual({
+      sourceUrl: "https://lu.ma/warsaw-product",
+      details: "",
+    });
+    const nextHtml = `<!doctype html><html><head><title>Luma</title></head><body>
+      <script id="__NEXT_DATA__" type="application/json">${JSON.stringify({
+        props: {
+          pageProps: {
+            initialData: {
+              data: {
+                event: {
+                  name: "Warsaw Product Leaders Mixer",
+                  start_at: "2026-12-28T18:30:00.000+01:00",
+                  end_at: "2026-12-28T21:00:00.000+01:00",
+                  geo_address_info: { full_address: "Google for Startups Campus Warsaw" },
+                },
+                description_mirror: {
+                  type: "doc",
+                  content: [
+                    { type: "paragraph", content: [{ type: "text", text: "18:45 Panel with Marta Kowalska on AI product strategy." }] },
+                  ],
+                },
+              },
+            },
+          },
+        },
+      })}</script>
+    </body></html>`;
+    const readable = extractReadableTextFromEventHtml(nextHtml);
+    const parsed = localExtractEventFacts(readable);
+    expect(parsed.name).toBe("Warsaw Product Leaders Mixer");
+    expect(parsed.dateText).toBe("28 December 2026, 18:30–21:00");
+    expect(parsed.startDateTime).toBe("2026-12-28T18:30");
+    expect(parsed.endDateTime).toBe("2026-12-28T21:00");
+    expect(parsed.venue).toBe("Google for Startups Campus Warsaw");
+    expect(readable).toContain("Marta Kowalska");
+  });
 });
