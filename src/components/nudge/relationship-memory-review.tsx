@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Check, Pencil, Plus, Sparkles, X } from "lucide-react";
-import type { ConversationCapture, MemoryItem, Person } from "@/lib/nudge/types";
+import type { ConversationCapture, MemoryItem, NudgeEvent, Person } from "@/lib/nudge/types";
 import { actions } from "@/lib/nudge/store";
 import { aiGenerate } from "@/lib/nudge/ai.functions";
 import {
@@ -14,10 +14,12 @@ import { Button } from "@/components/ui/button";
 export function RelationshipMemoryReview({
   person,
   captures,
+  events,
   isDemo,
 }: {
   person: Person;
   captures: ConversationCapture[];
+  events?: NudgeEvent[] | undefined;
   isDemo: boolean;
 }) {
   const [error, setError] = useState("");
@@ -67,10 +69,29 @@ export function RelationshipMemoryReview({
             }
           : localMemoryProposals(source);
       } else {
+        const linkedEvent = source.eventId ? events?.find((ev) => ev.id === source.eventId) : undefined;
         const result = await aiGenerate({
-          data: { kind: "memory", context: JSON.stringify({ note: source.note }) },
+          data: {
+            kind: "memory",
+            context: JSON.stringify({
+              note: source.note,
+              person: {
+                name: person.name,
+                ...(person.role ? { role: person.role } : {}),
+                ...(person.company ? { company: person.company } : {}),
+              },
+              ...(linkedEvent
+                ? {
+                    event: {
+                      name: linkedEvent.name,
+                      ...(linkedEvent.topic ? { topic: linkedEvent.topic } : {}),
+                    },
+                  }
+                : {}),
+            }),
+          },
         });
-        if (!result.ok) {
+        if (!result || !result.ok) {
           parsed = localMemoryProposals(source);
         } else {
           parsed = JSON.parse(result.json);
@@ -145,61 +166,168 @@ export function RelationshipMemoryReview({
   );
 
   return (
-    <section className="mt-8 border-t border-border pt-6">
+    <section className="mt-5 border-t border-border pt-4">
       <div className="flex items-baseline justify-between gap-3">
         <div>
           <h2 className="font-display text-2xl">Relationship memory</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
             AI organises suggestions from your notes. Nothing becomes a fact until you confirm it.
           </p>
         </div>
       </div>
 
-      {source && (
-        <div className="mt-4 rounded-2xl border border-border bg-card p-4">
-          {captures.length > 1 && (
-            <label className="mb-3 block text-xs font-medium text-muted-foreground">
-              Choose note to organise
-              <select
-                aria-label="Memory source"
-                className="mt-1.5 min-h-11 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm text-foreground"
-                value={source.id}
-                onChange={(e) => setSourceId(e.target.value)}
-              >
-                {captures.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {new Date(c.capturedAt).toLocaleDateString()} · {c.note.slice(0, 55)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          <div className="flex flex-wrap items-center gap-2">
-            <Button variant="outline" className="min-h-11" disabled={busy} onClick={() => void suggest()}>
-              <Sparkles className="h-4 w-4 text-primary" />
-              {busy ? "Organising note…" : isDemo ? "Organise note (sample)" : "Organise note"}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              className="min-h-11 text-sm"
-              onClick={() => {
-                setAddingManual(!addingManual);
-                setError("");
-              }}
-            >
-              <Plus className="h-4 w-4" />
-              Add your own context
-            </Button>
+      {pendingItems.length > 0 && (
+        <section aria-label="Suggestions to review" className="mt-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-xs font-semibold uppercase tracking-[0.1em] text-primary">
+              AI suggestions to review ({pendingItems.length})
+            </h3>
+            <span className="text-xs text-muted-foreground">Needs your approval</span>
           </div>
-          {isDemo && <p className="mt-2 text-xs text-muted-foreground">Sample output · Fictional data</p>}
-          {notice && <p role="status" className="mt-2.5 text-xs text-primary">{notice}</p>}
+          <div className="mt-2.5 space-y-2.5">
+            {pendingItems.map((item) => (
+              <div key={item.id} className="rounded-2xl border border-primary/30 bg-primary/[0.05] p-3.5">
+                <p className="text-xs font-semibold text-primary">
+                  Suggested · {MEMORY_CATEGORY_LABELS[item.category]}
+                </p>
+                {editId === item.id ? (
+                  renderEditBox(item)
+                ) : (
+                  <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-snug">{item.text}</p>
+                )}
+                {item.quote && (
+                  <p className="mt-1.5 border-l-2 border-primary/30 pl-2.5 text-xs text-muted-foreground">
+                    From your note: “{item.quote}”
+                  </p>
+                )}
+                {editId !== item.id && (
+                  <div className="mt-2.5 flex flex-wrap gap-2">
+                    <Button
+                      className="min-h-10 px-3"
+                      onClick={() => save(actions.decideMemory(person.id, item.id, "approved", item.text, isDemo))}
+                    >
+                      <Check className="h-4 w-4" />
+                      Approve
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="min-h-10 px-3"
+                      onClick={() => {
+                        setEditId(item.id);
+                        setEditText(item.text);
+                      }}
+                    >
+                      <Pencil className="h-4 w-4" />
+                      Edit
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      className="min-h-10 px-3 text-muted-foreground"
+                      onClick={() => save(actions.decideMemory(person.id, item.id, "rejected", item.text, isDemo))}
+                    >
+                      <X className="h-4 w-4" />
+                      Reject
+                    </Button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {source && pendingItems.length === 0 && (
+        nonExplicit.some((m) => !m.stale && m.captureId === source.id && m.revision === (source.revision ?? 0)) && captures.length <= 1 ? (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                className="min-h-9 px-2.5 text-xs font-medium text-primary"
+                onClick={() => {
+                  setAddingManual(!addingManual);
+                  setError("");
+                }}
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Add your own context
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                className="min-h-9 px-2.5 text-xs text-muted-foreground"
+                disabled={busy}
+                onClick={() => void suggest()}
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                {busy ? "Organising note…" : "Organise note"}
+              </Button>
+            </div>
+            {notice && <p role="status" className="text-xs text-primary">{notice}</p>}
+          </div>
+        ) : (
+          <div className="mt-3.5 rounded-2xl border border-border bg-card p-3.5">
+            {captures.length > 1 && (
+              <label className="mb-2.5 block text-xs font-medium text-muted-foreground">
+                Choose note to organise
+                <select
+                  aria-label="Memory source"
+                  className="mt-1.5 min-h-10 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm text-foreground"
+                  value={source.id}
+                  onChange={(e) => setSourceId(e.target.value)}
+                >
+                  {captures.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {new Date(c.capturedAt).toLocaleDateString()} · {c.note.slice(0, 55)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="outline" className="min-h-10" disabled={busy} onClick={() => void suggest()}>
+                <Sparkles className="h-4 w-4 text-primary" />
+                {busy ? "Organising note…" : "Organise note"}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                className="min-h-10 text-sm"
+                onClick={() => {
+                  setAddingManual(!addingManual);
+                  setError("");
+                }}
+              >
+                <Plus className="h-4 w-4" />
+                Add your own context
+              </Button>
+            </div>
+            {notice && <p role="status" className="mt-2 text-xs text-primary">{notice}</p>}
+          </div>
+        )
+      )}
+
+      {source && pendingItems.length > 0 && (
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+          <Button
+            type="button"
+            variant="ghost"
+            className="min-h-9 px-2 text-xs font-medium text-primary"
+            onClick={() => {
+              setAddingManual(!addingManual);
+              setError("");
+            }}
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Add your own context
+          </Button>
+          {notice && <p role="status" className="text-xs text-primary">{notice}</p>}
         </div>
       )}
 
       {addingManual && source && (
         <form
-          className="mt-4 space-y-3 rounded-2xl border border-border bg-card p-4"
+          className="mt-3.5 space-y-3 rounded-2xl border border-border bg-card p-3.5"
           onSubmit={(e) => {
             e.preventDefault();
             if (save(actions.addMemory(person.id, source.id, source.note, text, category, "user", isDemo, "", "approved"))) {
@@ -247,66 +375,6 @@ export function RelationshipMemoryReview({
             </Button>
           </div>
         </form>
-      )}
-
-      {pendingItems.length > 0 && (
-        <section aria-label="Suggestions to review" className="mt-6">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="text-xs font-semibold uppercase tracking-[0.1em] text-primary">
-              AI suggestions to review ({pendingItems.length})
-            </h3>
-            <span className="text-xs text-muted-foreground">Needs your approval</span>
-          </div>
-          <div className="mt-3 space-y-3">
-            {pendingItems.map((item) => (
-              <div key={item.id} className="rounded-2xl border border-primary/30 bg-primary/[0.05] p-4">
-                <p className="text-xs font-semibold text-primary">
-                  Suggested · {MEMORY_CATEGORY_LABELS[item.category]}
-                </p>
-                {editId === item.id ? (
-                  renderEditBox(item)
-                ) : (
-                  <p className="mt-1.5 whitespace-pre-wrap break-words text-sm leading-relaxed">{item.text}</p>
-                )}
-                {item.quote && (
-                  <p className="mt-2 border-l-2 border-primary/30 pl-2.5 text-xs text-muted-foreground">
-                    From your note: “{item.quote}”
-                  </p>
-                )}
-                {editId !== item.id && (
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <Button
-                      className="min-h-11"
-                      onClick={() => save(actions.decideMemory(person.id, item.id, "approved", item.text, isDemo))}
-                    >
-                      <Check className="h-4 w-4" />
-                      Approve
-                    </Button>
-                    <Button
-                      variant="outline"
-                      className="min-h-11"
-                      onClick={() => {
-                        setEditId(item.id);
-                        setEditText(item.text);
-                      }}
-                    >
-                      <Pencil className="h-4 w-4" />
-                      Edit
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      className="min-h-11 text-muted-foreground"
-                      onClick={() => save(actions.decideMemory(person.id, item.id, "rejected", item.text, isDemo))}
-                    >
-                      <X className="h-4 w-4" />
-                      Reject
-                    </Button>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        </section>
       )}
 
       <section aria-label="Confirmed memory" className="mt-6">

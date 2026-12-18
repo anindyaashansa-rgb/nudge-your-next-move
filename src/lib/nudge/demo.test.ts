@@ -1,15 +1,28 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { canonicalDemoState, createDemoState, DEMO_EVENT_ID, DEMO_GROUP_NUDGES, DEMO_SMALLER_GROUP, DEMO_STORY, demoGroupNudge } from "./demo";
+import { canonicalDemoState, createDemoState, DEMO_EVENT_ID, DEMO_GROUP_NUDGES, DEMO_SMALLER_GROUP, DEMO_STORY, demoEventTiming, demoGroupNudge } from "./demo";
+import { eventSection } from "./events-list";
 import { actions, useNudge } from "./store";
 import { NUDGES, smallerNudge } from "./content";
 
 describe("judging demo", () => {
-  it("uses the canonical confirmed timing and venue", () => {
-    expect(createDemoState().events[0]).toMatchObject({
-      dateText: "21 October 2026 · 17:30–21:00", startDateTime: "2026-10-21T17:30", endDateTime: "2026-10-21T21:00",
-      venue: "CIC Warsaw, Varso Place, Chmielna 73, Warsaw", language: "English", timingVersion: 1,
+  it("uses dynamic upcoming/today confirmed timing and canonical venue so the demo event is never Past", () => {
+    const fixedAfternoon = new Date(2026, 11, 18, 15, 0, 0);
+    const created = createDemoState(fixedAfternoon).events[0]!;
+    expect(created).toMatchObject({
+      dateText: "18 December 2026 · 17:30–21:00",
+      startDateTime: "2026-12-18T17:30",
+      endDateTime: "2026-12-18T21:00",
+      venue: "CIC Warsaw, Varso Place, Chmielna 73, Warsaw",
+      language: "English",
+      timingVersion: 1,
     });
+    expect(eventSection(created, fixedAfternoon)).toBe("Today");
+
+    const lateNight = new Date(2026, 11, 18, 22, 15, 0);
+    const afterNinePm = createDemoState(lateNight).events[0]!;
+    expect(afterNinePm.startDateTime).toBe("2026-12-19T17:30");
+    expect(eventSection(afterNinePm, lateNight)).toBe("Upcoming");
   });
   it("provides the complete fictional speaker and agenda evidence", () => {
     const source = createDemoState().events[0]?.sourceText;
@@ -24,7 +37,8 @@ describe("judging demo", () => {
     event.demoFollowUp = "Edited by judge";
     event.demoReflectionApproved = true;
     event.steps = 3;
-    expect(canonicalDemoState(state).events[0]).toMatchObject({ dateText: "21 October 2026 · 17:30–21:00", demoFollowUp: "Edited by judge", demoReflectionApproved: true, steps: 3 });
+    const expectedTiming = demoEventTiming();
+    expect(canonicalDemoState(state).events[0]).toMatchObject({ dateText: expectedTiming.dateText, demoFollowUp: "Edited by judge", demoReflectionApproved: true, steps: 3 });
   });
   it("loads the requested fictional profile", () => {
     expect(createDemoState().profile).toMatchObject({

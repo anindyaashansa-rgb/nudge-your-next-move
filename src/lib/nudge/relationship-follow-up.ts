@@ -157,8 +157,173 @@ export function relationshipDraft(
     : `Hi ${firstName},\n\nReally enjoyed our recent conversation.`;
 
   const interestSentence = interest
-    ? ` ${interest.text.replace(/^Topic or shared interest from your conversation:\s*/i, "It was great talking about ").replace(/\.*$/, ".")}`
+    ? ` ${interest.text
+        .replace(/^Topic or shared interest from your conversation:\s*/i, "It was great talking about ")
+        .replace(/^You both discussed\s+/i, "It was great talking about ")
+        .replace(/^Interested in\s+/i, "It was great talking about ")
+        .replace(/\byour project\b/gi, "my project")
+        .replace(/\.*$/, ".")}`
     : "";
 
   return `${greeting}${interestSentence}\n\n${bodyLine}\n\nHope your week is going well.`;
+}
+
+export function buildRelationshipFollowUpAiContext(
+  state: NudgeState,
+  person: Person,
+  reasonId: string,
+  options?: { shortInvite?: boolean },
+): { context: string; hasExplicitCommitment: boolean; shortInvite: boolean } | null {
+  const approved = currentMemory(state, person);
+  const selectedReason = approved.find((m) => (m.category === "reason" || m.category === "commitment") && m.id === reasonId);
+  if (!selectedReason) return null;
+
+  const shortInvite = options?.shortInvite ?? latestConnectionStatus(state, person.id) === "Not yet";
+  const hasExplicitCommitment = approved.some((m) => m.category === "commitment");
+  const latestRow = relationshipCaptures(state)
+    .filter((x) => x.capture.personId === person.id)
+    .sort((a, b) => b.capture.capturedAt - a.capture.capturedAt)[0];
+
+  const payload = {
+    recipient: {
+      name: person.name,
+      ...(person.role ? { role: person.role } : {}),
+      ...(person.company ? { company: person.company } : {}),
+    },
+    ...(latestRow?.event
+      ? {
+          event: {
+            name: latestRow.event.name,
+            ...(latestRow.event.topic ? { topic: latestRow.event.topic } : {}),
+          },
+        }
+      : { metContext: "Outside an event" }),
+    ...(state.profile
+      ? {
+          senderProfile: {
+            ...(state.profile.industry ? { field: state.profile.industry } : {}),
+            ...(state.profile.specialty ? { specialty: state.profile.specialty } : {}),
+            ...(state.profile.location ? { city: state.profile.location } : {}),
+          },
+        }
+      : {}),
+    selectedReasonToReference: {
+      category: selectedReason.category,
+      text: selectedReason.text,
+    },
+    confirmedSharedInterests: approved.filter((m) => m.category === "interest").map((m) => m.text),
+    hasExplicitCommitment,
+    formatConstraint: shortInvite
+      ? "Short LinkedIn connection invite note, strictly 260 characters or fewer, warm and specific, ending with a simple invitation to connect."
+      : "Warm, natural follow-up message, 2 to 4 short sentences under 80 words. No corporate clichés, no em-dashes.",
+  };
+
+  return {
+    context: JSON.stringify(payload),
+    hasExplicitCommitment,
+    shortInvite,
+  };
+}
+
+export function validateRelationshipAiDraft(
+  raw: unknown,
+  opts: { hasExplicitCommitment: boolean; shortInvite: boolean },
+): string | null {
+  if (!raw || typeof raw !== "object") return null;
+  const value = (raw as Record<string, unknown>)["draft"];
+  if (typeof value !== "string") return null;
+  const cleaned = value.replace(/\s*—\s*/g, ", ").replace(/--+/g, ", ").trim();
+  if (!cleaned || cleaned.length > 3000) return null;
+  if (opts.shortInvite && cleaned.length > 280) return null;
+  if (
+    !opts.hasExplicitCommitment &&
+    /\b(?:as promised|as agreed|i['’]ll send|i will send|i promised)\b/i.test(cleaned)
+  ) {
+    return null;
+  }
+  return cleaned;
+}
+
+function escapeIcsText(value: string): string {
+  return value
+    .replace(/\\/g, "\\\\")
+    .replace(/;/g, "\\;")
+    .replace(/,/g, "\\,")
+    .replace(/\r?\n/g, "\\n");
+}
+
+export function buildFollowUpCalendarIcs(
+  state: NudgeState,
+  person: Person,
+  dueDate: string | null | undefined,
+): string | null {
+  if (!dueDate || !validDueDate(dueDate)) return null;
+  const compactDay = dueDate.replace(/-/g, "");
+  const context = personContextSummary(state, person);
+  const reasons = reconnectReasons(state, person);
+  const draft = person.followUp?.draft?.trim() ?? "";
+
+  const descriptionLines: string[] = [];
+  if (context) descriptionLines.push(`Context: ${context}`);
+  if (reasons.length > 0) {
+    descriptionLines.push(`Why reconnect: ${reasons.map((r) => r.text).join(" | ")}`);
+  }
+  if (draft) {
+    descriptionLines.push("", `Draft message:`, draft);
+  }
+  if (descriptionLines.length === 0) {
+    descriptionLines.push(`Open Nudge to review your notes with ${person.name}.`);
+  }
+
+  const uid = `nudge-followup-${person.id}-${compactDay}@nudge.local`;
+  const stamp = `${compactDay}T080000Z`;
+
+  return [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Nudge//Relationship Companion//EN",
+    "CALSCALE:GREGORIAN",
+    "BEGIN:VEVENT",
+    `UID:${escapeIcsText(uid)}`,
+    `DTSTAMP:${stamp}`,
+    `DTSTART:${compactDay}T090000`,
+    `DTEND:${compactDay}T091500`,
+    `SUMMARY:${escapeIcsText(`Follow up with ${person.name.trim()}`)}`,
+    `DESCRIPTION:${escapeIcsText(descriptionLines.join("\n"))}`,
+    "BEGIN:VALARM",
+    "TRIGGER:-PT15M",
+    "ACTION:DISPLAY",
+    `DESCRIPTION:${escapeIcsText(`Follow up with ${person.name.trim()}`)}`,
+    "END:VALARM",
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ].join("\r\n");
+}
+
+export function downloadFollowUpCalendarIcs(
+  state: NudgeState,
+  person: Person,
+  dueDate: string | null | undefined,
+): boolean {
+  const ics = buildFollowUpCalendarIcs(state, person, dueDate);
+  if (!ics || typeof document === "undefined") return false;
+  try {
+    const slug = person.name
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "contact";
+    const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `nudge-follow-up-${slug}-${dueDate}.ics`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+    return true;
+  } catch {
+    return false;
+  }
 }

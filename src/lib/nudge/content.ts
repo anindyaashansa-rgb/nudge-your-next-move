@@ -315,12 +315,31 @@ export function resolveEventGoal(selection: string | undefined, usualGoal?: stri
 
 const AIMS: Record<string, string> = {
   "Meet people in my field": "Have one conversation with someone in {field} and learn what they're working on.",
+  "Meet peers in my field": "Have one conversation with someone in {field} and learn what they're working on.",
+  "Understand the local professional scene": "Ask one person how the {field} community works here and which groups or teams stand out.",
   "Learn something useful": "Take away one idea from the talks and ask one person what they thought of it.",
+  "Get advice or mentorship": "Have one honest conversation with someone experienced in {field} about a real decision you're weighing.",
   "Explore career opportunities": "Have one conversation about where someone's team or field is heading.",
   "Find potential collaborators": "Find one person working on something close to your interests and learn what they're building.",
+  "Find collaborators": "Find one person working on something close to your interests and learn what they're building.",
+  "Share what I’m building": "Learn what one other builder is working on, and share what you're building in one clear sentence.",
   "Talk to a speaker": "Ask one speaker a short question about something they said.",
   "Feel more comfortable networking": "Start one conversation, however short, and notice that it went fine.",
 };
+
+type GoalBucket = "default" | "peers" | "learn" | "career" | "collaborate" | "speaker" | "comfort";
+
+function classifyEventGoal(goal?: string): GoalBucket {
+  const g = goal?.trim().toLowerCase();
+  if (!g) return "default";
+  if (g.includes("speaker")) return "speaker";
+  if (g.includes("comfortable")) return "comfort";
+  if (g.includes("career") || g.includes("role") || g.includes("job") || g.includes("opportunit")) return "career";
+  if (g.includes("collaborat") || g.includes("building") || g.includes("co-founder") || g.includes("partner")) return "collaborate";
+  if (g.includes("learn") || g.includes("advice") || g.includes("mentor")) return "learn";
+  if (g.includes("field") || g.includes("peer") || g.includes("scene")) return "peers";
+  return "peers";
+}
 
 /** Deterministic: turns the user's chosen event intention into one small behavioral aim (no quotas). */
 export function aimForIntention(intention: string | undefined, industry?: string): string {
@@ -342,9 +361,13 @@ export function fallbackPrep(
     sourceText?: string | undefined;
   },
 ): Prep {
-  const anchors = p?.intro ? [p.intro, ...fallbackIntros(p ?? {}).slice(0, 2)] : fallbackIntros(p ?? {});
   const field = industryShort(p?.industry).toLowerCase();
   const specialty = (p?.specialty || p?.exploring)?.trim();
+  const city = p?.location?.split(",")[0]?.trim();
+  const place = city ? ` here in ${city}` : " here";
+  const baseStage = p?.stage ? (STAGE_PHRASE[p.stage] ?? "I'm here to meet people") : "I'm here to meet people";
+  const bucket = classifyEventGoal(event?.eventGoal);
+
   const topics = (event?.topic ?? "")
     .split(/\s*[;,|]\s*/)
     .map((t) => t.trim())
@@ -355,23 +378,87 @@ export function fallbackPrep(
 
   const primaryPhrase = primaryTopic ? conversationalPhrase(primaryTopic) : "";
   const secondaryPhrase = secondaryTopic ? conversationalPhrase(secondaryTopic) : "";
+  const focusTopic = primaryPhrase || specialty || field;
 
-  // 1. Openers: natural spoken lines, zero em-dashes, < 20 words
+  // 0. Intros (If they ask about you) tailored to eventGoal + profile context
+  const baseIntros = fallbackIntros(p ?? {});
+  let goalLeadIntro: string | null = null;
+  if (!p?.intro && bucket !== "default") {
+    const baseWithField = `${baseStage} around ${specialty || field}`;
+    if (bucket === "career") {
+      goalLeadIntro = `${baseWithField}, and I'm exploring what teams${place} are building right now.`;
+    } else if (bucket === "learn") {
+      goalLeadIntro = `${baseWithField}. Mostly here to learn how other teams are approaching ${focusTopic} in practice.`;
+    } else if (bucket === "collaborate") {
+      goalLeadIntro = `${baseWithField}. I've been exploring ideas around ${focusTopic} and keen to meet others building in this space.`;
+    } else if (bucket === "speaker") {
+      goalLeadIntro = `${baseWithField}. Tonight's sessions on ${focusTopic} are right in line with what I've been focused on.`;
+    } else if (bucket === "comfort") {
+      goalLeadIntro = `${baseWithField}. Just taking it easy tonight and getting to know a few people${place}.`;
+    } else if (bucket === "peers") {
+      goalLeadIntro = `${baseWithField}${city ? `, and getting to know other ${field} folks in ${city}` : ", and keen to hear what others are working on"}.`;
+    }
+  }
+  const anchors = p?.intro
+    ? [p.intro, ...baseIntros.slice(0, 2)]
+    : goalLeadIntro
+      ? [goalLeadIntro, ...baseIntros.filter((a) => a !== goalLeadIntro).slice(0, 2)]
+      : baseIntros;
+
+  // 1. How to start (startTip + 3 openers < 20 words, adapted to eventGoal)
   const baseOpeners = OPENERS[eventType] ?? DEFAULT_OPENERS;
-  const openers =
+  let startTip =
+    "Start with something you both share right now, like the talk, the room, or the coffee line, before introducing yourself.";
+  let goalOpener: string | null = null;
+
+  if (bucket === "career") {
+    startTip =
+      "Ask what people’s teams are building rather than opening with job hunting. Curious product questions naturally reveal who is growing.";
+    goalOpener = primaryPhrase
+      ? `What kind of ${primaryPhrase} work brought you out tonight?`
+      : "What kind of problems is your team focused on right now?";
+  } else if (bucket === "learn") {
+    startTip =
+      "Use a reaction right after a session wraps up. Asking what someone made of an idea skips small talk completely.";
+    goalOpener = talks[0]
+      ? "Which idea from that session stood out most to you?"
+      : primaryPhrase
+        ? `What’s the most useful thing you’ve seen around ${primaryPhrase} lately?`
+        : "Which part of this topic caught your interest most?";
+  } else if (bucket === "collaborate") {
+    startTip =
+      "Lead with curiosity about what they are building or experimenting with before pitching your own project.";
+    goalOpener = primaryPhrase
+      ? `Are you building something around ${primaryPhrase}, or exploring ideas right now?`
+      : "Are you tinkering with a project right now, or mostly exploring ideas?";
+  } else if (bucket === "speaker") {
+    startTip =
+      "Reference one specific point from the speaker’s session rather than general praise, and keep your question concise.";
+    goalOpener = talks[0]?.speakerFirst
+      ? `What did you make of ${talks[0].speakerFirst}’s point earlier?`
+      : "Really enjoyed that session, could I ask one quick follow-up?";
+  } else if (bucket === "comfort") {
+    startTip =
+      "Pick the easiest shared moment in the room, like the coffee line or an open seat, so there is zero pressure to perform.";
+    goalOpener = "Is this your first time at one of these, or do you come often?";
+  }
+
+  const contextOpeners =
     primaryPhrase || talks.length > 0
       ? [
           primaryPhrase
             ? `What brought you out? More the ${primaryPhrase} side, or ${secondaryPhrase || "meeting people"}?`
             : baseOpeners[0]!,
-          talks[0]
-            ? "Which talk caught your eye when you signed up?"
-            : baseOpeners[1]!,
+          talks[0] ? "Which talk caught your eye when you signed up?" : baseOpeners[1]!,
           hasTopicTables
             ? "Are you checking out one of the topic tables, or just seeing who’s around?"
             : baseOpeners[2]!,
         ]
       : baseOpeners;
+
+  const openers = goalOpener
+    ? [goalOpener, ...contextOpeners.filter((o) => o !== goalOpener)].slice(0, 3)
+    : contextOpeners;
 
   // 2. Know before you go: readable conversation fuel, zero em-dashes
   const knowBefore: string[] = [];
@@ -389,23 +476,77 @@ export function fallbackPrep(
     knowBefore.unshift(`Main themes: ${topics.join(", ")}.`);
   }
 
-  // 3. Two questions to have ready (< 20 words each)
-  const attendeeQuestion = primaryPhrase
+  // 3. Two questions to have ready (< 20 words each, adapted to eventGoal)
+  const firstSpeaker = talks[0]?.speakerFirst;
+  const secondSpeaker = talks[1]?.speakerFirst;
+  let attendeeQuestion = primaryPhrase
     ? `Are you working around ${primaryPhrase} right now, or mostly exploring where it’s heading?`
     : "What did you think of the last session?";
-  const firstSpeaker = talks[0]?.speakerFirst;
-  const secondIsSpeaker = Boolean(firstSpeaker);
-  const secondQuestion = firstSpeaker
+  let secondIsSpeaker = Boolean(firstSpeaker);
+  let secondQuestion = firstSpeaker
     ? `${firstSpeaker}, what was the hardest trade-off you ran into in practice with that approach?`
     : `Are you working with ${field} already, or mostly exploring it?`;
 
-  // 4. First move tailored to Onboarding Q4 primary challenge + room setup (zero em-dashes)
+  if (bucket === "career") {
+    attendeeQuestion = "What kinds of problems is your team spending the most energy on right now?";
+    secondQuestion = firstSpeaker
+      ? `${firstSpeaker}, what skills matter most on your team when tackling that problem?`
+      : `Where do you see local ${field} teams needing the most help lately?`;
+  } else if (bucket === "learn") {
+    attendeeQuestion = primaryPhrase
+      ? `What’s one lesson around ${primaryPhrase} you had to learn in practice?`
+      : "Did anything from that session match what you’re seeing in your own work?";
+  } else if (bucket === "collaborate") {
+    attendeeQuestion = "What are you building or experimenting with that you’re most excited about lately?";
+    secondQuestion = firstSpeaker
+      ? `${firstSpeaker}, what was the hardest assumption to validate early on?`
+      : "What part of what you’re building has been trickiest to test so far?";
+  } else if (bucket === "speaker") {
+    attendeeQuestion = firstSpeaker
+      ? `Which part of ${firstSpeaker}’s talk matched what you’re seeing in practice?`
+      : "Which point from the speaker stood out most to you?";
+    secondIsSpeaker = true;
+    secondQuestion = secondSpeaker
+      ? `${secondSpeaker}, how does your team decide when a guardrail is strict enough?`
+      : firstSpeaker
+        ? `${firstSpeaker}, what surprised your team most once real users tried it?`
+        : "Could you share one concrete example of how that worked in practice?";
+  } else if (bucket === "comfort") {
+    attendeeQuestion = "How did you hear about this event?";
+    secondIsSpeaker = false;
+    secondQuestion = "Did any point from the talks stand out to you so far?";
+  }
+
+  // 4. First move tailored to eventGoal + Onboarding Q4 challenge + room setup
   const primaryChallenge = p?.challenges?.[0];
   let firstMove =
     "Look for a small group with space for one more person. Listen for a moment, then step in during a natural pause.";
   let firstMoveWords = "Mind if I join?";
 
-  if (primaryChallenge === "Starting a conversation") {
+  if (bucket === "speaker") {
+    firstMove =
+      "Sit in the front half during the sessions so raising your hand in Q&A feels natural, or wait two minutes by the stage while the first rush clears.";
+    firstMoveWords = "Really enjoyed your talk. Could I ask one quick question about that trade-off?";
+  } else if (bucket === "career") {
+    firstMove = hasTopicTables
+      ? "Notice anyone mentioning their team during Q&A, then head to the topic tables to hear what local teams are building."
+      : "Listen during Q&A for anyone mentioning their team’s work, then say hello afterward and ask what they’re building.";
+    firstMoveWords = "Heard your point earlier, what kind of work is your team building?";
+  } else if (bucket === "collaborate") {
+    firstMove = hasTopicTables
+      ? "Head to the topic tables or near the coffee bar right after Q&A, where active builders tend to compare notes."
+      : "Look for people still debating the talk near the front or coffee area, and ask what they’re building.";
+    firstMoveWords = "Are you building something in this space too?";
+  } else if (bucket === "learn") {
+    firstMove =
+      "Turn to someone seated nearby or at the coffee bar right after a session wraps up, while everyone has the same talk on their mind.";
+    firstMoveWords = "What did you make of that last talk?";
+  } else if (bucket === "comfort") {
+    firstMove = hasCoffeeArea
+      ? "Grab a coffee or water first and take a breath. Say hello to one person standing nearby, and treat a two-minute chat as a full win."
+      : "Find an open seat or stand near the drinks area first. Say hello to one person arriving solo, with zero pressure to stay long.";
+    firstMoveWords = "Hi, is this seat free?";
+  } else if (primaryChallenge === "Starting a conversation") {
     firstMove = hasCoffeeArea
       ? "Start near the coffee area or open seats before the talks begin. Waiting in line makes a quick hello feel completely natural."
       : "Stand near the drinks area or an open seat where others arrive solo, and say hello before groups settle in.";
@@ -432,9 +573,8 @@ export function fallbackPrep(
     firstMoveWords = "Mind if I join?";
   }
 
-  // 5. Deeper 3-minute prep grounded in user specialty + event themes/speakers (zero em-dashes)
+  // 5. Deeper 3-minute prep grounded in eventGoal + user specialty + event themes/speakers
   const focusLabel = specialty ? `${field} (${specialty})` : field;
-  const secondSpeaker = talks[1]?.speakerFirst;
   const extraSpeakerQuestions = [
     ...(secondSpeaker
       ? [`${secondSpeaker}, how does your team decide when a guardrail is strict enough in production?`]
@@ -443,6 +583,48 @@ export function fallbackPrep(
       ? [`${firstSpeaker}, what surprised you most once real customers started using it?`]
       : []),
   ].slice(0, 2);
+
+  let angle = primaryPhrase
+    ? `Your background in ${focusLabel} connects naturally to ${primaryPhrase}. Share one practical observation from your work instead of a full bio.`
+    : `Your interest in ${focusLabel} gives you an easy way into conversations about where things are heading.`;
+  let listenFor = talks[0]?.detail
+    ? `Listen for one real trade-off around ${talks[0].detail.slice(0, 120)}. It gives you an easy question to bring up during networking.`
+    : primaryPhrase
+      ? `Listen for one concrete trade-off or example in ${primaryPhrase} that you can ask someone’s take on afterward.`
+      : "Listen for one concrete example or a surprising point. That gives you something specific to ask about later.";
+  let whoToLookFor = hasTopicTables
+    ? `Look for someone lingering near the ${primaryPhrase || "topic"} table or coffee area right after Q&A.`
+    : "Look for someone who asked a practical question, or someone standing on their own between sessions.";
+  let success = "One real conversation and one person worth following up with is a genuinely good event.";
+
+  if (bucket === "career") {
+    angle = `Frame your ${focusLabel} background around the problems you enjoy solving, so team leads immediately picture working with you.`;
+    listenFor = "Listen for speakers or attendees mentioning growing pains, bottlenecks, or new product bets on their teams.";
+    whoToLookFor = "Look for team leads, hiring managers, or practitioners talking concretely about what their team is shipping next.";
+    success = "Learning how one or two local teams work and finding one person to follow up with next week is a strong outcome.";
+  } else if (bucket === "learn") {
+    angle = `Bring one question from your own curiosity in ${focusLabel} and compare how others in the room approach it.`;
+    listenFor = "Listen for one counter-intuitive lesson or trade-off that didn’t make it onto the slides.";
+    whoToLookFor = "Look for attendees who asked sharp questions during Q&A or lingered to debate a point afterward.";
+    success = "Walking out with one practical idea you can apply and one thoughtful perspective on it is a great event.";
+  } else if (bucket === "collaborate") {
+    angle = `Share what problem space excites you in ${focusLabel} in one plain sentence, then ask what they’re experimenting with.`;
+    listenFor = "Listen for people talking about prototypes, side projects, or gaps they wish existed in tools today.";
+    whoToLookFor = "Look for hands-on engineers, designers, or founders comparing notes on what they’re building.";
+    success = "Meeting one builder with complementary skills to grab a follow-up coffee with is a clear win.";
+  } else if (bucket === "speaker") {
+    angle = `Connect one concrete part of the talk to what you’ve noticed in ${focusLabel}, without pitching a long backstory.`;
+    listenFor = firstSpeaker
+      ? `Listen for one real-world constraint ${firstSpeaker} glossed over quickly due to time.`
+      : "Listen for one specific example or trade-off the speaker didn’t have time to unpack fully.";
+    whoToLookFor = "If the speaker has a long line, chat with the person waiting beside you since you already care about the same topic.";
+    success = "Asking one concise, memorable question during Q&A or afterward (and noting their name to thank them on LinkedIn) is plenty.";
+  } else if (bucket === "comfort") {
+    angle = "You don’t need a polished pitch tonight. Simple curiosity about what brought someone else out does all the work.";
+    listenFor = "Notice one relatable moment from the talks or room setup that makes an easy icebreaker.";
+    whoToLookFor = "Look for another solo attendee grabbing water, checking the schedule, or sitting with an open seat nearby.";
+    success = "Having one friendly two-minute exchange and leaving whenever your energy feels done counts as a complete win.";
+  }
 
   return {
     anchors,
@@ -453,29 +635,20 @@ export function fallbackPrep(
       "Most people here feel slightly awkward too. You don't need to impress anyone, just be curious.",
     goalTonight: aimForIntention(event?.eventGoal, p?.industry),
     secondIsSpeaker,
-    startTip:
-      "Start with something you both share right now, like the talk, the room, or the coffee line, before introducing yourself.",
+    startTip,
     firstMove,
     firstMoveWords,
     knowBefore: knowBefore.slice(0, 3),
     deeper: {
-      angle: primaryPhrase
-        ? `Your background in ${focusLabel} connects naturally to ${primaryPhrase}. Share one practical observation from your work instead of a full bio.`
-        : `Your interest in ${focusLabel} gives you an easy way into conversations about where things are heading.`,
-      listenFor: talks[0]?.detail
-        ? `Listen for one real trade-off around ${talks[0].detail.slice(0, 120)}. It gives you an easy question to bring up during networking.`
-        : primaryPhrase
-          ? `Listen for one concrete trade-off or example in ${primaryPhrase} that you can ask someone’s take on afterward.`
-          : "Listen for one concrete example or a surprising point. That gives you something specific to ask about later.",
-      whoToLookFor: hasTopicTables
-        ? `Look for someone lingering near the ${primaryPhrase || "topic"} table or coffee area right after Q&A.`
-        : "Look for someone who asked a practical question, or someone standing on their own between sessions.",
+      angle,
+      listenFor,
+      whoToLookFor,
       speakerQuestions: extraSpeakerQuestions,
       speakerListen: talks[0] ? `One concrete lesson from “${talks[0].title}” you want to compare with your own experience.` : "",
       exitLine: "Really nice talking. I'm going to look around a bit before the next session.",
       whenToConnect:
         "Connect when there’s a real reason to continue the conversation later, then jot a quick note in People while it’s fresh.",
-      success: "One real conversation and one person worth following up with is a genuinely good event.",
+      success,
     },
   };
 }

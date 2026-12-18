@@ -87,4 +87,41 @@ describe("prep interaction state during tailoring", () => {
     act(() => { actions.completePrepTailoring(params.id, token, { ...base, anchors: ["Generated intro"] }); });
     expect(screen.getByLabelText("Your answer")).toHaveValue("Still typing my own answer");
   });
+
+  it("dynamically updates openers, intro, questions, first move, and deeper guidance whenever 'What would make this event feel worthwhile?' changes", () => {
+    actions.exitDemo();
+    actions.reset();
+    const base = fallbackPrep(null, "Meetup", {
+      name: "Warsaw FinTech Night",
+      topic: "Cross-border payments",
+      eventGoal: "Feel more comfortable networking",
+    });
+    params.id = actions.addEvent({
+      name: "Warsaw FinTech Night",
+      type: "Meetup",
+      topic: "Cross-border payments",
+      eventGoal: "Feel more comfortable networking",
+      prep: base,
+    });
+
+    render(<PrepPage />);
+    expect(screen.getByText(/How did you hear about this event\?/i)).toBeTruthy();
+    expect(screen.getByText(/Hi, is this seat free\?/i)).toBeTruthy();
+
+    // Switch intention to 'Explore career opportunities' -> all cards update live
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    fireEvent.click(screen.getByRole("button", { name: "Explore career opportunities" }));
+
+    expect(screen.getByText(/Ask what people’s teams are building rather than opening with job hunting/i)).toBeTruthy();
+    expect(screen.getByText(/What kinds of problems is your team spending the most energy on right now\?/i)).toBeTruthy();
+    expect(screen.getByText(/Heard your point earlier, what kind of work is your team building\?/i)).toBeTruthy();
+    expect(screen.queryByText(/How did you hear about this event\?/i)).toBeNull();
+
+    // Switch intention to 'Talk to a speaker' -> all cards update again
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    fireEvent.click(screen.getByRole("button", { name: "Talk to a speaker" }));
+
+    expect(screen.getByText(/Sit in the front half during the sessions/i)).toBeTruthy();
+    expect(screen.getByText(/Really enjoyed your talk\. Could I ask one quick question about that trade-off\?/i)).toBeTruthy();
+  });
 });

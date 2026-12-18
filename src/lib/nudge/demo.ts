@@ -4,20 +4,45 @@ import type { RoomNudge } from "./room-content";
 
 export const DEMO_EVENT_ID = "shebuilds-sample";
 
-export const DEMO_EVENT = {
-  name: "Product & AI Community Night",
-  dateText: "21 October 2026 · 17:30–21:00",
-  startDateTime: "2026-10-21T17:30",
-  endDateTime: "2026-10-21T21:00",
-  timingVersion: 1 as const,
-  venue: "CIC Warsaw, Varso Place, Chmielna 73, Warsaw",
-  topic: "AI Product; Reliability; Responsible AI",
-  language: "English",
-  networkingText: "19:30–21:00",
-  registrationText: "17:30–18:00",
-  format: "Two talks, Q&A and open networking",
-  sourceText: `Fictional sample event: Product & AI Community Night
-21 October 2026, 17:30–21:00
+const MONTH_NAMES = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+] as const;
+
+export function demoEventTiming(now = new Date()) {
+  const target =
+    now.getHours() >= 21
+      ? new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+      : new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const year = target.getFullYear();
+  const monthIndex = target.getMonth();
+  const day = target.getDate();
+  const isoDate = `${year}-${String(monthIndex + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  const humanDate = `${day} ${MONTH_NAMES[monthIndex]} ${year}`;
+  return {
+    dateText: `${humanDate} · 17:30–21:00`,
+    startDateTime: `${isoDate}T17:30`,
+    endDateTime: `${isoDate}T21:00`,
+    sourceDateLine: `${humanDate}, 17:30–21:00`,
+  };
+}
+
+export function buildDemoEvent(now = new Date()) {
+  const timing = demoEventTiming(now);
+  return {
+    name: "Product & AI Community Night",
+    dateText: timing.dateText,
+    startDateTime: timing.startDateTime,
+    endDateTime: timing.endDateTime,
+    timingVersion: 1 as const,
+    venue: "CIC Warsaw, Varso Place, Chmielna 73, Warsaw",
+    topic: "AI Product; Reliability; Responsible AI",
+    language: "English",
+    networkingText: "19:30–21:00",
+    registrationText: "17:30–18:00",
+    format: "Two talks, Q&A and open networking",
+    sourceText: `Fictional sample event: Product & AI Community Night
+${timing.sourceDateLine}
 CIC Warsaw, Varso Place, Chmielna 73, Warsaw. Language: English.
 All speakers and companies below are fictional sample data.
 17:30–18:00 Registration and welcome drinks
@@ -30,7 +55,10 @@ Daniel Meyer, AI Product Lead, Flowbit
 Topics: responsible AI, guardrails, experimentation, reliability
 19:10–19:30 Q&A
 19:30–21:00 Open networking`,
-};
+  };
+}
+
+export const DEMO_EVENT = buildDemoEvent();
 
 export const DEMO_STORY = {
   name: "Maya",
@@ -99,16 +127,17 @@ export function demoGroupNudge(level: number, strategy: number): RoomNudge {
   };
 }
 
-export function createDemoState(): NudgeState {
+export function createDemoState(now = new Date()): NudgeState {
   const profile: Profile = { ...DEMO_PROFILE, challenges: [...(DEMO_PROFILE.challenges ?? [])] };
   const prep = fallbackPrep(profile, "Meetup");
+  const demoEvent = buildDemoEvent(now);
   return {
     profile,
     demoJourney: { mode: "guided", onboardingStep: 0 },
     activeEventId: DEMO_EVENT_ID,
     events: [{
       id: DEMO_EVENT_ID,
-      ...DEMO_EVENT,
+      ...demoEvent,
       type: "Meetup",
       target: "Have 1 real conversation",
       confirmed: true,
@@ -133,10 +162,11 @@ export function createDemoState(): NudgeState {
 }
 
 /** Refresh old tab-scoped fixtures without losing demo notes, edits or progress. */
-export function canonicalDemoState(state: NudgeState): NudgeState {
-  const canonical = createDemoState().events[0];
+export function canonicalDemoState(state: NudgeState, now = new Date()): NudgeState {
+  const canonical = createDemoState(now).events[0];
   if (!canonical?.prep) return state;
   const prep = canonical.prep;
+  const demoEvent = buildDemoEvent(now);
   return { ...state, demoJourney: state.demoJourney ?? { mode: "guided", onboardingStep: 0 }, events: state.events.map((event) => event.id === DEMO_EVENT_ID
-    ? { ...event, ...DEMO_EVENT, prep: { ...prep, ...event.prep } } : event) };
+    ? { ...event, ...demoEvent, prep: { ...prep, ...event.prep } } : event) };
 }

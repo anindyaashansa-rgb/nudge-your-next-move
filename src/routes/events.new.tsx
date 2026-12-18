@@ -1,10 +1,10 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { ChevronDown, Loader2, Pencil } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, ChevronDown, Loader2, Pencil } from "lucide-react";
+import { useRef, useState } from "react";
 import { actions, useNudge } from "@/lib/nudge/store";
 import { EVENT_GOALS, fallbackPrep, professionalContext, resolveEventGoal } from "@/lib/nudge/content";
-import { ai, aiGenerate } from "@/lib/nudge/ai.functions";
+import { ai, aiGenerate, fetchEventUrlText } from "@/lib/nudge/ai.functions";
 import { EMPTY_EVENT, EVENT_FIELDS, applyEventOverrides, confirmedEvent, eventSource, localExtractEventFacts, normalizeEventFacts, topicChips, type EventFacts } from "@/lib/nudge/event-input";
 import type { Prep } from "@/lib/nudge/types";
 import { GhostButton, OptionButton, PrimaryButton, Shell } from "@/components/nudge/ui";
@@ -25,12 +25,13 @@ const inputClass = "w-full rounded-2xl border border-border bg-card px-4 py-3.5 
 function AddEvent() {
   const nav = useNavigate();
   const extract = useServerFn(aiGenerate);
+  const readEventUrl = useServerFn(fetchEventUrlText);
   const { profile, isDemo } = useNudge();
-  useEffect(() => { if (isDemo) actions.exitDemo(); }, [isDemo]);
   const overrides = useRef<Partial<EventFacts>>({});
   const quickCheck = useRef<HTMLElement>(null);
   const [facts, setFacts] = useState<EventFacts>({ ...EMPTY_EVENT });
   const [paste, setPaste] = useState("");
+  const [fetchedPageText, setFetchedPageText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [review, setReview] = useState(false);
@@ -50,8 +51,28 @@ function AddEvent() {
     const details = paste.trim();
     if (!details) return;
     setBusy(true);
+    let effectiveDetails = details;
+    const parsedSource = eventSource(details);
+    if (parsedSource.sourceUrl && parsedSource.details.length < 40) {
+      const urlRes = await readEventUrl({ data: { url: parsedSource.sourceUrl } });
+      if (urlRes.ok && urlRes.text.trim()) {
+        effectiveDetails = `${details}\n\n${urlRes.text}`;
+        setFetchedPageText(effectiveDetails);
+      } else {
+        setBusy(false);
+        setError(
+          urlRes.ok
+            ? "Couldn’t pull event details from that link. Paste the event description text below instead."
+            : urlRes.error,
+        );
+        return;
+      }
+    } else {
+      setFetchedPageText("");
+    }
+
     const applyLocalFallback = () => {
-      const local = localExtractEventFacts(details);
+      const local = localExtractEventFacts(effectiveDetails);
       if (Object.values(local).some(Boolean)) {
         setFacts(applyEventOverrides(local, overrides.current));
         showReview();
@@ -61,17 +82,18 @@ function AddEvent() {
       }
     };
     try {
-      const result = await extract({ data: { kind: "parse", context: details } });
+      const result = await extract({ data: { kind: "parse", context: effectiveDetails } });
       if (!result.ok) { applyLocalFallback(); return; }
-      const next = normalizeEventFacts(JSON.parse(result.json), details);
-      if (!Object.values(next).some(Boolean)) { setError("I couldn’t find event details. Paste more information or enter them manually."); return; }
+      const next = normalizeEventFacts(JSON.parse(result.json), effectiveDetails);
+      if (!Object.values(next).some(Boolean)) { applyLocalFallback(); return; }
       setFacts(applyEventOverrides(next, overrides.current)); showReview();
     } catch { applyLocalFallback(); }
     finally { setBusy(false); }
   }
 
   async function finish(goalChoice?: string) {
-    const confirmed = confirmedEvent(facts, { sourceText: paste.trim() || undefined, sourceUrl: source.sourceUrl });
+    const resolvedText = (fetchedPageText || paste).trim();
+    const confirmed = confirmedEvent(facts, { sourceText: resolvedText || undefined, sourceUrl: source.sourceUrl });
     if (!confirmed || saving) return;
     setSaving(true);
     const eventGoal = resolveEventGoal(goalChoice, profile?.goal);
@@ -79,6 +101,10 @@ function AddEvent() {
     actions.setActive(id);
     const base = fallbackPrep(profile, confirmed.type, { ...confirmed, eventGoal });
     actions.updateEvent(id, { prep: base });
+    if (isDemo) {
+      void nav({ to: "/prep/$id", params: { id } });
+      return;
+    }
     const tailoringToken = actions.beginPrepTailoring(id, base);
     void nav({ to: "/prep/$id", params: { id } });
     try {
@@ -94,21 +120,32 @@ Confirmed event: ${confirmed.name}. Topics: ${confirmed.topic || "not specified"
   }
 
   if (goalStep) return <Shell>
-    <h1 className="font-display text-3xl leading-tight">What would make this event feel worthwhile?</h1>
-    <p className="mt-2 text-[15px] text-muted-foreground">Choose what matters most tonight.</p>
-    <div className="mt-6 space-y-2">{EVENT_GOALS.map((goal) => <OptionButton key={goal} onClick={() => { if (!saving) void finish(goal); }}>{goal}</OptionButton>)}</div>
+    <button
+      type="button"
+      onClick={() => setGoalStep(false)}
+      className="inline-flex min-h-10 items-center gap-1.5 self-start text-sm text-muted-foreground hover:text-foreground"
+    >
+      <ArrowLeft className="h-4 w-4" />
+      Back
+    </button>
+    <h1 className="mt-3 font-display text-[26px] leading-tight sm:text-3xl">What would make this event feel worthwhile?</h1>
+    <p className="mt-1.5 text-sm text-muted-foreground">Choose what matters most tonight.</p>
+    <div className="mt-4 space-y-2">{EVENT_GOALS.map((goal) => <OptionButton key={goal} onClick={() => { if (!saving) void finish(goal); }}>{goal}</OptionButton>)}</div>
     {saving && <p role="status" className="mt-4 flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Preparing…</p>}
   </Shell>;
 
   return <Shell>
-    <h1 className="font-display text-3xl">Add an event</h1>
-    <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">Drop in whatever you have. Nudge will pull out what matters.</p>
-    {expanded ? <div className={review ? "mt-4" : "mt-6"}>
-      <label htmlFor="event-source" className="mb-2 block text-sm font-semibold">Paste event details</label>
-      <textarea id="event-source" value={paste} maxLength={12000} disabled={busy || saving} onChange={(e) => { setPaste(e.target.value); setError(""); }} rows={review ? 3 : 5} placeholder="Event description, agenda, invite text…" className={inputClass + " max-h-72 resize-y leading-relaxed"} />
-      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Not sure what to paste? Copy the event description, agenda, or invite text.</p>
-      <p className="mt-3 text-xs leading-relaxed text-muted-foreground">Nudge uses AI to pull out event details and personalise suggestions. Review before acting.</p>
-      {review ? <GhostButton disabled={busy || !paste.trim()} onClick={submit} className="mt-4 flex items-center justify-center gap-2">{busy ? <><Loader2 className="h-4 w-4 animate-spin" /> Reading event details…</> : "Read updated details"}</GhostButton> : <PrimaryButton disabled={busy || !paste.trim()} onClick={submit} className="mt-5 flex items-center justify-center gap-2">{busy ? <><Loader2 className="h-4 w-4 animate-spin" /> Reading event details…</> : "Pull out the key details"}</PrimaryButton>}
+    <Link to="/" className="inline-flex min-h-10 items-center gap-1.5 self-start text-sm text-muted-foreground hover:text-foreground">
+      <ArrowLeft className="h-4 w-4" />
+      Events
+    </Link>
+    <h1 className="mt-3 font-display text-3xl">Add an event</h1>
+    <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">Drop in whatever you have. Nudge will pull out what matters.</p>
+    {expanded ? <div className={review ? "mt-4" : "mt-5"}>
+      <label htmlFor="event-source" className="mb-1.5 block text-sm font-semibold">Paste an event link or description</label>
+      <textarea id="event-source" value={paste} maxLength={12000} disabled={busy || saving} onChange={(e) => { setPaste(e.target.value); setFetchedPageText(""); setError(""); }} rows={review ? 3 : 5} placeholder="Public event link (Luma, Eventbrite, Meetup…) or event description, agenda, invite text…" className={inputClass + " max-h-72 resize-y leading-relaxed"} />
+      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Paste a public event link or copy the event description and agenda. Nudge pulls out the key details for you to review first.</p>
+      {review ? <GhostButton disabled={busy || !paste.trim()} onClick={submit} className="mt-4 flex items-center justify-center gap-2">{busy ? <><Loader2 className="h-4 w-4 animate-spin" /> Reading event details…</> : "Read updated details"}</GhostButton> : <PrimaryButton disabled={busy || !paste.trim()} onClick={submit} className="mt-4 flex items-center justify-center gap-2">{busy ? <><Loader2 className="h-4 w-4 animate-spin" /> Reading event details…</> : "Pull out the key details"}</PrimaryButton>}
     </div> : <GhostButton onClick={() => setExpanded(true)} className="mt-5 flex items-center justify-between gap-3 border-0 bg-muted/50 px-3 py-3 text-left text-xs text-muted-foreground"><span className="min-w-0 truncate">{paste.trim() || "Paste event details"}</span><ChevronDown className="h-4 w-4 shrink-0" /></GhostButton>}
     {!review && <button type="button" disabled={busy || saving} onClick={() => { showReview(true); setError(""); }} className="mx-auto mt-3 flex items-center gap-1.5 px-2 py-2 text-[13px] text-muted-foreground underline-offset-4 hover:underline disabled:opacity-50"><Pencil className="h-3.5 w-3.5" /> Enter manually</button>}
     {error && <p role="alert" className="mt-3 text-sm leading-relaxed text-foreground">{error}</p>}
@@ -128,7 +165,7 @@ Confirmed event: ${confirmed.name}. Topics: ${confirmed.topic || "not specified"
         </dl>
       </>}
       {!facts.name.trim() && <p className="mt-3 text-sm text-muted-foreground">Add a title to prepare for your event.</p>}
-      <PrimaryButton disabled={!facts.name.trim() || busy || saving} onClick={() => setGoalStep(true)} className="mt-6 flex items-center justify-center gap-2">Looks right — prep me</PrimaryButton>
+      <PrimaryButton disabled={!facts.name.trim() || busy || saving} onClick={() => setGoalStep(true)} className="mt-5 flex items-center justify-center gap-2">Continue to event prep</PrimaryButton>
       <GhostButton disabled={busy || saving} onClick={() => setEditing(!editing)} className="mt-2 flex items-center justify-center gap-2 border-0 bg-transparent text-muted-foreground"><Pencil className="h-4 w-4" /> {editing ? "Done editing" : "Edit details"}</GhostButton>
     </section>}
   </Shell>;

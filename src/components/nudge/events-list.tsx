@@ -48,7 +48,7 @@ export function EventsList({ events, people, isDemo }: { events: NudgeEvent[]; p
   return <>
     <div className="mt-8 flex items-center justify-between gap-3">
       <h1 className="font-display text-3xl leading-tight">Your events</h1>
-      {!isDemo && events.length > 0 && <Button asChild variant="ghost" className="min-h-11 shrink-0 px-2 text-primary"><Link to="/events/new"><Plus aria-hidden="true" />Add an event</Link></Button>}
+      {events.length > 0 && <Button asChild variant="ghost" className="min-h-11 shrink-0 px-2 text-primary"><Link to="/events/new"><Plus aria-hidden="true" />Add an event</Link></Button>}
     </div>
     {events.length === 0 ? <div className="mt-3">
       <p className="text-sm text-muted-foreground">Add an event when you’re ready to prepare.</p>
@@ -82,7 +82,6 @@ export function EventsList({ events, people, isDemo }: { events: NudgeEvent[]; p
           return <Card key={item.id} className="relative p-0">
             <Button variant="ghost" className="block h-auto w-full whitespace-normal rounded-t-3xl rounded-b-none p-4 pr-14 text-left" onClick={() => { actions.setActive(item.id); setSelected(item.id); setDraft(null); setError(""); }} aria-label={`View details for ${item.name}`}>
               <h3 className="break-words text-lg font-semibold leading-snug">{item.name}</h3>
-              {item.isSample && <p className="mt-1 text-xs text-muted-foreground">Fictional sample event</p>}
               <div className="mt-2 space-y-1 text-sm font-normal text-muted-foreground">
                 <p className="flex items-start gap-1.5"><Calendar aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" /><span className="break-words">{eventDateLabel(item, now)}</span></p>
                 {venue && <p className="flex items-start gap-1.5"><MapPin aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" /><span className="break-words">{venue}</span></p>}
@@ -107,7 +106,9 @@ export function EventsList({ events, people, isDemo }: { events: NudgeEvent[]; p
               <Button
                 variant="ghost"
                 aria-label="Prep"
-                className="flex min-h-14 h-auto flex-col items-center justify-center gap-0.5 rounded-none rounded-bl-3xl px-2 py-2.5 text-center"
+                className={`flex min-h-14 h-auto flex-col items-center justify-center gap-0.5 rounded-none rounded-bl-3xl px-2 py-2.5 text-center ${
+                  isDemo && count === 0 ? "bg-primary/[0.06] ring-1 ring-inset ring-primary/35" : ""
+                }`}
                 onClick={() => { actions.setActive(item.id); void navigate({ to: "/prep/$id", params: { id: item.id } }); }}
               >
                 <span className="text-sm font-semibold text-primary">Prep</span>

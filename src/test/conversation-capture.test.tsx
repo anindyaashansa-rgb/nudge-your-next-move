@@ -70,11 +70,11 @@ describe("raw conversation capture rules", () => {
 describe("conversation capture entries and event return", () => {
   it.each(["main screen", "worked", "stay in touch"])("captures through %s without making an AI request during capture", async (path) => {
     render(<Room />);
-    if (path === "worked") { tap("I’m not sure how to start a conversation"); tap("I tried it"); tap("It worked"); }
+    if (path === "worked") { tap("I want a natural way to start a conversation"); tap("I tried it"); tap("It worked"); }
     if (path === "stay in touch") tap("I want to wrap up or stay in touch");
     const calls = vi.mocked(aiGenerate).mock.calls.length;
     tap("Record a conversation");
-    fireEvent.change(screen.getByLabelText("Who was it?"), { target: { value: "Lena" } });
+    fireEvent.change(screen.getByLabelText("Who did you meet?"), { target: { value: "Lena" } });
     fireEvent.change(screen.getByLabelText("What do you want to remember?"), { target: { value: rawNote } });
     if (path === "main screen") tap("LinkedIn");
     await act(async () => tap("Save and get back to the event"));
@@ -84,7 +84,7 @@ describe("conversation capture entries and event return", () => {
     expect(capture.note).toBe(rawNote);
     expect(vi.mocked(aiGenerate).mock.calls.length).toBe(calls);
     tap("Record another conversation");
-    expect((screen.getByLabelText("Who was it?") as HTMLInputElement).value).toBe("");
+    expect((screen.getByLabelText("Who did you meet?") as HTMLInputElement).value).toBe("");
     tap("Back to the event");
     expect(screen.getByRole("button", { name: "I just arrived or I’m on my own" })).toBeTruthy();
   });
@@ -95,7 +95,7 @@ describe("conversation capture entries and event return", () => {
   });
   it("keeps the note available and does not confirm a failed device save", () => {
     render(<Room />); tap("Record a conversation");
-    fireEvent.change(screen.getByLabelText("Who was it?"), { target: { value: "Lena" } });
+    fireEvent.change(screen.getByLabelText("Who did you meet?"), { target: { value: "Lena" } });
     fireEvent.change(screen.getByLabelText("What do you want to remember?"), { target: { value: rawNote } });
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("Storage full"); });
     tap("Save and get back to the event");

@@ -13,7 +13,8 @@ vi.mock("@tanstack/react-router", () => ({
     select({ location: { pathname: `/people/${params.id}` } }),
 }));
 
-vi.mock("@/lib/nudge/ai.functions", () => ({ aiGenerate: vi.fn() }));
+const mockAi = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/nudge/ai.functions", () => ({ aiGenerate: mockAi }));
 
 import { actions } from "@/lib/nudge/store";
 import { localOffsetDate } from "@/lib/nudge/relationship-follow-up";
@@ -29,6 +30,7 @@ beforeEach(() => {
   actions.exitDemo();
   actions.reset();
   navigate.mockClear();
+  mockAi.mockReset();
 });
 
 afterEach(() => {
@@ -135,5 +137,68 @@ describe("Stage 3 — Follow-up intent, Not-yet LinkedIn bridge, natural grounde
     fireEvent.click(screen.getByRole("button", { name: "Mark commitment done" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
     expect(read().people?.[0]?.followUp?.outcomes.map((o) => o.kind)).toEqual(["sent", "commitment_completed"]);
+  });
+
+  it("upgrades Create draft with Live AI using confirmed context while blocking hallucinated promises when no commitment exists", async () => {
+    const eventId = actions.addEvent({ name: "Warsaw Product Night", type: "Meetup", confirmed: true, topic: "Payments; AI" });
+    params.id = actions.recordPersonConversation(
+      {
+        name: "Lena",
+        note: "We talked about AI reliability. She said she’d like to see my project when ready.",
+        connectionStatus: "LinkedIn",
+      },
+      false,
+      eventId,
+      { role: "Fintech PM" },
+    );
+    const capture = read().events[0]?.conversations?.[0];
+    if (!capture) throw new Error("Missing capture");
+    act(() => {
+      actions.addMemory(
+        params.id,
+        capture.id,
+        capture.note,
+        "Ask whether Lena would still like to see the project when ready.",
+        "reason",
+        "inference",
+        false,
+        "She said she’d like to see my project when ready.",
+      );
+      const memId = read().people?.[0]?.memory.find((m) => m.category === "reason")?.id;
+      if (!memId) throw new Error("Missing memory item");
+      actions.decideMemory(params.id, memId, "approved", "Ask whether Lena would still like to see the project when ready.", false);
+    });
+
+    // First test: AI attempts to hallucinate 'As promised, I will send...' even though hasExplicitCommitment is false -> rejected, keeps safe baseline!
+    mockAi.mockResolvedValueOnce({
+      ok: true,
+      json: JSON.stringify({ draft: "Hi Lena, as promised I will send my project tomorrow." }),
+    });
+
+    render(<PersonPage />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Create draft" }));
+    });
+    const draftArea = screen.getByLabelText("Relationship draft") as HTMLTextAreaElement;
+    expect(draftArea.value.toLowerCase()).not.toContain("as promised");
+    expect(mockAi).toHaveBeenCalledTimes(1);
+    const sentPayload = JSON.parse(mockAi.mock.calls[0]?.[0]?.data?.context ?? "{}");
+    expect(sentPayload.recipient).toEqual({ name: "Lena", role: "Fintech PM" });
+    expect(sentPayload.event).toEqual({ name: "Warsaw Product Night", topic: "Payments; AI" });
+    expect(sentPayload.hasExplicitCommitment).toBe(false);
+
+    // Second test: AI returns a valid, natural, promise-free draft -> upgrades cleanly!
+    mockAi.mockResolvedValueOnce({
+      ok: true,
+      json: JSON.stringify({
+        draft: "Hi Lena, great meeting you at Warsaw Product Night. I’d be glad to share the project we discussed once it’s ready.",
+      }),
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Regenerate draft" }));
+    });
+    expect((screen.getByLabelText("Relationship draft") as HTMLTextAreaElement).value).toBe(
+      "Hi Lena, great meeting you at Warsaw Product Night. I’d be glad to share the project we discussed once it’s ready.",
+    );
   });
 });

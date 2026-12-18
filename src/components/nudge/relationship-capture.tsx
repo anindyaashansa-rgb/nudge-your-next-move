@@ -3,6 +3,7 @@ import type { ConnectionStatus, NudgeState, Person } from "@/lib/nudge/types";
 import { validCapture } from "@/lib/nudge/conversation-capture";
 import { actions } from "@/lib/nudge/store";
 import { GhostButton, PrimaryButton } from "./ui";
+import { VoiceNoteButton } from "./voice-note-button";
 
 const CONTACT_OPTIONS: { value: ConnectionStatus; label: string }[] = [
   { value: "LinkedIn", label: "LinkedIn" },
@@ -73,7 +74,7 @@ export function RelationshipCapture({
             setError("");
             onDone(savedPersonId);
           } else {
-            setError("Couldn’t save on this device. Your note is still here — please try again.");
+            setError("Couldn’t save on this device. Your note is still here, please try again.");
           }
           return;
         }
@@ -81,7 +82,7 @@ export function RelationshipCapture({
           setError("");
           onDone(targetPersonId);
         } else {
-          setError("Couldn’t save on this device. Your note is still here — please try again.");
+          setError("Couldn’t save on this device. Your note is still here, please try again.");
         }
       }}
     >
@@ -188,9 +189,12 @@ export function RelationshipCapture({
       )}
 
       <div>
-        <label htmlFor="rel-capture-note" className="mb-1.5 block text-sm font-medium">
-          What do you want to remember?
-        </label>
+        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+          <label htmlFor="rel-capture-note" className="block text-sm font-medium">
+            What do you want to remember?
+          </label>
+          <VoiceNoteButton value={note} onChange={setNote} maxLength={4000} />
+        </div>
         <textarea
           id="rel-capture-note"
           aria-label="New interaction note"

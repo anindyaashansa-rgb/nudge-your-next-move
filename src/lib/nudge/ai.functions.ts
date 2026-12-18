@@ -2,13 +2,13 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { getRequest } from "@tanstack/react-start/server";
 import { createLovableAiGatewayRunIdFetch } from "./gateway-run-id";
-import { eventExtractionSchema } from "./event-input";
+import { eventExtractionSchema, extractReadableTextFromEventHtml, isSafePublicHttpUrl } from "./event-input";
 import { ROOM_OUTPUT_SCHEMA, ROOM_PROMPT } from "./room-content";
 import { AFTER_REVIEW_SCHEMA, AFTER_DRAFT_SCHEMA, AFTER_REVIEW_PROMPT, AFTER_DRAFT_PROMPT } from "./after-content";
 import { MEMORY_PROMPT, MEMORY_SCHEMA } from "./relationship-memory";
 
-const GUARD = `You write for Nudge, a calm networking companion for international students and people new to a country.
-Rules: warm, grounded, humble, human, calm. No pickup-artist or manipulation tactics, no aggressive sales networking, never "fake confidence" or "dominate". Frame networking as mutual curiosity. Every phrase under 20 words. Simple natural spoken English for non-native speakers. Never use em-dashes (—) or double dashes (--); write normal conversational sentences with periods and commas. No emojis.`;
+const GUARD = `You write for Nudge, a calm professional relationship companion for international professionals building their network in a new city.
+Rules: warm, grounded, peer-to-peer, humble, human, calm. Respect experienced professionals as well as newcomers. No pickup-artist or manipulation tactics, no aggressive sales networking, never "fake confidence" or "dominate". Frame networking as mutual professional curiosity. Every phrase under 20 words. Simple natural spoken English for international speakers. Never use em-dashes (—) or double dashes (--); write normal conversational sentences with periods and commas. No emojis.`;
 
 const strList = { type: "array", items: { type: "string" } };
 const SCHEMAS: Record<string, object> = {
@@ -161,3 +161,59 @@ export async function ai<T>(kind: "intros" | "parse" | "prep" | "nudge", context
     return null;
   }
 }
+
+export const fetchEventUrlText = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ url: z.string().max(2000) }))
+  .handler(async ({ data }) => {
+    const safeUrl = isSafePublicHttpUrl(data.url);
+    if (!safeUrl) {
+      return {
+        ok: false as const,
+        error: "Enter a valid public event link, or paste the event description text below.",
+      };
+    }
+    try {
+      const res = await fetch(safeUrl.toString(), {
+        method: "GET",
+        redirect: "follow",
+        signal: AbortSignal.timeout(4500),
+        headers: {
+          Accept: "text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.5",
+          "User-Agent": "Mozilla/5.0 (compatible; NudgeEventReader/1.0)",
+        },
+      });
+      if (!res.ok) {
+        return {
+          ok: false as const,
+          error: "This event page blocked automatic reading. Copy and paste the event description text below instead.",
+        };
+      }
+      if (res.url && !isSafePublicHttpUrl(res.url)) {
+        return {
+          ok: false as const,
+          error: "Couldn’t read that link safely. Copy and paste the event description text below instead.",
+        };
+      }
+      const contentType = (res.headers.get("content-type") ?? "").toLowerCase();
+      if (contentType && !contentType.includes("text/html") && !contentType.includes("text/plain") && !contentType.includes("xhtml")) {
+        return {
+          ok: false as const,
+          error: "That link isn’t a readable web page. Paste the event description text below instead.",
+        };
+      }
+      const rawHtml = (await res.text()).slice(0, 350_000);
+      const extracted = extractReadableTextFromEventHtml(rawHtml);
+      if (!extracted) {
+        return {
+          ok: false as const,
+          error: "Couldn’t pull event details from that link (some sites require JavaScript or sign-in). Paste the event description text below instead.",
+        };
+      }
+      return { ok: true as const, text: extracted };
+    } catch {
+      return {
+        ok: false as const,
+        error: "Couldn’t reach that event link automatically. Copy and paste the event description text below instead.",
+      };
+    }
+  });

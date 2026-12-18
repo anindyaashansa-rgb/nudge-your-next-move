@@ -176,3 +176,158 @@ export function localExtractEventFacts(rawText: string): EventFacts {
 
   return facts;
 }
+
+export function isSafePublicHttpUrl(rawUrl: string): URL | null {
+  try {
+    const parsed = new URL(rawUrl.trim());
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+    if (parsed.username || parsed.password) return null;
+    const host = parsed.hostname.toLowerCase();
+    if (!host || !host.includes(".") || host.startsWith("[") || host.endsWith(".")) return null;
+    if (
+      host === "localhost" ||
+      host.endsWith(".localhost") ||
+      host.endsWith(".local") ||
+      host.endsWith(".internal") ||
+      host.endsWith(".arpa") ||
+      host.endsWith(".onion")
+    ) {
+      return null;
+    }
+    // Reject bare IPv4 / numeric IP literals so requests only go to public domain names
+    if (/^(?:\d+\.){3}\d+$/.test(host) || /^(?:0x[0-9a-f]+|\d+)$/i.test(host)) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function decodeHtmlEntities(input: string): string {
+  return input
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&ndash;/gi, "–")
+    .replace(/&mdash;/gi, ", ")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&#(\d+);/g, (_, code: string) => {
+      const n = Number(code);
+      return Number.isFinite(n) && n > 0 && n < 0x110000 ? String.fromCodePoint(n) : "";
+    })
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) => {
+      const n = parseInt(hex, 16);
+      return Number.isFinite(n) && n > 0 && n < 0x110000 ? String.fromCodePoint(n) : "";
+    });
+}
+
+function collectJsonLdEvents(node: unknown, out: Record<string, unknown>[]): void {
+  if (!node || typeof node !== "object") return;
+  if (Array.isArray(node)) {
+    for (const item of node) collectJsonLdEvents(item, out);
+    return;
+  }
+  const obj = node as Record<string, unknown>;
+  const rawType = obj["@type"];
+  const types = Array.isArray(rawType) ? rawType : typeof rawType === "string" ? [rawType] : [];
+  if (types.some((t) => typeof t === "string" && /event$/i.test(t))) {
+    out.push(obj);
+  }
+  if (obj["@graph"]) collectJsonLdEvents(obj["@graph"], out);
+}
+
+function formatLocationFromJsonLd(loc: unknown): string {
+  if (!loc) return "";
+  if (typeof loc === "string") return loc.trim();
+  if (Array.isArray(loc)) return loc.map(formatLocationFromJsonLd).filter(Boolean).join(", ");
+  if (typeof loc === "object") {
+    const o = loc as Record<string, unknown>;
+    const name = typeof o["name"] === "string" ? o["name"].trim() : "";
+    const addr = o["address"];
+    let addrStr = "";
+    if (typeof addr === "string") addrStr = addr.trim();
+    else if (addr && typeof addr === "object") {
+      const a = addr as Record<string, unknown>;
+      addrStr = [a["streetAddress"], a["addressLocality"], a["addressCountry"]]
+        .filter((v): v is string => typeof v === "string" && Boolean(v.trim()))
+        .map((v) => v.trim())
+        .join(", ");
+    }
+    return [name, addrStr].filter(Boolean).join(", ");
+  }
+  return "";
+}
+
+export function extractReadableTextFromEventHtml(html: string): string {
+  if (!html || typeof html !== "string") return "";
+  const lines: string[] = [];
+
+  // 1. Extract structured JSON-LD Event blocks (used by Luma, Eventbrite, Meetup, Splash)
+  const ldRegex = /<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
+  let ldMatch: RegExpExecArray | null;
+  const ldEvents: Record<string, unknown>[] = [];
+  while ((ldMatch = ldRegex.exec(html)) !== null) {
+    try {
+      const rawJson = decodeHtmlEntities((ldMatch[1] ?? "").trim());
+      if (rawJson) collectJsonLdEvents(JSON.parse(rawJson), ldEvents);
+    } catch {
+      /* ignore malformed json-ld */
+    }
+  }
+  const ev = ldEvents[0];
+  if (ev) {
+    if (typeof ev["name"] === "string" && ev["name"].trim()) {
+      lines.push(`Title: ${decodeHtmlEntities(ev["name"].trim())}`);
+    }
+    const start = typeof ev["startDate"] === "string" ? ev["startDate"].trim() : "";
+    const end = typeof ev["endDate"] === "string" ? ev["endDate"].trim() : "";
+    if (start) {
+      lines.push(`When: ${end ? `${start} to ${end}` : start}`);
+    }
+    const where = formatLocationFromJsonLd(ev["location"]);
+    if (where) {
+      lines.push(`Where: ${decodeHtmlEntities(where)}`);
+    }
+    if (typeof ev["description"] === "string" && ev["description"].trim()) {
+      lines.push(decodeHtmlEntities(ev["description"].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()));
+    }
+  }
+
+  // 2. Extract OpenGraph / meta title & description
+  const metaTag = (pattern: RegExp): string => {
+    const m = pattern.exec(html);
+    return m?.[1] ? decodeHtmlEntities(m[1].trim()) : "";
+  };
+  const ogTitle =
+    metaTag(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i) ||
+    metaTag(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:title["']/i) ||
+    metaTag(/<title[^>]*>([^<]+)<\/title>/i);
+  const ogDesc =
+    metaTag(/<meta[^>]+property=["']og:description["'][^>]+content=["']([^"']+)["']/i) ||
+    metaTag(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:description["']/i) ||
+    metaTag(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)["']/i);
+
+  if (ogTitle && !lines.some((l) => l.startsWith("Title:"))) {
+    const cleanedTitle = ogTitle.replace(/\s*[|·-]\s*(?:Luma|lu\.ma|Eventbrite|Meetup).*$/i, "").trim();
+    if (cleanedTitle) lines.push(`Title: ${cleanedTitle}`);
+  }
+  if (ogDesc) lines.push(ogDesc);
+
+  // 3. Extract clean visible body text (speakers, agenda, times)
+  const bodyHtml = html
+    .replace(/<head[\s\S]*?<\/head>/gi, " ")
+    .replace(/<(?:script|style|noscript|svg|nav|footer)[\s\S]*?<\/(?:script|style|noscript|svg|nav|footer)>/gi, " ")
+    .replace(/<(?:br|p|div|li|h[1-6]|section|article|tr)\b[^>]*>/gi, "\n")
+    .replace(/<[^>]+>/g, " ");
+
+  const bodyLines = decodeHtmlEntities(bodyHtml)
+    .split(/\r?\n/)
+    .map((l) => l.replace(/\s+/g, " ").trim())
+    .filter((l) => l.length >= 4 && !/^(?:cookie|accept all|sign in|log in|javascript is required|enable javascript)/i.test(l));
+
+  const combined = [...lines, ...bodyLines.slice(0, 120)].join("\n").slice(0, 6000).trim();
+  return combined.length >= 20 ? combined : "";
+}

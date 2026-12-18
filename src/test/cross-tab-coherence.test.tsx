@@ -74,7 +74,7 @@ describe("Cross-tab coherence across Events, People, and Follow-ups", () => {
     expect(screen.getByRole("button", { name: "Email / Message" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Other" })).toBeNull();
 
-    fireEvent.change(screen.getByLabelText("Who was it?"), { target: { value: "Zofia" } });
+    fireEvent.change(screen.getByLabelText("Who did you meet?"), { target: { value: "Zofia" } });
     fireEvent.click(screen.getByRole("button", { name: /\+ Add role or company/i }));
     fireEvent.change(screen.getByLabelText("Role (optional)"), { target: { value: "Design Lead" } });
     fireEvent.change(screen.getByLabelText("Company (optional)"), { target: { value: "Wise" } });

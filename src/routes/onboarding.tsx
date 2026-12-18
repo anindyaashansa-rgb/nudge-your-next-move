@@ -58,7 +58,7 @@ function Onboarding() {
   }, [p, location, tenure, isDemo, edit]);
   const cityMatches = location ? [] : cityOptions(cityQuery);
   const total = 5;
-  const Q = ({ children }: { children: React.ReactNode }) => <h1 className="font-display text-[28px] leading-tight">{children}</h1>;
+  const Q = ({ children }: { children: React.ReactNode }) => <h1 className="font-display text-[25px] leading-tight sm:text-[27px]">{children}</h1>;
 
   return (
     <Shell nav={false}>
@@ -69,47 +69,48 @@ function Onboarding() {
         <Wordmark className="text-xl" />
         <span className="w-9" />
       </div>
-      {isDemo && <p className="mt-3 text-xs text-muted-foreground">Demo · Maya’s profile</p>}
       {step < total && (
-        <div className="mt-5 flex gap-1.5">
+        <div className="mt-3 flex gap-1.5">
           {Array.from({ length: total }).map((_, i) => (
             <div key={i} className={`h-1 flex-1 rounded-full transition-colors ${i <= step ? "bg-primary" : "bg-border"}`} />
           ))}
         </div>
       )}
 
-      <div key={step} className="animate-rise mt-8 flex flex-1 flex-col">
+      <div key={step} className="animate-rise mt-5 flex flex-1 flex-col">
         {step === 0 && (
           <>
              <Q>Which best describes where you are professionally right now?</Q>
-             <div role="radiogroup" aria-label="Professional situation" className="mt-6 space-y-2.5">
+             <div role="radiogroup" aria-label="Professional situation" className="mt-4 space-y-2">
                {STAGES.map((o) => (
                  <OptionButton key={o} showCheck selected={stageSelection === o} onClick={() => setStageSelection(o)}>
-                   <span className="block font-medium">{o}</span>
-                   {STAGE_HELPERS[o] && <span className="mt-1 block text-sm text-muted-foreground">{STAGE_HELPERS[o]}</span>}
+                   <span className="block text-sm font-medium">{o}</span>
+                   {STAGE_HELPERS[o] && <span className="mt-0.5 block text-xs text-muted-foreground">{STAGE_HELPERS[o]}</span>}
                  </OptionButton>
                ))}
              </div>
              {stageSelection === "Other" && (
-               <div className="mt-4">
-                 <label htmlFor="other-stage" className="mb-2 block text-sm font-medium">Tell us briefly</label>
-                 <input id="other-stage" required maxLength={120} value={otherStage} onChange={(e) => setOtherStage(e.target.value)} className="w-full rounded-2xl border border-border bg-card px-4 py-3 outline-none focus:border-primary" />
+               <div className="mt-3">
+                 <label htmlFor="other-stage" className="mb-1.5 block text-sm font-medium">Tell us briefly</label>
+                 <input id="other-stage" required maxLength={120} value={otherStage} onChange={(e) => setOtherStage(e.target.value)} className="w-full rounded-2xl border border-border bg-card px-4 py-2.5 outline-none focus:border-primary" />
                </div>
              )}
-             <GhostButton className="mt-4 w-auto self-center rounded-none border-0 bg-transparent px-3 py-2 text-sm text-muted-foreground shadow-none" onClick={() => { setStageSelection(null); setP((x) => ({ ...x, stage: null })); setStep(1); }}>Skip for now</GhostButton>
              <div className="flex-1" />
-             <PrimaryButton className="mt-5" disabled={resolveStage(stageSelection, otherStage) === undefined} onClick={() => {
-               const stage = resolveStage(stageSelection, otherStage);
-               if (stage === undefined) return;
-               setP((x) => ({ ...x, stage }));
-               setStep(1);
-             }}>Continue</PrimaryButton>
+             <div className="sticky bottom-0 -mx-5 mt-4 bg-gradient-to-t from-background via-background to-transparent px-5 pb-2 pt-3">
+               <PrimaryButton disabled={resolveStage(stageSelection, otherStage) === undefined} onClick={() => {
+                 const stage = resolveStage(stageSelection, otherStage);
+                 if (stage === undefined) return;
+                 setP((x) => ({ ...x, stage }));
+                 setStep(1);
+               }}>Continue</PrimaryButton>
+               <GhostButton className="mx-auto mt-1 block w-auto rounded-none border-0 bg-transparent px-3 py-1.5 text-sm text-muted-foreground shadow-none" onClick={() => { setStageSelection(null); setP((x) => ({ ...x, stage: null })); setStep(1); }}>Skip for now</GhostButton>
+             </div>
           </>
         )}
         {step === 1 && (
           <>
-            <Q>What kind of work do you do — or want to do?</Q>
-            <div role="radiogroup" aria-label="Kind of work" className="mt-6 grid grid-cols-2 gap-2.5">
+            <Q>What kind of work do you do, or want to do?</Q>
+            <div role="radiogroup" aria-label="Kind of work" className="mt-4 grid grid-cols-2 gap-2">
               {INDUSTRIES.map((o) => (
                 <OptionButton key={o} showCheck selected={fieldSelection === o} onClick={() => setFieldSelection(o)}>
                   <span className="block text-sm font-medium leading-snug">{o}</span>
@@ -117,21 +118,21 @@ function Onboarding() {
               ))}
             </div>
             {fieldSelection === "Other" && (
-              <div className="mt-4">
-                <label htmlFor="other-field" className="mb-2 block text-sm font-medium">Tell us briefly</label>
-                <input id="other-field" required maxLength={60} value={otherField} onChange={(e) => setOtherField(e.target.value)} className="w-full rounded-2xl border border-border bg-card px-4 py-3 outline-none focus:border-primary" />
+              <div className="mt-3">
+                <label htmlFor="other-field" className="mb-1.5 block text-sm font-medium">Tell us briefly</label>
+                <input id="other-field" required maxLength={60} value={otherField} onChange={(e) => setOtherField(e.target.value)} className="w-full rounded-2xl border border-border bg-card px-4 py-2.5 outline-none focus:border-primary" />
               </div>
             )}
             {specialtyOpen ? (
-              <div className="mt-5">
-                <label htmlFor="specialty" className="mb-2 block text-sm font-medium">Industry or specialty</label>
-                <input id="specialty" maxLength={60} value={specialty} onChange={(e) => setSpecialty(e.target.value)} placeholder="Fintech, SaaS, healthcare…" className="w-full rounded-2xl border border-border bg-card px-4 py-3 outline-none focus:border-primary" />
+              <div className="mt-4">
+                <label htmlFor="specialty" className="mb-1.5 block text-sm font-medium">Industry or specialty</label>
+                <input id="specialty" maxLength={60} value={specialty} onChange={(e) => setSpecialty(e.target.value)} placeholder="Fintech, SaaS, healthcare…" className="w-full rounded-2xl border border-border bg-card px-4 py-2.5 outline-none focus:border-primary" />
               </div>
             ) : (
-              <button type="button" onClick={() => setSpecialtyOpen(true)} className="mt-5 flex items-baseline gap-2 self-start py-1 text-sm font-medium text-primary hover:underline">+ Add industry or specialty<span className="text-xs font-normal text-muted-foreground">Optional</span></button>
+              <button type="button" onClick={() => setSpecialtyOpen(true)} className="mt-4 flex items-baseline gap-2 self-start py-1 text-sm font-medium text-primary hover:underline">+ Add industry or specialty<span className="text-xs font-normal text-muted-foreground">Optional</span></button>
             )}
             <div className="flex-1" />
-            <div className="sticky bottom-0 -mx-5 mt-6 bg-gradient-to-t from-background via-background to-transparent px-5 pb-2 pt-4">
+            <div className="sticky bottom-0 -mx-5 mt-4 bg-gradient-to-t from-background via-background to-transparent px-5 pb-2 pt-3">
             <PrimaryButton disabled={!fieldSelection || (fieldSelection === "Other" && !otherField.trim())} onClick={() => {
               setP((x) => ({ ...x, industry: fieldSelection === "Other" ? otherField.trim() : fieldSelection ?? "", specialty: specialty.trim() || undefined, exploring: undefined }));
               setStep(2);
@@ -142,21 +143,21 @@ function Onboarding() {
         {step === 2 && (
           <>
             <Q>What do you want most from networking right now?</Q>
-            <div role="radiogroup" aria-label="Primary networking goal" className="mt-6 space-y-2.5">
+            <div role="radiogroup" aria-label="Primary networking goal" className="mt-4 space-y-2">
               {GOALS.map((o) => (
                 <OptionButton key={o} showCheck selected={goalSelection === o} onClick={() => setGoalSelection(o)}>
-                  <span className="block font-semibold">{o}</span>
+                  <span className="block text-sm font-semibold">{o}</span>
                 </OptionButton>
               ))}
             </div>
             {goalSelection === "Something else" && (
-              <div className="mt-4">
-                <label htmlFor="other-goal" className="mb-2 block text-sm font-medium">Tell us briefly</label>
-                <input id="other-goal" required maxLength={120} value={otherGoal} onChange={(e) => setOtherGoal(e.target.value)} className="w-full rounded-2xl border border-border bg-card px-4 py-3 outline-none focus:border-primary" />
+              <div className="mt-3">
+                <label htmlFor="other-goal" className="mb-1.5 block text-sm font-medium">Tell us briefly</label>
+                <input id="other-goal" required maxLength={120} value={otherGoal} onChange={(e) => setOtherGoal(e.target.value)} className="w-full rounded-2xl border border-border bg-card px-4 py-2.5 outline-none focus:border-primary" />
               </div>
             )}
             <div className="flex-1" />
-            <div className="sticky bottom-0 -mx-5 mt-6 bg-gradient-to-t from-background via-background to-transparent px-5 pb-2 pt-4">
+            <div className="sticky bottom-0 -mx-5 mt-4 bg-gradient-to-t from-background via-background to-transparent px-5 pb-2 pt-3">
             <PrimaryButton disabled={resolveGoal(goalSelection, otherGoal) === undefined} onClick={() => {
               const goal = resolveGoal(goalSelection, otherGoal);
               if (goal === undefined) return;
@@ -169,11 +170,11 @@ function Onboarding() {
         {step === 3 && (
           <>
             <Q>What part of networking feels hardest?</Q>
-            <div className="mt-3 flex items-center justify-between gap-3 text-sm text-muted-foreground">
+            <div className="mt-2 flex items-center justify-between gap-3 text-xs text-muted-foreground">
               <p>Choose up to 2</p>
               <p role="status" aria-live="polite">{challengeSelections.length > 0 ? `${challengeSelections.length} of 2 selected` : ""}</p>
             </div>
-            <div role="group" aria-label="Networking challenges" className="mt-6 space-y-2.5">
+            <div role="group" aria-label="Networking challenges" className="mt-3.5 space-y-2">
               {CHALLENGES.map((o) => (
                 <OptionButton key={o} showCheck multiple selected={challengeSelections.includes(o)} onClick={() => {
                   if (!challengeSelections.includes(o) && challengeSelections.length === 2) {
@@ -182,11 +183,11 @@ function Onboarding() {
                   }
                   setChallengeSelections(toggleChallenge(challengeSelections, o));
                   setPendingChallenge(null);
-                }}><span className="block font-medium">{o}</span></OptionButton>
+                }}><span className="block text-sm font-medium">{o}</span></OptionButton>
               ))}
             </div>
             {pendingChallenge && (
-              <div className="mt-4 space-y-2">
+              <div className="mt-3 space-y-2">
                 <p role="alert" className="text-sm font-medium text-primary">Choose up to two for now</p>
                 {challengeSelections.map((choice) => (
                   <GhostButton key={choice} onClick={() => {
@@ -198,69 +199,71 @@ function Onboarding() {
               </div>
             )}
             {challengeSelections.includes("Something else") && (
-              <div className="mt-4">
-                <label htmlFor="other-challenge" className="mb-2 block text-sm font-medium">Tell us briefly</label>
-                <input id="other-challenge" required maxLength={120} value={otherChallenge} onChange={(e) => setOtherChallenge(e.target.value)} className="w-full rounded-2xl border border-border bg-card px-4 py-3 outline-none focus:border-primary" />
+              <div className="mt-3">
+                <label htmlFor="other-challenge" className="mb-1.5 block text-sm font-medium">Tell us briefly</label>
+                <input id="other-challenge" required maxLength={120} value={otherChallenge} onChange={(e) => setOtherChallenge(e.target.value)} className="w-full rounded-2xl border border-border bg-card px-4 py-2.5 outline-none focus:border-primary" />
               </div>
             )}
-            <GhostButton className="mt-4 w-auto self-center rounded-none border-0 bg-transparent px-3 py-2 text-sm text-muted-foreground shadow-none" onClick={() => {
-              setChallengeSelections([]);
-              setOtherChallenge("");
-              setPendingChallenge(null);
-              setP((x) => ({ ...x, feeling: "", challenges: null }));
-              setStep(4);
-            }}>Skip for now</GhostButton>
             <div className="flex-1" />
-            <PrimaryButton className="mt-6" disabled={resolveChallenges(edit && challengeSelections.length === 0 ? null : challengeSelections, otherChallenge) === undefined} onClick={() => {
-              const challenges = resolveChallenges(edit && challengeSelections.length === 0 ? null : challengeSelections, otherChallenge);
-              if (challenges === undefined) return;
-              setP((x) => ({ ...x, feeling: "", challenges }));
-              setPendingChallenge(null);
-              setStep(4);
-            }}>Continue</PrimaryButton>
+            <div className="sticky bottom-0 -mx-5 mt-4 bg-gradient-to-t from-background via-background to-transparent px-5 pb-2 pt-3">
+              <PrimaryButton disabled={resolveChallenges(edit && challengeSelections.length === 0 ? null : challengeSelections, otherChallenge) === undefined} onClick={() => {
+                const challenges = resolveChallenges(edit && challengeSelections.length === 0 ? null : challengeSelections, otherChallenge);
+                if (challenges === undefined) return;
+                setP((x) => ({ ...x, feeling: "", challenges }));
+                setPendingChallenge(null);
+                setStep(4);
+              }}>Continue</PrimaryButton>
+              <GhostButton className="mx-auto mt-1 block w-auto rounded-none border-0 bg-transparent px-3 py-1.5 text-sm text-muted-foreground shadow-none" onClick={() => {
+                setChallengeSelections([]);
+                setOtherChallenge("");
+                setPendingChallenge(null);
+                setP((x) => ({ ...x, feeling: "", challenges: null }));
+                setStep(4);
+              }}>Skip for now</GhostButton>
+            </div>
           </>
         )}
         {step === 4 && (
           <>
             <Q>Almost done</Q>
-            <label htmlFor="location" className="mt-5 block text-[15px] font-semibold">Where are you building your network?</label>
-            <div className="relative mt-3">
-              <input id="location" role="combobox" aria-expanded={cityMatches.length > 0} aria-controls="city-list" autoComplete="off" value={cityQuery} placeholder="Search city, e.g. Warsaw" onChange={(e) => { setCityQuery(e.target.value); setLocation(null); }} className="w-full rounded-2xl border border-border bg-card px-4 py-3.5 text-[15px] outline-none focus:border-primary" />
+            <label htmlFor="location" className="mt-3.5 block text-[15px] font-semibold">Where are you building your network?</label>
+            <div className="relative mt-2">
+              <input id="location" role="combobox" aria-expanded={cityMatches.length > 0} aria-controls="city-list" autoComplete="off" value={cityQuery} placeholder="Search city, e.g. Warsaw" onChange={(e) => { setCityQuery(e.target.value); setLocation(null); }} className="w-full rounded-2xl border border-border bg-card px-4 py-3 text-[15px] outline-none focus:border-primary" />
               {cityMatches.length > 0 && (
                 <ul id="city-list" role="listbox" className="absolute inset-x-0 top-full z-10 mt-1 overflow-hidden rounded-2xl border border-border bg-card shadow-soft">
                   {cityMatches.map((c) => (
                     <li key={c} role="presentation">
-                      <GhostButton type="button" role="option" aria-selected={false} onClick={() => { setLocation(c); setCityQuery(c); }} className="rounded-none border-0 px-4 py-3 text-left text-[15px] hover:bg-muted">{c === cityQuery.trim() ? `Use “${c}”` : c}</GhostButton>
+                      <GhostButton type="button" role="option" aria-selected={false} onClick={() => { setLocation(c); setCityQuery(c); }} className="rounded-none border-0 px-4 py-2.5 text-left text-[15px] hover:bg-muted">{c === cityQuery.trim() ? `Use “${c}”` : c}</GhostButton>
                     </li>
                   ))}
                 </ul>
               )}
             </div>
-            <div className="mt-5">
+            <div className="mt-4">
               <p className="text-[15px] font-semibold leading-snug">How established is your professional network here?</p>
               <p className="mt-0.5 text-xs text-muted-foreground">Optional</p>
-              <div className="mt-3 grid grid-cols-2 gap-2">
+              <div className="mt-2.5 grid grid-cols-2 gap-2">
                 {PLACE_TENURES.map((t) => (
-                  <button key={t} type="button" aria-pressed={tenure === t} onClick={() => setTenure(tenure === t ? null : t)} className={`min-h-11 rounded-2xl border px-3 py-2 text-center text-[13px] font-medium leading-tight transition-colors ${tenure === t ? "border-primary bg-primary text-primary-foreground" : "border-border/70 bg-card hover:border-primary/50"}`}>{t}</button>
+                  <button key={t} type="button" aria-pressed={tenure === t} onClick={() => setTenure(tenure === t ? null : t)} className={`min-h-10 rounded-2xl border px-3 py-2 text-center text-[13px] font-medium leading-tight transition-colors ${tenure === t ? "border-primary bg-primary text-primary-foreground" : "border-border/70 bg-card hover:border-primary/50"}`}>{t}</button>
                 ))}
               </div>
-              <button type="button" onClick={() => setTenure(null)} className="mt-2 px-1 py-1 text-sm text-muted-foreground">Skip</button>
+              <button type="button" onClick={() => setTenure(null)} className="mt-1.5 px-1 py-0.5 text-xs text-muted-foreground">Skip</button>
             </div>
             {location && (
-              <section aria-label="You're ready" className="animate-rise mt-7 rounded-3xl bg-primary/[0.07] px-5 py-4">
+              <section aria-label="You're ready" className="animate-rise mt-4 rounded-3xl bg-primary/[0.07] px-4 py-3.5">
                 <div className="flex items-center gap-2">
                   <span className="grid h-5 w-5 place-items-center rounded-full bg-primary text-primary-foreground"><Check className="h-3 w-3" strokeWidth={3} /></span>
-                  <h2 className="text-[21px] font-semibold leading-tight text-foreground">You’re ready</h2>
+                  <h2 className="text-lg font-semibold leading-tight text-foreground">You’re ready</h2>
                 </div>
                 {[p.stage, p.industry, p.specialty].filter((v) => v && v.trim()).length > 0 && (
-                  <p className="mt-2 text-[16px] font-medium leading-snug text-foreground">{[p.stage, p.industry, p.specialty].filter((v): v is string => !!v && !!v.trim()).map((v) => v.charAt(0).toUpperCase() + v.slice(1)).join(" · ")}</p>
+                  <p className="mt-1.5 text-sm font-medium leading-snug text-foreground">{[p.stage, p.industry, p.specialty].filter((v): v is string => !!v && !!v.trim()).map((v) => v.charAt(0).toUpperCase() + v.slice(1)).join(" · ")}</p>
                 )}
-                {p.goal?.trim() && (<div className="mt-3"><p className="text-xs text-muted-foreground">Goal</p><p className="mt-0.5 text-[15px] leading-snug text-foreground/90">{p.goal}</p></div>)}
-                {p.challenges?.length ? (<div className="mt-2.5"><p className="text-xs text-muted-foreground">Focus</p><p className="mt-0.5 text-[15px] leading-snug text-foreground/90">{p.challenges.map(challengeDisplay).join(" · ")}</p></div>) : null}
+                {p.goal?.trim() && (<div className="mt-2"><p className="text-xs text-muted-foreground">Goal</p><p className="mt-0.5 text-sm leading-snug text-foreground/90">{p.goal}</p></div>)}
+                {p.challenges?.length ? (<div className="mt-1.5"><p className="text-xs text-muted-foreground">Focus</p><p className="mt-0.5 text-sm leading-snug text-foreground/90">{p.challenges.map(challengeDisplay).join(" · ")}</p></div>) : null}
               </section>
             )}
             <div className="flex-1" />
-            <div className="sticky bottom-0 -mx-5 mt-6 bg-gradient-to-t from-background via-background to-transparent px-5 pb-2 pt-4">
+            <div className="sticky bottom-0 -mx-5 mt-4 bg-gradient-to-t from-background via-background to-transparent px-5 pb-2 pt-3">
               {saveError && <p role="alert" className="mb-3 text-center text-sm text-muted-foreground">{saveError}</p>}
               <PrimaryButton disabled={!location} onClick={() => {
                 if (!location) return;
@@ -270,7 +273,7 @@ function Onboarding() {
                 }
                 setSaveError("");
                 if (edit) void nav({ to: "/profile" });
-                else if (isDemo) void nav({ to: "/demo/event" });
+                else if (isDemo) void nav({ to: "/" });
                 else void nav({ to: "/events/new" });
               }}>{edit ? "Save profile" : isDemo ? "Continue to Maya’s event" : "Add my first event"}</PrimaryButton>
               {!edit && !isDemo && (

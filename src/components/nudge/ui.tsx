@@ -1,5 +1,5 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { CalendarDays, Check, Copy, MessageSquare, UserCircle, Users } from "lucide-react";
+import { CalendarDays, Check, ChevronDown, ChevronUp, Copy, MessageSquare, UserCircle, Users } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { actions, useNudge } from "@/lib/nudge/store";
@@ -9,22 +9,288 @@ export function Wordmark({ className }: { className?: string }) {
 }
 
 export function Shell({ children, nav = true, className }: { children: ReactNode; nav?: boolean; className?: string }) {
+  const { isDemo } = useNudge();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const hasTopDemoBar = isDemo && pathname !== "/demo" && pathname !== "/demo/";
   return (
     <div className={cn("min-h-screen bg-background text-foreground", className)}>
-      <div className={cn("mx-auto flex min-h-screen max-w-md flex-col px-5 pt-6", nav ? "pb-28" : "pb-8")}><DemoBanner />{children}</div>
+      <DemoBanner />
+      <div className={cn("mx-auto flex min-h-screen max-w-md flex-col px-5", hasTopDemoBar ? "pt-3.5" : "pt-5", nav ? "pb-24" : "pb-6")}>{children}</div>
       {nav && <BottomNav />}
     </div>
   );
 }
 
-export function DemoBanner() {
-  const { isDemo } = useNudge();
+type DemoGuideContent = {
+  step: string;
+  summary: ReactNode;
+  highlights: string[];
+  quickLoadLena?: boolean;
+};
+
+function resolveDemoGuide(pathname: string, subview: string | undefined, hasPeople: boolean, hasEventCaptures: boolean): DemoGuideContent | null {
+  if (pathname === "/demo" || pathname === "/demo/") return null;
+
+  if (pathname.startsWith("/onboarding")) {
+    return {
+      step: "Setup",
+      summary: (
+        <>
+          Maya’s answers are pre-filled. Continue as-is, or change any option to see how Nudge adapts.
+        </>
+      ),
+      highlights: [
+        "Your answers shape your intro, conversation starters, and event coaching.",
+        "You can skip optional questions anytime without getting stuck.",
+      ],
+    };
+  }
+
+  if (pathname === "/") {
+    return {
+      step: "Step 1 of 4 · Events",
+      summary: hasEventCaptures ? (
+        <>
+          Lena is now linked to tonight’s meetup. Tap <span className="font-semibold text-foreground">People (1)</span> on the card or{" "}
+          <span className="font-semibold text-foreground">Follow-ups</span> below.
+        </>
+      ) : (
+        <>
+          Maya added tonight’s meetup. Tap <span className="font-semibold text-foreground">Prep</span> below to see how she gets ready before walking in.
+        </>
+      ),
+      highlights: [
+        "Each event card covers all 3 stages: Prep before you go, Coach at the event, and People after you meet.",
+        "Tap + Add an event anytime to try pasting a real event description.",
+      ],
+    };
+  }
+
+  if (pathname.startsWith("/prep/")) {
+    return {
+      step: "Step 1 of 4 · Prep",
+      summary: (
+        <>
+          Try <span className="font-semibold text-foreground">Change</span> on Your aim to see suggestions update, then tap{" "}
+          <span className="font-semibold text-foreground">At the event? Open Coach</span> at the bottom.
+        </>
+      ),
+      highlights: [
+        "Changing what makes the event feel worthwhile updates your openers, intro, questions, and first move.",
+        "Speaker names and session topics are pulled directly from the event description.",
+      ],
+    };
+  }
+
+  if (pathname.startsWith("/room/")) {
+    if (subview === "capture") {
+      return {
+        step: "Step 2 of 4 · Record chat",
+        summary: (
+          <>
+            Maya met Lena and jotted a quick note. Edit it or try <span className="font-semibold text-foreground">Speak note</span>, then tap{" "}
+            <span className="font-semibold text-foreground">Save and review in People</span>.
+          </>
+        ),
+        highlights: [
+          "Voice-to-text lets you dictate rough notes right after a conversation without storing audio.",
+          "Lena’s company is left blank so you can see how Nudge handles missing details on the next screen.",
+        ],
+      };
+    }
+    if (subview === "nudge") {
+      return {
+        step: "Step 2 of 4 · Coach",
+        summary: (
+          <>
+            Try <span className="font-semibold text-foreground">Make it smaller</span> or{" "}
+            <span className="font-semibold text-foreground">Try another way</span> to see the step adapt, then tap{" "}
+            <span className="font-semibold text-foreground">I tried it</span> below.
+          </>
+        ),
+        highlights: [
+          "Make it smaller gives an easier move when a step feels like too much.",
+          "Tap Change at the top to see how different moments give different suggestions.",
+        ],
+      };
+    }
+    if (subview === "feedback" || subview === "worked") {
+      return {
+        step: "Step 2 of 4 · Coach",
+        summary: (
+          <>
+            Maya’s opener worked and she chatted with Lena. Tap <span className="font-semibold text-foreground">Record a conversation</span> to save what mattered.
+          </>
+        ),
+        highlights: [
+          "Once a real conversation starts, Coach steps out of the way until you’re ready to jot a quick note.",
+        ],
+      };
+    }
+    return {
+      step: "Step 2 of 4 · Coach",
+      summary: (
+        <>
+          Tap <span className="font-semibold text-foreground">Everyone’s already in groups</span> for a small next step, or{" "}
+          <span className="font-semibold text-foreground">Record a conversation</span> after she meets someone.
+        </>
+      ),
+      highlights: [
+        "Pick different situations to compare how suggestions and example words change.",
+        "Written to feel natural whether you’re new to networking or a senior professional.",
+      ],
+    };
+  }
+
+  if (pathname.startsWith("/people/")) {
+    return {
+      step: "Step 3 of 4 · Memory",
+      summary: (
+        <>
+          <span className="font-semibold text-foreground">Approve</span> or <span className="font-semibold text-foreground">Reject</span> the details pulled from Maya’s note, then tap{" "}
+          <span className="font-semibold text-foreground">Create draft</span> below.
+        </>
+      ),
+      highlights: [
+        "Company stays marked Not recorded because Nudge never guesses details you didn’t write.",
+        "Nothing becomes part of your saved memory or message draft unless you approve it.",
+      ],
+    };
+  }
+
+  if (pathname.startsWith("/conversations")) {
+    return {
+      step: "Step 4 of 4 · People",
+      summary: hasPeople ? (
+        <>
+          Open <span className="font-semibold text-foreground">Lena</span> to review her conversation history, or switch to{" "}
+          <span className="font-semibold text-foreground">Follow-ups</span> in the bottom bar.
+        </>
+      ) : (
+        <>No conversations saved yet. Walk through Events → Coach first, or load Maya’s sample note now.</>
+      ),
+      highlights: [
+        "Original notes and edits are always kept alongside your confirmed takeaways.",
+        "Two people with the same name are never merged automatically.",
+      ],
+      quickLoadLena: !hasPeople,
+    };
+  }
+
+  if (pathname.startsWith("/follow-ups")) {
+    return {
+      step: "Step 4 of 4 · Follow-ups",
+      summary: hasPeople ? (
+        <>
+          Where Maya keeps track of message drafts, reminders, and people to stay in touch with.
+        </>
+      ) : (
+        <>No follow-ups yet. Record Lena in Coach first, or load Maya’s sample note now.</>
+      ),
+      highlights: [
+        "Copying a draft never marks a message as sent. You stay in control of what’s sent and done.",
+        "Any promise you confirm stays tracked under Open commitments until you mark it done.",
+      ],
+      quickLoadLena: !hasPeople,
+    };
+  }
+
+  return {
+    step: "Sample mode",
+    summary: <>Exploring Nudge with Maya’s sample data. Your own device data stays untouched.</>,
+    highlights: ["Your notes stay on this device, with backup export and restore in Profile."],
+  };
+}
+
+export function DemoBanner({ subview }: { subview?: string } = {}) {
+  const { isDemo, people, events } = useNudge();
   const navigate = useNavigate();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const [open, setOpen] = useState(false);
+
   if (!isDemo) return null;
-  return <div className="sticky top-0 z-30 mb-5 flex items-center justify-between gap-3 border-b border-border bg-background py-3">
-    <span className="rounded-full bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary">Demo · Sample data</span>
-    <GhostButton className="w-auto border-0 bg-transparent px-2 py-2 text-xs text-muted-foreground" onClick={() => { actions.exitDemo(); void navigate({ to: "/" }); }}>Exit demo</GhostButton>
-  </div>;
+  const hasPeople = (people?.length ?? 0) > 0;
+  const hasEventCaptures = events.some((ev) => (ev.conversations?.length ?? 0) > 0);
+  const guide = resolveDemoGuide(pathname, subview, hasPeople, hasEventCaptures);
+  if (!guide) return null;
+
+  return (
+    <aside
+      aria-label={`Demo guide: ${guide.step}`}
+      className="sticky top-0 z-30 border-b border-primary/20 bg-background/95 backdrop-blur"
+    >
+      <div className="bg-primary/[0.06]">
+        <div className="mx-auto max-w-md px-5 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="rounded-full bg-primary/15 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
+                Demo · {guide.step}
+              </span>
+              <button
+                type="button"
+                aria-expanded={open}
+                onClick={() => setOpen(!open)}
+                className="inline-flex items-center gap-0.5 text-[11px] font-medium text-primary hover:underline"
+              >
+                {open ? "Hide tips" : "How this works"}
+                {open ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+              </button>
+            </div>
+            <div className="flex items-center gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  actions.startDemo();
+                  void navigate({ to: "/demo" });
+                }}
+                className="text-muted-foreground transition-colors hover:text-foreground"
+              >
+                Restart
+              </button>
+              <span aria-hidden="true" className="text-border">·</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  actions.exitDemo();
+                  void navigate({ to: "/" });
+                }}
+                className="font-medium text-primary hover:underline"
+              >
+                Exit demo
+              </button>
+            </div>
+          </div>
+
+          <p className="mt-1 text-xs leading-snug text-muted-foreground">{guide.summary}</p>
+
+          {guide.quickLoadLena && (
+            <button
+              type="button"
+              onClick={() => {
+                const pid = actions.seedDemoLenaPendingMemory();
+                if (pid && pathname.startsWith("/conversations")) {
+                  void navigate({ to: "/people/$id", params: { id: pid } });
+                }
+              }}
+              className="mt-1.5 inline-flex items-center text-xs font-semibold text-primary hover:underline"
+            >
+              Load Maya’s sample conversation with Lena →
+            </button>
+          )}
+
+          {open && (
+            <ul className="mt-2 list-disc space-y-1 border-t border-primary/15 pt-2 pl-4 text-[11px] leading-relaxed text-muted-foreground">
+              {guide.highlights.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+    </aside>
+  );
 }
 
 export function ProfileLink() {
@@ -62,7 +328,7 @@ export function OptionButton({ selected, onClick, children, showCheck = false, m
       role={showCheck ? (multiple ? "checkbox" : "radio") : undefined}
       aria-checked={showCheck ? !!selected : undefined}
       className={cn(
-        "w-full rounded-2xl border px-5 py-4 text-left text-[15px] leading-snug transition-all active:scale-[0.98]",
+        "w-full rounded-2xl border px-4 py-3 text-left text-[15px] leading-snug transition-all active:scale-[0.98]",
         showCheck && "flex items-center justify-between gap-3",
         selected ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card hover:border-primary/40",
       )}
@@ -91,7 +357,7 @@ export function PrimaryButton({ className, ...p }: React.ButtonHTMLAttributes<HT
     <button
       {...p}
       className={cn(
-        "w-full rounded-2xl bg-primary px-6 py-4 text-base font-semibold text-primary-foreground shadow-soft transition-all active:scale-[0.98] disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring",
+        "w-full rounded-2xl bg-primary px-6 py-3.5 text-base font-semibold text-primary-foreground shadow-soft transition-all active:scale-[0.98] disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring",
         className,
       )}
     />
@@ -102,17 +368,17 @@ export function GhostButton({ className, ...p }: React.ButtonHTMLAttributes<HTML
   return (
     <button
       {...p}
-      className={cn("w-full rounded-2xl border border-border bg-card px-6 py-3.5 text-[15px] font-medium transition-all active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring", className)}
+      className={cn("w-full rounded-2xl border border-border bg-card px-5 py-3 text-[15px] font-medium transition-all active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring", className)}
     />
   );
 }
 
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cn("animate-rise rounded-3xl border border-border bg-card p-5 shadow-soft", className)}>{children}</div>;
+  return <div className={cn("animate-rise rounded-3xl border border-border bg-card p-4 shadow-soft", className)}>{children}</div>;
 }
 
 export function CardLabel({ children }: { children: ReactNode }) {
-  return <p className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-primary">{children}</p>;
+  return <p className="mb-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-primary">{children}</p>;
 }
 
 export function CopyButton({ text }: { text: string }) {
@@ -146,8 +412,8 @@ export function CopyButton({ text }: { text: string }) {
 
 export function PrepLine({ text, quiet }: { text: string; quiet?: boolean }) {
   return (
-    <div className={cn("flex items-start gap-1 rounded-2xl px-4 py-3", quiet ? "bg-muted/60" : "bg-muted")}>
-      <p className="flex-1 pt-2 text-[15px] leading-snug">“{text}”</p>
+    <div className={cn("flex items-center gap-1 rounded-2xl px-3.5 py-2", quiet ? "bg-muted/60" : "bg-muted")}>
+      <p className="flex-1 text-[15px] leading-snug">“{text}”</p>
       <CopyButton text={text} />
     </div>
   );

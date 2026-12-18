@@ -32,7 +32,7 @@ function PrivacyPage() {
       <section aria-labelledby="privacy-notes">
         <h2 id="privacy-notes" className="border-b border-border pb-2 text-base font-semibold">People, notes & relationship memory</h2>
         <p className="mt-2">Names or nicknames, original rough notes (plus any revision history when you edit a note), interaction times, optional connection status, approved relationship memory, follow-up drafts, local reminder dates and recorded outcomes help you maintain professional relationships over time.</p>
-        <p className="mt-2 text-muted-foreground">Notes may mention someone you met. Keep them brief and avoid sensitive, confidential or unnecessary personal details. Saving a rough note does not use AI, and two people are never merged automatically just because they share a name.</p>
+        <p className="mt-2 text-muted-foreground">Notes may mention someone you met. Keep them brief and avoid sensitive, confidential or unnecessary personal details. If you use optional voice dictation, your browser’s built-in speech recognition turns your speech into text for your note; Nudge does not record or store audio files. Saving a rough note does not use AI, and two people are never merged automatically just because they share a name.</p>
       </section>
       <section aria-labelledby="privacy-ai">
         <h2 id="privacy-ai" className="border-b border-border pb-2 text-base font-semibold">AI use & human ownership</h2>

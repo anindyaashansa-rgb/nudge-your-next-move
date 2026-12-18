@@ -1,20 +1,28 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Check, Pencil } from "lucide-react";
+import { Check, ExternalLink, Pencil } from "lucide-react";
 import { useRef, useState } from "react";
 import { actions, useNudge } from "@/lib/nudge/store";
 import { DEMO_EVENT, DEMO_EVENT_ID, DEMO_STORY } from "@/lib/nudge/demo";
-import { localMemoryProposals, MEMORY_CATEGORY_LABELS } from "@/lib/nudge/relationship-memory";
-import { localOffsetDate, reconnectReasons } from "@/lib/nudge/relationship-follow-up";
-import type { MemoryItem } from "@/lib/nudge/types";
+import { connectionLabel } from "@/lib/nudge/conversation-capture";
+import { currentMemory, localMemoryProposals, MEMORY_CATEGORY_LABELS } from "@/lib/nudge/relationship-memory";
+import { latestConnectionStatus, linkedInSearchUrl, localOffsetDate, reconnectReasons, relationshipDraft } from "@/lib/nudge/relationship-follow-up";
+import type { MemoryItem, NudgeState, Person } from "@/lib/nudge/types";
 import { CardLabel, CopyButton, GhostButton, PrimaryButton } from "./ui";
 
 const linkClass = "mt-5 block text-center text-sm font-medium text-primary";
 
 const DEMO_JOURNEY_STAGES = [
   ["Meet", "Walk into an event calm and prepared, with one small next move if you get stuck."],
-  ["Remember", "AI organises rough notes into relationship memory — you approve what’s true."],
+  ["Remember", "AI organises rough notes into relationship memory, and you approve what’s true."],
   ["Follow up", "Reconnect for genuine reasons with editable, grounded message drafts."],
   ["Maintain", "Keep track of people, reminders, and commitments over time."],
+] as const;
+
+const DEMO_HIGHLIGHTS = [
+  ["Event Prep", "Tailored intro, openers, and speaker questions from any event page."],
+  ["Event Coach", "Practical next steps for joining groups, keeping chats going, or wrapping up."],
+  ["People & Memory", "Voice or text notes organised into takeaways you confirm."],
+  ["Follow-ups", "Personal message drafts and reminders so good conversations don’t fade."],
 ] as const;
 
 type DemoProposal = {
@@ -60,25 +68,82 @@ function defaultLenaProposals(note: string): DemoProposal[] {
   }));
 }
 
+function buildDemoLenaDraft(state: NudgeState, lena: Person | undefined, shortInviteOverride?: boolean): string {
+  if (!lena) return DEMO_STORY.draft;
+  const approved = currentMemory(state, lena);
+  const reason = approved.find((m) => m.category === "reason" || m.category === "commitment");
+  if (!reason) return "";
+
+  const interest = approved.find((m) => m.category === "interest");
+  const notConnected = shortInviteOverride ?? (latestConnectionStatus(state, lena.id) === "Not yet");
+
+  const isDefaultCanonicalReason = reason.text === "Share Maya’s project with Lena once it’s ready, if Maya wants to.";
+  const isDefaultCanonicalInterest = interest?.text === "Interested in AI reliability in product work.";
+
+  if (!notConnected && isDefaultCanonicalReason && isDefaultCanonicalInterest) {
+    return DEMO_STORY.draft;
+  }
+  if (!notConnected && isDefaultCanonicalReason && !interest) {
+    return "Hi Lena,\n\nGreat meeting you at Product & AI Community Night. I’m still working on the project we discussed and would be happy to share it once it’s ready.";
+  }
+  if (notConnected && isDefaultCanonicalReason) {
+    return "Hi Lena, great meeting you at Product & AI Community Night. I’d be happy to share the project we talked about once it’s ready. Would be glad to connect here.";
+  }
+
+  try {
+    return relationshipDraft(state, lena, reason.id, { shortInvite: notConnected });
+  } catch {
+    return DEMO_STORY.draft;
+  }
+}
+
 export function DemoEntry() {
-  return <>
-    <p className="text-xs text-muted-foreground">Demo · Fictional sample data</p>
-    <h1 className="mt-3 font-display text-3xl">Meet Maya. See Nudge in action.</h1>
-    <p className="mt-2 text-[15px] leading-snug">Maya recently moved to Warsaw and is building her professional network.</p>
-    <p className="mt-3 text-sm leading-relaxed">
-      Meeting interesting people at an event is the easy part. Turning a promising first conversation into a lasting professional relationship is much harder.
-    </p>
-    <div className="mt-5 space-y-3 border-y border-border py-4">
-      {DEMO_JOURNEY_STAGES.map(([label, text]) => (
-        <section key={label} className="grid grid-cols-[5.25rem_minmax(0,1fr)] items-baseline gap-3">
-          <p className="text-xs font-semibold uppercase text-primary">{label}</p>
-          <p className="min-w-0 text-sm leading-relaxed">{text}</p>
-        </section>
-      ))}
+  const nav = useNavigate();
+  return (
+    <div className="my-auto py-2">
+      <p className="text-xs font-semibold uppercase tracking-[0.1em] text-primary">Interactive demo · Sample data</p>
+      <h1 className="mt-1.5 font-display text-[28px] leading-tight sm:text-3xl">Walk through Nudge with Maya</h1>
+      <p className="mt-2 text-[15px] leading-snug text-foreground/90">
+        Maya is a fintech PM new to Warsaw, heading to{" "}
+        <span className="font-semibold text-foreground">Product &amp; AI Community Night</span> on her own.
+      </p>
+      <ul className="mt-4 space-y-2 rounded-3xl border border-border bg-card px-4 py-3.5 shadow-soft">
+        {DEMO_HIGHLIGHTS.map(([label, text]) => (
+          <li key={label} className="text-[13.5px] leading-snug text-muted-foreground">
+            <span className="font-semibold text-foreground">{label}</span> · {text}
+          </li>
+        ))}
+      </ul>
+      <Link
+        to="/onboarding"
+        className="mt-4 block rounded-2xl bg-primary px-6 py-3.5 text-center font-semibold text-primary-foreground shadow-soft transition-all hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+      >
+        Start walkthrough
+      </Link>
+      <p className="mt-1 text-center text-xs text-muted-foreground">
+        Takes ~90 seconds · Pre-filled, and you can change any answer
+      </p>
+      <div className="mt-3 flex flex-col items-center gap-1 border-t border-border pt-3 text-sm">
+        <button
+          type="button"
+          onClick={() => void nav({ to: "/" })}
+          className="font-medium text-primary hover:underline"
+        >
+          Skip setup · Go straight to her event →
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            actions.exitDemo();
+            void nav({ to: "/" });
+          }}
+          className="py-1 text-xs text-muted-foreground hover:text-foreground"
+        >
+          Exit demo
+        </button>
+      </div>
     </div>
-    <Link to="/onboarding" className="mt-5 block rounded-2xl bg-primary px-6 py-4 text-center font-semibold text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">Start as Maya</Link>
-    <p className="mt-2 text-center text-xs text-muted-foreground">About 2 minutes · No sign-up</p>
-  </>;
+  );
 }
 
 export function DemoEvent() {
@@ -190,12 +255,15 @@ export function DemoAfter() {
     <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
       Nudge separates what Maya actually wrote, what wasn’t mentioned, and AI suggestions that need approval.
     </p>
+    <p className="mt-3 rounded-xl border border-primary/20 bg-primary/[0.04] px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+      <span className="font-semibold text-primary">Interactive demo ·</span> Try editing or dismissing a suggestion below. Dismissed items are excluded from Lena’s follow-up draft on the next screen.
+    </p>
 
     {/* 1. Explicitly recorded */}
-    <section aria-label="Explicitly recorded" className="mt-5 rounded-2xl border border-border bg-card p-4">
+    <section aria-label="Explicitly recorded" className="mt-4 rounded-2xl border border-border bg-card p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <CardLabel>Recorded by Maya · Fact</CardLabel>
-        <span className="text-xs text-muted-foreground">Connected on LinkedIn</span>
+        <span className="text-xs text-muted-foreground">{connectionLabel(capture?.connectionStatus ?? "LinkedIn")}</span>
       </div>
       <p className="border-l-2 border-primary/40 pl-3 text-sm leading-relaxed text-foreground">“{activeNote}”</p>
       <div className="mt-3 grid grid-cols-2 gap-2 border-t border-border/70 pt-3 text-xs">
@@ -340,12 +408,16 @@ export function DemoDecision() {
     if (lena) {
       const reason = reconnectReasons(state, lena)[0];
       if (followUp === "yes") {
+        const dynamicDraft = buildDemoLenaDraft(state, lena);
+        if (reason && dynamicDraft) {
+          actions.updateEvent(DEMO_EVENT_ID, { demoFollowUp: dynamicDraft });
+        }
         actions.saveRelationshipFollowUp(
           lena.id,
           {
             dueDate: localOffsetDate(2),
             status: reason ? "draft_ready" : "later",
-            ...(reason ? { reasonId: reason.id, draft: DEMO_STORY.draft } : {}),
+            ...(reason ? { reasonId: reason.id, draft: dynamicDraft } : { reasonId: null, draft: "" }),
           },
           true,
         );
@@ -379,7 +451,12 @@ export function DemoFollowUp() {
   const event = events.find(e => e.id === DEMO_EVENT_ID);
   const lena = state.people?.find((p) => p.name === "Lena") ?? state.people?.[0];
   const approvedReason = lena ? reconnectReasons(state, lena)[0] : undefined;
-  const draft = lena?.followUp?.draft || event?.demoFollowUp || DEMO_STORY.draft;
+  const contactStatus = lena ? latestConnectionStatus(state, lena.id) : "LinkedIn";
+  const notConnected = contactStatus === "Not yet";
+  const computedFallbackDraft = lena ? buildDemoLenaDraft(state, lena, notConnected) : DEMO_STORY.draft;
+  const draft = lena
+    ? (lena.followUp?.draft ?? computedFallbackDraft)
+    : (event?.demoFollowUp ?? DEMO_STORY.draft);
   const input = useRef<HTMLTextAreaElement>(null);
   const [error, setError] = useState("");
 
@@ -390,7 +467,7 @@ export function DemoFollowUp() {
           lena.id,
           {
             draft: nextDraft,
-            status: "draft_ready",
+            status: nextDraft.trim() ? "draft_ready" : "later",
             dueDate: lena.followUp?.dueDate ?? localOffsetDate(2),
             ...(approvedReason ? { reasonId: approvedReason.id } : {}),
           },
@@ -401,10 +478,53 @@ export function DemoFollowUp() {
     else setError("");
   };
 
+  const switchDemoConnection = (nextStatus: "LinkedIn" | "Not yet") => {
+    if (!lena) return;
+    actions.updatePersonConnection(lena.id, nextStatus, true);
+    const nextText = buildDemoLenaDraft(state, lena, nextStatus === "Not yet");
+    handleDraftChange(nextText);
+  };
+
   return <>
     <p className="text-xs font-semibold text-primary">3 of 3 · FOLLOW UP</p>
     <h1 className="mt-4 font-display text-3xl">Follow up with Lena</h1>
-    <p className="mt-2 text-xs text-muted-foreground">Sample follow-up · Editable · Saved to Follow-ups in Demo</p>
+    <p className="mt-2 rounded-xl border border-primary/20 bg-primary/[0.04] px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+      <span className="font-semibold text-primary">Interactive demo ·</span> Switch how Maya & Lena connected below to see Nudge adapt between a full message and a short LinkedIn invite note.
+    </p>
+
+    {lena && (
+      <div className="mt-4 space-y-2">
+        <div role="group" aria-label="How Maya and Lena connected" className="grid grid-cols-2 gap-2">
+          <GhostButton
+            type="button"
+            aria-pressed={!notConnected}
+            onClick={() => switchDemoConnection("LinkedIn")}
+            className={`min-h-10 rounded-xl px-3 py-2 text-xs ${!notConnected ? "border-primary bg-primary/10 text-foreground" : "text-muted-foreground"}`}
+          >
+            Connected on LinkedIn
+          </GhostButton>
+          <GhostButton
+            type="button"
+            aria-pressed={notConnected}
+            onClick={() => switchDemoConnection("Not yet")}
+            className={`min-h-10 rounded-xl px-3 py-2 text-xs ${notConnected ? "border-primary bg-primary/10 text-foreground" : "text-muted-foreground"}`}
+          >
+            Not connected yet
+          </GhostButton>
+        </div>
+        {notConnected && (
+          <a
+            href={linkedInSearchUrl(lena)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-primary/35 bg-primary/[0.06] px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/10"
+          >
+            Find Lena on LinkedIn
+            <ExternalLink className="h-3 w-3" />
+          </a>
+        )}
+      </div>
+    )}
 
     {approvedReason ? (
       <div className="mt-4 rounded-2xl border border-primary/25 bg-primary/[0.05] px-3.5 py-3 text-xs">
@@ -413,7 +533,7 @@ export function DemoFollowUp() {
       </div>
     ) : lena ? (
       <p className="mt-3 rounded-2xl border border-border bg-card px-3.5 py-3 text-xs leading-relaxed text-muted-foreground">
-        You dismissed the suggested follow-up reason on the previous step — Nudge never pushes a message without a confirmed reason, though you can still edit a custom note below.
+        You dismissed the suggested follow-up reason on the previous step, so Nudge didn’t generate an ungrounded draft. You can still write a custom note below if you have a genuine reason.
       </p>
     ) : null}
 
@@ -423,8 +543,9 @@ export function DemoFollowUp() {
       id="demo-follow-up"
       value={draft}
       onChange={(e) => handleDraftChange(e.target.value)}
-      rows={7}
+      rows={notConnected ? 4 : 7}
       maxLength={2000}
+      placeholder={approvedReason ? undefined : "Optional custom message…"}
       className="mt-2.5 w-full resize-y rounded-xl border border-border bg-card p-4 text-[15px] leading-relaxed focus:outline-none focus:ring-2 focus:ring-primary/30"
     />
     <div className="mt-2 flex items-center justify-between">

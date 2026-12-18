@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ChevronRight, Download, Moon, Sun, Upload } from "lucide-react";
+import { ArrowLeft, ChevronRight, Download, Moon, Share2, Sun, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { actions, useNudge } from "@/lib/nudge/store";
 import { GhostButton, PrimaryButton, Shell, Wordmark } from "@/components/nudge/ui";
@@ -69,6 +69,35 @@ function ProfilePage() {
     }
   };
 
+  const shareBackupToDevice = async () => {
+    setExportStatus("");
+    setExportIsError(false);
+    try {
+      const raw = localStorage.getItem("nudge.v1") ?? JSON.stringify({ profile: null, events: [], activeEventId: null });
+      const formatted = JSON.stringify(JSON.parse(raw), null, 2);
+      const filename = `nudge-backup-${localToday()}.json`;
+      const file = new File([formatted], filename, { type: "application/json" });
+      const navWithShare = typeof navigator !== "undefined" ? navigator : undefined;
+      if (
+        navWithShare &&
+        typeof navWithShare.share === "function" &&
+        (typeof navWithShare.canShare !== "function" || navWithShare.canShare({ files: [file] }))
+      ) {
+        await navWithShare.share({
+          title: "Nudge backup",
+          text: "Restore this backup file in Nudge → Profile on your other device.",
+          files: [file],
+        });
+        setExportStatus("Backup shared. Open Nudge → Profile → Restore on your other device.");
+        return;
+      }
+      exportBackup();
+    } catch (err) {
+      if (err instanceof Error && err.name === "AbortError") return;
+      exportBackup();
+    }
+  };
+
   const applyRestore = (rawJson: string) => {
     const res = actions.restoreBackup(rawJson);
     setPendingRestoreJson(null);
@@ -110,10 +139,22 @@ function ProfilePage() {
 
   return (
     <Shell>
-      <Wordmark />
-      <h1 className="mt-4 font-display text-3xl">Profile</h1>
+      <div className="flex items-center justify-between">
+        <button
+          type="button"
+          onClick={() => {
+            if (typeof window !== "undefined" && window.history.length > 1) window.history.back();
+            else void nav({ to: "/" });
+          }}
+          className="inline-flex min-h-10 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft aria-hidden="true" className="h-4 w-4" />
+          Back
+        </button>
+        <Wordmark className="text-xl" />
+      </div>
+      <h1 className="mt-3 font-display text-3xl">Profile</h1>
       <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Context Nudge uses to personalise your experience.</p>
-      {isDemo && <p className="mt-2 text-xs text-muted-foreground">Fictional sample profile</p>}
       {profile ? (
         <>
           {[
@@ -178,7 +219,7 @@ function ProfilePage() {
         >
           <span className="min-w-0 text-muted-foreground">Demo</span>
           <span className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-            <span className="min-w-0 break-words">{isDemo ? "Restart guided demo" : "Try the guided demo"}</span>
+            <span className="min-w-0 break-words">{isDemo ? "Restart sample demo" : "Walk through sample demo"}</span>
             <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground" />
           </span>
         </GhostButton>
@@ -196,6 +237,18 @@ function ProfilePage() {
 
         {!isDemo && (
           <>
+            <GhostButton
+              aria-label="Send backup to another device"
+              onClick={() => void shareBackupToDevice()}
+              className="grid min-h-11 grid-cols-[minmax(0,32fr)_minmax(0,68fr)] items-center gap-x-3 rounded-none border-0 border-t border-border bg-transparent px-0 py-2.5 text-left text-sm font-normal text-foreground"
+            >
+              <span className="min-w-0 text-muted-foreground">Handoff</span>
+              <span className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+                <span className="min-w-0 break-words">Send backup to phone / device</span>
+                <Share2 aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground" />
+              </span>
+            </GhostButton>
+
             <GhostButton
               aria-label="Export backup"
               onClick={exportBackup}

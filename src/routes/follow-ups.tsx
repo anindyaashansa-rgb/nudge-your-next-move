@@ -1,10 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Check, ChevronRight, Clock, Copy, ExternalLink } from "lucide-react";
+import { CalendarPlus, Check, ChevronRight, Clock, Copy, ExternalLink } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { PrimaryButton, ProfileLink, Shell, Wordmark } from "@/components/nudge/ui";
 import { actions, useNudge } from "@/lib/nudge/store";
 import { relationshipCaptures } from "@/lib/nudge/relationship-memory";
 import {
+  downloadFollowUpCalendarIcs,
   dueFollowUp,
   EMPTY_FOLLOW_UP,
   latestConnectionStatus,
@@ -187,6 +188,20 @@ function FollowUpsPage() {
               Mark sent
             </button>
           </>
+        )}
+        {f.dueDate && (
+          <button
+            type="button"
+            onClick={() => {
+              if (downloadFollowUpCalendarIcs(state, person, f.dueDate)) {
+                setStatusNotice(`Downloaded calendar reminder for ${person.name} (${f.dueDate}).`);
+              }
+            }}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-border bg-background px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <CalendarPlus aria-hidden="true" className="h-3.5 w-3.5 text-primary" />
+            Add to calendar
+          </button>
         )}
         {allowSnooze && (
           <button
@@ -438,7 +453,7 @@ function FollowUpsPage() {
         </div>
       )}
 
-      <p className="mt-6 text-xs text-muted-foreground">Reminders are checked locally when you open Nudge</p>
+      <p className="mt-6 text-xs text-muted-foreground">Reminders show here when you open Nudge, or tap Add to calendar for a device alert</p>
     </Shell>
   );
 }

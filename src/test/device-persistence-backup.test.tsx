@@ -13,6 +13,7 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 
 import { DEMO_PROFILE } from "@/lib/nudge/demo";
+import { buildFollowUpCalendarIcs } from "@/lib/nudge/relationship-follow-up";
 import { actions } from "@/lib/nudge/store";
 import type { NudgeState } from "@/lib/nudge/types";
 import { Route as ConversationsRoute } from "@/routes/conversations";
@@ -97,5 +98,46 @@ describe("Local-first device persistence reassurance & Backup/Restore", () => {
     fireEvent.click(screen.getByRole("button", { name: "Restore backup" }));
     expect(read().profile?.location).toBe("Berlin, Germany");
     expect(read().events[0]?.name).toBe("Berlin Product Meetup");
+  });
+
+  it("shares backup via native device share sheet when supported and generates valid .ics calendar reminders", async () => {
+    const evId = actions.addEvent({ name: "Warsaw AI Meetup", type: "Meetup", confirmed: true });
+    const personId = actions.recordPersonConversation(
+      { name: "Lena", note: "We talked about AI reliability. She’d like to see my project.", connectionStatus: "LinkedIn" },
+      false,
+      evId,
+      { role: "Fintech PM", followUpIntent: "yes" },
+    );
+    const capture = read().events[0]?.conversations?.[0];
+    if (!capture) throw new Error("Missing capture");
+    actions.addMemory(
+      personId,
+      capture.id,
+      capture.note,
+      "Share project once ready.",
+      "reason",
+      "user",
+      false,
+      "",
+      "approved",
+    );
+    const person = read().people?.[0];
+    if (!person) throw new Error("Missing person");
+
+    const ics = buildFollowUpCalendarIcs(read(), person, "2026-12-22");
+    expect(ics).toContain("BEGIN:VCALENDAR");
+    expect(ics).toContain("DTSTART:20261222T090000");
+    expect(ics).toContain("SUMMARY:Follow up with Lena");
+    expect(ics).toContain("Share project once ready.");
+    expect(ics).toContain("BEGIN:VALARM");
+
+    const shareMock = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "share", { configurable: true, value: shareMock });
+    Object.defineProperty(navigator, "canShare", { configurable: true, value: () => true });
+
+    render(<ProfilePage />);
+    fireEvent.click(screen.getByRole("button", { name: "Send backup to another device" }));
+    await screen.findByText(/Backup shared/i);
+    expect(shareMock).toHaveBeenCalledTimes(1);
   });
 });

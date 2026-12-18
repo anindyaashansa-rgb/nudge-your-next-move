@@ -6,7 +6,7 @@ import { aiGenerate } from "@/lib/nudge/ai.functions";
 import { BREAK_TITLE, BREAK_MESSAGE, SAFETY_MESSAGE, ROOM_FEEDBACK, CUSTOM_ROOM_QUESTION, customRoomFallback, eventGroundedRoomFallback, isConcreteCustomNudge, roomSituations, needsSafetyFallback, feedbackDestination, roomContext, roomFallback, roomNudgeSchema, smallerLevel, personalizeRoomNudge, roomSafetyContext, type RoomFeedback, type RoomMode, type RoomNudge, type RoomSituation } from "@/lib/nudge/room-content";
 import { BottomNav, CardLabel, DemoBanner, GhostButton, PrepLine, PrimaryButton, ProfileLink, Wordmark } from "@/components/nudge/ui";
 import { fallbackPrep } from "@/lib/nudge/content";
-import { DEMO_EVENT_ID, DEMO_STORY, demoGroupNudge } from "@/lib/nudge/demo";
+import { DEMO_STORY, demoGroupNudge } from "@/lib/nudge/demo";
 import { ConversationCaptureScreen } from "@/components/nudge/conversation-capture";
 
 export const Route = createFileRoute("/room/$id")({
@@ -116,32 +116,29 @@ function Room() {
   const savedPeopleCount = event.conversations?.length ?? 0;
 
   return <div className="min-h-screen bg-background text-foreground">
-    <main className="mx-auto flex min-h-screen max-w-md flex-col px-5 pb-28 pt-5">
-      <DemoBanner />
-      {guided && <p className="mb-3 text-xs font-semibold text-primary">{view === "capture" ? "3 of 3 · AFTER" : "2 of 3 · DURING"}</p>}
+    <DemoBanner subview={view} />
+    <main className={`mx-auto flex min-h-screen max-w-md flex-col px-5 pb-24 ${isDemo ? "pt-3.5" : "pt-5"}`}>
       <header className="flex items-center justify-between gap-3">
         <Wordmark />
         <div className="flex items-center gap-1">
-          {view === "capture" ? (
+          {view === "capture" && (
             <GhostButton onClick={() => chooseSituations()} aria-label="Close conversation capture" className="flex h-11 w-11 items-center justify-center border-0 bg-transparent p-0 text-muted-foreground"><X className="h-5 w-5" /></GhostButton>
-          ) : guided ? (
-            <Link to="/prep/$id" params={{ id }} aria-label="Back to quick prep" title="Back to quick prep" className="flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground"><X className="h-5 w-5" /></Link>
-          ) : null}
+          )}
           <ProfileLink />
         </div>
       </header>
-      {!guided && view !== "capture" && (
-        <div className="mt-3 flex items-center justify-between gap-2">
-          <Link to="/" className="inline-flex min-h-10 items-center text-xs font-medium text-muted-foreground hover:text-foreground">← Events</Link>
+      {view !== "capture" && (
+        <div className="mt-2 flex items-center justify-between gap-2">
+          <Link to="/" className="inline-flex min-h-9 items-center text-xs font-medium text-muted-foreground hover:text-foreground">← Events</Link>
           <div className="inline-flex rounded-full border border-border bg-card p-1 text-xs font-medium">
             <Link to="/prep/$id" params={{ id }} className="rounded-full px-3 py-1 text-muted-foreground hover:text-foreground">Prep · Before</Link>
             <span className="rounded-full bg-primary px-3 py-1 text-primary-foreground">Coach · At event</span>
           </div>
         </div>
       )}
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">{event.name}</p>
-        {!guided && view !== "capture" && savedPeopleCount > 0 && (
+        {view !== "capture" && savedPeopleCount > 0 && (
           <Link
             to="/conversations"
             search={{ event: event.id }}
@@ -152,39 +149,31 @@ function Room() {
           </Link>
         )}
       </div>
-      {isDemo && <p className="mt-2 text-xs text-muted-foreground">Fictional event · Fixed sample nudges</p>}
 
-      {view === "situations" && <section className="mt-6 animate-rise">
-        <h1 className="font-display text-3xl">Need a nudge?</h1>
-        <p className="mt-1.5 text-base text-muted-foreground">{situationQuestion}</p>
-        {guided && !hasChosenSituation && <p className="mt-2 text-sm text-muted-foreground">Tap the situation that best matches Maya’s moment.</p>}
+      {view === "situations" && <section className="mt-4 animate-rise">
+        <h1 className="font-display text-[28px] leading-tight sm:text-3xl">Need a nudge?</h1>
+        <p className="mt-1 text-sm text-muted-foreground">{situationQuestion}</p>
 
-        {/* Quick conversation capture card right near the top when not in guided step 2 */}
-        {!guided && (
-          <div className="mt-5 flex items-center justify-between gap-3 rounded-2xl border border-primary/25 bg-primary/[0.05] px-4 py-3">
-            <p className="min-w-0 text-xs leading-relaxed text-muted-foreground">
-              Save key details from a conversation for People and Follow-ups.
-            </p>
-            <GhostButton
-              onClick={openCapture}
-              className="inline-flex min-h-10 w-auto shrink-0 items-center gap-1.5 rounded-xl border-primary/35 bg-background px-3.5 py-2 text-xs font-semibold text-primary hover:bg-primary/10"
-            >
-              <NotebookPen className="h-3.5 w-3.5" />
-              Record a conversation
-            </GhostButton>
-          </div>
-        )}
+        <div className="mt-3.5 flex items-center justify-between gap-3 rounded-2xl border border-primary/25 bg-primary/[0.05] px-3.5 py-2.5">
+          <p className="min-w-0 text-xs leading-snug text-muted-foreground">
+            Save key details from a conversation for People and Follow-ups.
+          </p>
+          <GhostButton
+            onClick={openCapture}
+            className="inline-flex min-h-9 w-auto shrink-0 items-center gap-1.5 rounded-xl border-primary/35 bg-background px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10"
+          >
+            <NotebookPen className="h-3.5 w-3.5" />
+            Record a conversation
+          </GhostButton>
+        </div>
 
-        <div className="mt-5 space-y-2">
+        <div className="mt-3.5 space-y-1.5">
           {situations.map((s) => (
             <div key={s.id}>
-              {guided && !hasChosenSituation && s.id === "groups" && (
-                <p className="mb-1 text-xs leading-relaxed text-muted-foreground">Demo next · Maya sees everyone already in groups</p>
-              )}
               <GhostButton
-                className={`flex min-h-13 items-center justify-between gap-3 px-4 py-3 text-left text-sm leading-snug ${
-                  guided && s.id === "groups"
-                    ? "border-primary/50 bg-primary/5"
+                className={`flex min-h-11 items-center justify-between gap-3 px-4 py-2.5 text-left text-sm leading-snug ${
+                  isDemo && !hasChosenSituation && s.id === "groups"
+                    ? "border-primary/50 bg-primary/[0.05]"
                     : s.id === "other"
                       ? "text-muted-foreground hover:text-foreground"
                       : ""
@@ -210,50 +199,50 @@ function Room() {
           ))}
         </div>
 
-        <div className="mt-6 border-t border-border pt-3"><GhostButton className="border-0 bg-transparent text-muted-foreground" onClick={() => { cancelUpdate(); setView("break"); }}>Take a break</GhostButton></div>
-        {guided && (
-          <div className="mt-4 border-t border-border pt-4">
-            <p className="text-sm text-muted-foreground">Finished a conversation?</p>
-            <GhostButton onClick={openCapture} className="mt-1 min-h-11 w-auto border-0 bg-transparent px-0 text-sm text-primary">Record a conversation</GhostButton>
-          </div>
-        )}
+        <div className="mt-4 border-t border-border pt-2"><GhostButton className="border-0 bg-transparent py-2 text-sm text-muted-foreground" onClick={() => { cancelUpdate(); setView("break"); }}>Take a break</GhostButton></div>
       </section>}
 
-      {view === "nudge" && <section className="mt-6 animate-rise">
-        <div className="flex items-start justify-between gap-3"><p className="min-w-0 break-words text-sm text-muted-foreground">{situation === "other" ? description : situations.find((s) => s.id === situation)?.label}</p><GhostButton onClick={() => chooseSituations()} aria-label="Change situation" className="-my-3 flex min-h-11 w-auto shrink-0 items-center border-0 bg-transparent px-0 py-0 text-sm text-primary">Change</GhostButton></div>
-        <div className="mt-6 border-b border-border pb-6" aria-live="polite" aria-busy={loading}>
+      {view === "nudge" && <section className="mt-4 animate-rise">
+        <div className="flex items-start justify-between gap-3"><p className="min-w-0 break-words text-sm text-muted-foreground">{situation === "other" ? description : situations.find((s) => s.id === situation)?.label}</p><GhostButton onClick={() => chooseSituations()} aria-label="Change situation" className="-my-2 flex min-h-9 w-auto shrink-0 items-center border-0 bg-transparent px-0 py-0 text-sm text-primary">Change</GhostButton></div>
+        <div className="mt-3.5 border-b border-border pb-4" aria-live="polite" aria-busy={loading}>
           <CardLabel>Try this now</CardLabel>
-          <h1 className="text-[22px] font-semibold leading-snug">{nudge.nextMove}</h1>
-          <div className="mt-6">
+          <h1 className="text-[19px] font-semibold leading-snug sm:text-[21px]">{nudge.nextMove}</h1>
+          <div className="mt-3.5">
             <CardLabel>Conversation cue</CardLabel>
-            <p className="text-[15px] leading-relaxed">{nudge.cue}</p>
+            <p className="text-sm leading-relaxed">{nudge.cue}</p>
             {nudge.example && (
-              <div className="mt-3">
+              <div className="mt-2.5">
                 <p className="mb-1 text-xs text-muted-foreground">If you need words:</p>
                 <PrepLine quiet text={nudge.example} />
               </div>
             )}
           </div>
-          <div className="mt-6"><CardLabel>For now</CardLabel><p className="text-sm leading-relaxed text-muted-foreground">{nudge.forNow}</p></div>
+          <div className="mt-3.5"><CardLabel>For now</CardLabel><p className="text-sm leading-snug text-muted-foreground">{nudge.forNow}</p></div>
         </div>
-        <div className="mt-5"><CardLabel>Need a different Nudge?</CardLabel>
-          {level >= 2 && <p className="mb-3 text-sm text-muted-foreground">This is the smallest step for now.</p>}
-          <div className={level >= 2 ? "" : "grid grid-cols-2 gap-3"}>
-            {level < 2 && <GhostButton onClick={() => void request(situation, "smaller", smallerLevel(level), strategy)} className="px-2 text-sm">Make it smaller</GhostButton>}
-            <GhostButton onClick={() => void request(situation, "alternative", 0, strategy + 1)} className="px-2 text-sm">Try another way</GhostButton>
+        <div className="mt-3.5"><CardLabel>Need a different Nudge?</CardLabel>
+          {level >= 2 && <p className="mb-2 text-sm text-muted-foreground">This is the smallest step for now.</p>}
+          <div className={level >= 2 ? "" : "grid grid-cols-2 gap-2.5"}>
+            {level < 2 && <GhostButton onClick={() => void request(situation, "smaller", smallerLevel(level), strategy)} className="px-2 py-2.5 text-sm">Make it smaller</GhostButton>}
+            <GhostButton onClick={() => void request(situation, "alternative", 0, strategy + 1)} className="px-2 py-2.5 text-sm">Try another way</GhostButton>
           </div>
-          {guided && situation === "groups" && strategy === 0 && <p className="mt-2 text-xs text-muted-foreground">{level > 0 ? "Demo tip · Now try a different strategy" : "Demo tip · See how Nudge lowers the effort"}</p>}
-          <GhostButton onClick={() => setContextOpen(!contextOpen)} aria-expanded={contextOpen} className="mt-2 w-auto border-0 bg-transparent px-0 text-sm text-muted-foreground">Not quite? Add context</GhostButton>
-          {contextOpen && <form className="mt-3 space-y-3" onSubmit={(e) => { e.preventDefault(); if (contextDraft.trim()) void request(situation, "context", level, strategy, contextDraft); }}>
+          {guided && situation === "groups" && strategy === 0 && <p className="mt-1.5 text-xs text-muted-foreground">{level > 0 ? "Demo tip · Now try a different strategy" : "Demo tip · See how Nudge lowers the effort"}</p>}
+          <GhostButton onClick={() => setContextOpen(!contextOpen)} aria-expanded={contextOpen} className="mt-1.5 w-auto border-0 bg-transparent px-0 py-1 text-xs text-muted-foreground">Not quite? Add context</GhostButton>
+          {contextOpen && <form className="mt-2.5 space-y-2.5" onSubmit={(e) => { e.preventDefault(); if (contextDraft.trim()) void request(situation, "context", level, strategy, contextDraft); }}>
             <label htmlFor="room-context" className="text-sm text-muted-foreground">What did Nudge miss?</label>
-            <textarea id="room-context" value={contextDraft} onChange={(e) => setContextDraft(e.target.value)} maxLength={300} rows={2} className="w-full resize-y rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:border-primary" />
+            <textarea id="room-context" value={contextDraft} onChange={(e) => setContextDraft(e.target.value)} maxLength={300} rows={2} className="w-full resize-y rounded-xl border border-input bg-card px-4 py-2.5 text-sm outline-none focus:border-primary" />
             <GhostButton type="submit" disabled={!contextDraft.trim()}>Update my Nudge</GhostButton>
           </form>}
         </div>
-        <div className="mt-6 border-t border-border pt-5"><CardLabel>When you’re back</CardLabel><PrimaryButton onClick={() => { cancelUpdate(); setView("feedback"); }}>I tried it</PrimaryButton></div>
-        <GhostButton onClick={() => { cancelUpdate(); setView("break"); }} className="mt-3 border-0 bg-transparent text-sm text-muted-foreground">Take a break</GhostButton>
-        {situation === "touch" && <GhostButton onClick={openCapture} className="mt-3 min-h-11 border-0 bg-transparent text-sm text-primary">Record a conversation</GhostButton>}
-        {(loading || status) && <p role="status" className="mt-4 text-xs leading-relaxed text-muted-foreground">{loading ? "This ready-made step is here while Nudge tailors it." : status}</p>}
+        <div className="mt-4 border-t border-border pt-3.5">
+          <CardLabel>After you try this step</CardLabel>
+          <p className="mb-2.5 text-xs leading-snug text-muted-foreground">
+            Give it a try in the room first, then tap below to tell Nudge how it went.
+          </p>
+          <PrimaryButton onClick={() => { cancelUpdate(); setView("feedback"); }}>I tried it</PrimaryButton>
+        </div>
+        <GhostButton onClick={() => { cancelUpdate(); setView("break"); }} className="mt-2 border-0 bg-transparent py-2 text-sm text-muted-foreground">Take a break</GhostButton>
+        {situation === "touch" && <GhostButton onClick={openCapture} className="mt-1 min-h-10 border-0 bg-transparent py-2 text-sm text-primary">Record a conversation</GhostButton>}
+        {(loading || status) && <p role="status" className="mt-3 text-xs leading-relaxed text-muted-foreground">{loading ? "This ready-made step is here while Nudge tailors it." : status}</p>}
       </section>}
 
       {view === "clarify" && <section className="mt-6 animate-rise">
@@ -281,7 +270,7 @@ function Room() {
           <p className="mt-5 text-xs text-muted-foreground">Demo next · See how Nudge helps after the conversation</p>
           <PrimaryButton onClick={openCapture} className="mt-2">Record a conversation</PrimaryButton>
         </>}
-        <div className={guided ? "mt-6 space-y-2 border-t border-border pt-4" : "mt-7 space-y-3"}><GhostButton className={guided ? "border-0 bg-transparent text-sm text-muted-foreground" : ""} onClick={() => void request("stalled")}>I don’t know what to say next</GhostButton><GhostButton className={guided ? "border-0 bg-transparent text-sm text-muted-foreground" : ""} onClick={() => void request("leave")}>I want to wrap up naturally</GhostButton><GhostButton className={guided ? "border-0 bg-transparent text-sm text-muted-foreground" : ""} onClick={() => void request("touch")}>I want to stay in touch</GhostButton>{guided ? <GhostButton className="border-0 bg-transparent text-sm text-muted-foreground" onClick={() => setView("done")}>I’m good for now</GhostButton> : <PrimaryButton onClick={() => setView("done")}>I’m good for now</PrimaryButton>}</div>
+        <div className={guided ? "mt-6 space-y-2 border-t border-border pt-4" : "mt-7 space-y-3"}><GhostButton className={guided ? "border-0 bg-transparent text-sm text-muted-foreground" : ""} onClick={() => void request("stalled")}>The conversation stalled or stayed in small talk</GhostButton><GhostButton className={guided ? "border-0 bg-transparent text-sm text-muted-foreground" : ""} onClick={() => void request("leave")}>I want to wrap up naturally</GhostButton><GhostButton className={guided ? "border-0 bg-transparent text-sm text-muted-foreground" : ""} onClick={() => void request("touch")}>I want to stay in touch</GhostButton>{guided ? <GhostButton className="border-0 bg-transparent text-sm text-muted-foreground" onClick={() => setView("done")}>I’m good for now</GhostButton> : <PrimaryButton onClick={() => setView("done")}>I’m good for now</PrimaryButton>}</div>
         {!guided && <GhostButton onClick={openCapture} className="mt-4 min-h-11 border-0 bg-transparent text-sm text-primary">Record a conversation</GhostButton>}
       </section>}
       {view === "awkward" && <section className="mt-10 animate-rise"><h1 className="font-display text-3xl">Take it from here.</h1><p className="mt-4 text-base leading-relaxed">That’s enough for this attempt. Would a smaller step or a different approach feel better?</p><div className="mt-7 space-y-3">{level < 2 ? <GhostButton onClick={() => void request(situation, "smaller", smallerLevel(level), strategy)}>Make it smaller</GhostButton> : <p className="text-sm text-muted-foreground">This is the smallest step for now.</p>}<GhostButton onClick={() => void request(situation, "alternative", 0, strategy + 1)}>Try another way</GhostButton><GhostButton className="border-0 bg-transparent text-muted-foreground" onClick={() => setView("break")}>Take a break</GhostButton></div></section>}
@@ -305,8 +294,32 @@ function Room() {
           <GhostButton onClick={() => chooseSituations()}>Give me another nudge</GhostButton>
         </div>
       </section>}
-      {view === "capture" && <ConversationCaptureScreen eventId={id} onBack={() => chooseSituations()} initial={guided ? { name: "Lena", note: DEMO_STORY.note, connectionStatus: "LinkedIn" } : undefined} onContinue={guided ? () => { actions.updateEvent(DEMO_EVENT_ID, { demoReview: undefined }); void nav({ to: "/demo/after" }); } : undefined} />}
-      {isDemo && !guided && view !== "safety" && view !== "capture" && <Link to="/demo/after" className="mt-8 block border-t border-border pt-5 text-center text-sm font-semibold text-primary">Fast-forward: after the event →</Link>}
+      {view === "capture" && (
+        <ConversationCaptureScreen
+          eventId={id}
+          onBack={() => chooseSituations()}
+          initial={
+            isDemo
+              ? {
+                  name: "Lena",
+                  role: "Fintech product",
+                  note: DEMO_STORY.note,
+                  connectionStatus: "LinkedIn",
+                  followUpIntent: "yes",
+                }
+              : undefined
+          }
+          continueLabel={isDemo ? "Save and review in People" : undefined}
+          onContinue={
+            isDemo
+              ? () => {
+                  const pid = actions.seedDemoLenaPendingMemory(actions.latestEventPersonId(id) ?? undefined);
+                  if (pid) void nav({ to: "/people/$id", params: { id: pid } });
+                }
+              : undefined
+          }
+        />
+      )}
     </main>
     <BottomNav />
   </div>;

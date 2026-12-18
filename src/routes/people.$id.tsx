@@ -72,10 +72,10 @@ function PersonPage() {
         <h1 className="mt-8 font-display text-3xl">Person not found</h1>
       ) : (
         <>
-          <div className="mt-6 flex items-start justify-between gap-3">
+          <div className="mt-4 flex items-start justify-between gap-3">
             <div>
-              <h1 className="break-words font-display text-3xl">{person.name}</h1>
-              <p className="mt-1 text-xs text-muted-foreground">Saved automatically on this device</p>
+              <h1 className="break-words font-display text-[28px] leading-tight sm:text-3xl">{person.name}</h1>
+              <p className="mt-0.5 text-xs text-muted-foreground">Saved automatically on this device</p>
             </div>
             {!editingDetails && (
               <Button
@@ -162,7 +162,7 @@ function PersonPage() {
               </div>
             </form>
           ) : (
-            <section aria-label="Recorded details" className="mt-4 rounded-2xl border border-border bg-card px-4 py-3">
+            <section aria-label="Recorded details" className="mt-3 rounded-2xl border border-border bg-card px-3.5 py-2.5">
               <dl className="grid grid-cols-2 gap-3 text-sm">
                 <div>
                   <dt className="text-xs text-muted-foreground">Role</dt>
@@ -177,97 +177,113 @@ function PersonPage() {
                   </dd>
                 </div>
               </dl>
-              <p className="mt-2 border-t border-border/60 pt-2 text-[11px] text-muted-foreground">
+              <p className="mt-1.5 border-t border-border/60 pt-1.5 text-[11px] text-muted-foreground">
                 Recorded by you · Unknown details are never guessed by AI
               </p>
             </section>
           )}
 
-          <div className="mt-4 flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              className="min-h-11"
-              onClick={() => {
-                setAdding(!adding);
-                setLinking(false);
-              }}
-            >
-              <Plus />
-              Add interaction
-            </Button>
-            {otherPeople.length > 0 && (
-              <Button
-                variant="outline"
-                className="min-h-11"
-                onClick={() => {
-                  setLinking(!linking);
-                  setAdding(false);
-                  setError("");
+          <RelationshipMemoryReview
+            person={person}
+            captures={rows.map((x) => x.capture)}
+            events={state.events}
+            isDemo={state.isDemo}
+          />
+
+          <RelationshipFollowUp
+            key={`${person.id}-${person.followUp?.reasonId ?? ""}`}
+            state={state}
+            person={person}
+            isDemo={state.isDemo}
+          />
+
+          <section className="mt-7 border-t border-border pt-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-baseline gap-2">
+                <h2 className="font-display text-2xl">Interaction history</h2>
+                <span className="text-xs text-muted-foreground">
+                  {rows.length} {rows.length === 1 ? "note" : "notes"}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="outline"
+                  className="min-h-10 px-3 text-xs"
+                  onClick={() => {
+                    setAdding(!adding);
+                    setLinking(false);
+                  }}
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Add interaction
+                </Button>
+                {otherPeople.length > 0 && (
+                  <Button
+                    variant="outline"
+                    className="min-h-10 px-3 text-xs"
+                    onClick={() => {
+                      setLinking(!linking);
+                      setAdding(false);
+                      setError("");
+                    }}
+                  >
+                    <Link2 className="h-3.5 w-3.5" />
+                    Link to existing person
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            {adding && (
+              <RelationshipCapture
+                state={state}
+                person={person}
+                isDemo={state.isDemo}
+                onDone={() => setAdding(false)}
+              />
+            )}
+
+            {linking && otherPeople.length > 0 && (
+              <form
+                className="mt-4 space-y-3 rounded-2xl border border-border bg-card p-4"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!chosenTarget) return;
+                  if (actions.mergePerson(person.id, chosenTarget, state.isDemo)) {
+                    setLinking(false);
+                    void nav({ to: "/people/$id", params: { id: chosenTarget } });
+                  } else {
+                    setError("Couldn’t combine records. Your notes are unchanged.");
+                  }
                 }}
               >
-                <Link2 />
-                Link to existing person
-              </Button>
+                <label className="block text-sm font-medium">
+                  Combine {person.name}’s notes with:
+                  <select
+                    aria-label="Combine into existing person"
+                    value={chosenTarget}
+                    onChange={(e) => setTargetPersonId(e.target.value)}
+                    className="mt-2 min-h-11 w-full rounded-xl border border-input bg-background px-3 py-2 text-base"
+                  >
+                    {otherPeople.map((other) => (
+                      <option key={other.id} value={other.id}>
+                        {other.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <p className="text-xs text-muted-foreground">
+                  Only combine records when you’re sure they are the same person. Nothing is merged automatically.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Button className="min-h-11">Combine history</Button>
+                  <Button type="button" variant="ghost" className="min-h-11" onClick={() => setLinking(false)}>
+                    Cancel
+                  </Button>
+                </div>
+              </form>
             )}
-          </div>
 
-          {adding && (
-            <RelationshipCapture
-              state={state}
-              person={person}
-              isDemo={state.isDemo}
-              onDone={() => setAdding(false)}
-            />
-          )}
-
-          {linking && otherPeople.length > 0 && (
-            <form
-              className="mt-4 space-y-3 rounded-2xl border border-border bg-card p-4"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!chosenTarget) return;
-                if (actions.mergePerson(person.id, chosenTarget, state.isDemo)) {
-                  setLinking(false);
-                  void nav({ to: "/people/$id", params: { id: chosenTarget } });
-                } else {
-                  setError("Couldn’t combine records. Your notes are unchanged.");
-                }
-              }}
-            >
-              <label className="block text-sm font-medium">
-                Combine {person.name}’s notes with:
-                <select
-                  aria-label="Combine into existing person"
-                  value={chosenTarget}
-                  onChange={(e) => setTargetPersonId(e.target.value)}
-                  className="mt-2 min-h-11 w-full rounded-xl border border-input bg-background px-3 py-2 text-base"
-                >
-                  {otherPeople.map((other) => (
-                    <option key={other.id} value={other.id}>
-                      {other.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <p className="text-xs text-muted-foreground">
-                Only combine records when you’re sure they are the same person. Nothing is merged automatically.
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <Button className="min-h-11">Combine history</Button>
-                <Button type="button" variant="ghost" className="min-h-11" onClick={() => setLinking(false)}>
-                  Cancel
-                </Button>
-              </div>
-            </form>
-          )}
-
-          <section className="mt-8">
-            <div className="flex items-baseline justify-between gap-2">
-              <h2 className="font-display text-2xl">Interaction history</h2>
-              <span className="text-xs text-muted-foreground">
-                {rows.length} {rows.length === 1 ? "note" : "notes"}
-              </span>
-            </div>
             <div className="mt-3 space-y-3">
               {rows.map(({ capture, event }) => {
                 const conn = connectionLabel(capture.connectionStatus);
@@ -361,15 +377,6 @@ function PersonPage() {
               })}
             </div>
           </section>
-
-          <RelationshipMemoryReview person={person} captures={rows.map((x) => x.capture)} isDemo={state.isDemo} />
-
-          <RelationshipFollowUp
-            key={`${person.id}-${person.followUp?.reasonId ?? ""}`}
-            state={state}
-            person={person}
-            isDemo={state.isDemo}
-          />
 
           <Button
             variant="ghost"

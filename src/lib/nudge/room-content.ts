@@ -5,8 +5,8 @@ import type { NudgeEvent, Profile } from "./types";
 export const ROOM_SITUATIONS = [
   { id: "arrived", label: "I just arrived or I’m on my own" },
   { id: "groups", label: "Everyone’s already in groups" },
-  { id: "start", label: "I’m not sure how to start a conversation" },
-  { id: "stalled", label: "I don’t know what to say next" },
+  { id: "start", label: "I want a natural way to start a conversation" },
+  { id: "stalled", label: "The conversation stalled or stayed in small talk" },
   { id: "touch", label: "I want to wrap up or stay in touch" },
   { id: "other", label: "Something else" },
 ] as const;
@@ -123,10 +123,17 @@ const STRATEGIES: Record<RoomSituation, Strategy> = {
     forNow: "An opening question is enough; you don’t need to plan the whole chat.",
   },
   stalled: {
-    moves: ["Pick up one thing they already mentioned and ask a short follow-up about it.", "If the earlier topic feels finished, use the event as shared context and ask what brought them here."],
-    smaller: ["Let the pause sit for a moment and think of one thing they mentioned. You don’t need a new question yet.", "Stay with the pause for now. You don’t have to fill every silence."],
-    cue: "Follow something they said first; use shared event context only if that thread has run out.",
-    example: "What’s that been like for you?", forNow: "A pause doesn’t mean you need to rescue the conversation.",
+    moves: [
+      "Pick up one detail they mentioned about their work and ask what priority or trade-off is taking most of their focus lately.",
+      "If the current thread has run its course, use today’s topic to ask what challenge or project brought them out.",
+    ],
+    smaller: [
+      "Let the pause sit for a moment and recall one concrete thing they mentioned. You don’t need a clever question.",
+      "Stay relaxed in the pause for a breath. You don’t have to carry every moment of the conversation.",
+    ],
+    cue: "Move past small talk by asking about a real priority or trade-off in their work.",
+    example: "What’s taking most of your focus in your work lately?",
+    forNow: "One curious question about real work is enough to deepen a chat.",
   },
   leave: {
     moves: ["Wait for a pause, acknowledge the conversation, and signal that you’re moving on without inventing a reason.", "At the next pause, thank them for talking and close the conversation directly; you don’t owe an explanation."],
@@ -196,7 +203,7 @@ export function eventGroundedRoomFallback(
   strategy = 0,
 ): RoomNudge {
   const base = roomFallback(situation, level, strategy);
-  if (level > 0 || event.isSample) return base;
+  if (level > 0) return base;
 
   const freshPrep = fallbackPrep(profile, event.type, event);
   const hasTopicTables = Boolean(event.sourceText && /\btopic\s+tables?\b/i.test(event.sourceText));

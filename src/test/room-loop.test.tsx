@@ -36,7 +36,7 @@ describe("fixed demo coaching", () => {
     tap("Try another way");
     tap("I tried it");
     tap("It worked");
-    tap("I don’t know what to say next");
+    tap("The conversation stalled or stayed in small talk");
     expect(aiGenerate).not.toHaveBeenCalled();
   });
 });
@@ -79,7 +79,8 @@ describe("fresh in-room situation selection", () => {
   it("presents compressed non-redundant situations, shows example words openly without an extra tap, and offers capture on 'Be here for now'", () => {
     render(<Room />);
     expect(screen.getByRole("button", { name: "I just arrived or I’m on my own" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "I’m not sure how to start a conversation" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "I want a natural way to start a conversation" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "The conversation stalled or stayed in small talk" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "I want to wrap up or stay in touch" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "I’m not sure who to approach" })).toBeNull();
     expect(screen.queryByRole("button", { name: "I’m on my own during a break" })).toBeNull();

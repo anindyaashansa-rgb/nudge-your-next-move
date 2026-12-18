@@ -1,12 +1,12 @@
 import { useSyncExternalStore } from "react";
 import type { ConnectionStatus, ConversationCapture, ConversationReview, NudgeEvent, NudgeState, Profile } from "./types";
-import { canonicalDemoState, createDemoState, DEMO_EVENT_ID } from "./demo";
+import { canonicalDemoState, createDemoState, DEMO_EVENT_ID, DEMO_STORY } from "./demo";
 import { validCapture, type CaptureInput } from "./conversation-capture";
 import { cleanEventCopies, duplicateKey } from "./events-list";
 import { migrateEventTiming, timingFromText } from "./event-timing";
 import { beginTailoring, clearTailoring, mergeTailoredPrep, overridePrepFields, takeTailoringJob } from "./prep-tailoring";
 import type { Prep, MemoryItem, RelationshipFollowUp } from "./types";
-import { isDuplicateMemory, migrateRelationships, relationshipCaptures, reviseCapture } from './relationship-memory';
+import { isDuplicateMemory, localMemoryProposals, migrateRelationships, relationshipCaptures, reviseCapture } from './relationship-memory';
 import { EMPTY_FOLLOW_UP, localOffsetDate, reconnectReasons, validDueDate } from './relationship-follow-up';
 
 const KEY = "nudge.v1";
@@ -435,6 +435,69 @@ export const actions = {
     load();
     const latest = state.events.find((item) => item.id === eventId)?.conversations?.at(-1);
     return latest?.personId ?? null;
+  },
+  seedDemoLenaPendingMemory(existingPersonId?: string): string {
+    load();
+    if (!demo) return "";
+    let personId = existingPersonId && state.people?.some((p) => p.id === existingPersonId) ? existingPersonId : "";
+    if (!personId) {
+      const existingEventPerson = actions.latestEventPersonId(DEMO_EVENT_ID);
+      if (existingEventPerson && state.people?.some((p) => p.id === existingEventPerson)) {
+        personId = existingEventPerson;
+      } else {
+        const captured = actions.captureConversation(
+          DEMO_EVENT_ID,
+          { name: "Lena", note: DEMO_STORY.note, connectionStatus: "LinkedIn" },
+          { role: "Fintech product", followUpIntent: "yes" },
+        );
+        if (!captured) return "";
+        personId = actions.latestEventPersonId(DEMO_EVENT_ID) ?? "";
+      }
+    }
+    if (!personId) return "";
+
+    const person = state.people?.find((p) => p.id === personId);
+    if (!person) return "";
+
+    if (!person.role && !person.company && person.name.trim().toLowerCase() === "lena") {
+      actions.updatePersonDetails(personId, { role: "Fintech product", company: null }, true);
+    }
+    if (!person.followUp || person.followUp.status === "not_decided") {
+      actions.saveRelationshipFollowUp(personId, { status: "later", dueDate: localOffsetDate(2) }, true);
+    }
+
+    const updatedPerson = state.people?.find((p) => p.id === personId);
+    const latestCapture = relationshipCaptures(state)
+      .filter((x) => x.capture.personId === personId)
+      .sort((a, b) => b.capture.capturedAt - a.capture.capturedAt)[0]?.capture;
+
+    if (updatedPerson && latestCapture && !updatedPerson.memory.some((m) => m.origin !== "explicit")) {
+      const canonicalReasonQuote = "She said she’d like to see it when it’s ready.";
+      const canonicalInterestQuote = "We talked about AI reliability and my project.";
+      const proposals = latestCapture.note.includes(canonicalReasonQuote)
+        ? [
+            {
+              text: "Ask whether Lena would still like to see the project when it is ready.",
+              quote: canonicalReasonQuote,
+              category: "reason" as const,
+            },
+            ...(latestCapture.note.includes(canonicalInterestQuote)
+              ? [
+                  {
+                    text: "You both discussed AI reliability and your project.",
+                    quote: canonicalInterestQuote,
+                    category: "interest" as const,
+                  },
+                ]
+              : []),
+          ]
+        : localMemoryProposals(latestCapture).items;
+
+      for (const p of proposals) {
+        actions.addMemory(personId, latestCapture.id, latestCapture.note, p.text, p.category, "inference", true, p.quote);
+      }
+    }
+    return personId;
   },
   startDemo() {
     load();

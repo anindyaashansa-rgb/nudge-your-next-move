@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EMPTY_EVENT, SAMPLE_EVENT, applyEventOverrides, confirmedEvent, eventSource, normalizeEventFacts, screenshotError, topicChips } from "./event-input";
+import { EMPTY_EVENT, SAMPLE_EVENT, applyEventOverrides, confirmedEvent, eventSource, extractReadableTextFromEventHtml, isSafePublicHttpUrl, localExtractEventFacts, normalizeEventFacts, screenshotError, topicChips } from "./event-input";
 
 const extracted = { name: "Community Night", dateText: null, venue: null, topic: "AI", language: null, format: null, languageEvidence: null, formatEvidence: null };
 
@@ -57,5 +57,41 @@ describe("event intake facts", () => {
   });
   it("allows preparation without a date, venue, or language", () => {
     expect(confirmedEvent({ ...EMPTY_EVENT, name: "An event" }, {})).toMatchObject({ name: "An event", dateText: undefined, venue: undefined, language: undefined });
+  });
+
+  it("validates public event URLs against localhost/private IP SSRF targets", () => {
+    expect(isSafePublicHttpUrl("https://lu.ma/warsaw-fintech")?.hostname).toBe("lu.ma");
+    expect(isSafePublicHttpUrl("https://www.meetup.com/warsaw-ai/events/123/")?.hostname).toBe("www.meetup.com");
+    expect(isSafePublicHttpUrl("http://localhost:3000/secret")).toBeNull();
+    expect(isSafePublicHttpUrl("http://127.0.0.1:8080/admin")).toBeNull();
+    expect(isSafePublicHttpUrl("http://169.254.169.254/latest/meta-data")).toBeNull();
+    expect(isSafePublicHttpUrl("http://[::1]/test")).toBeNull();
+    expect(isSafePublicHttpUrl("ftp://lu.ma/event")).toBeNull();
+  });
+
+  it("extracts structured JSON-LD Event facts and visible agenda text from public event HTML", () => {
+    const html = `<!doctype html><html><head>
+      <title>Warsaw FinTech &amp; AI Night · Luma</title>
+      <script type="application/ld+json">${JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "Event",
+        name: "Warsaw FinTech & AI Night",
+        startDate: "24 December 2026, 18:00",
+        location: { "@type": "Place", name: "CIC Warsaw", address: { streetAddress: "Chmielna 73", addressLocality: "Warsaw" } },
+        description: "Practical talks on payment reliability and AI product leadership.",
+      })}</script>
+    </head><body>
+      <main>
+        <p>18:20 Karolina Wiśniewska, VP Product at PayBridge</p>
+        <p>19:30 Open networking</p>
+      </main>
+    </body></html>`;
+    const readable = extractReadableTextFromEventHtml(html);
+    expect(readable).toContain("Title: Warsaw FinTech & AI Night");
+    expect(readable).toContain("Where: CIC Warsaw, Chmielna 73, Warsaw");
+    expect(readable).toContain("Karolina Wiśniewska");
+    const parsed = localExtractEventFacts(readable);
+    expect(parsed.name).toBe("Warsaw FinTech & AI Night");
+    expect(parsed.venue).toBe("CIC Warsaw, Chmielna 73, Warsaw");
   });
 });
