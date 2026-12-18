@@ -204,7 +204,40 @@ type AgendaTalk = {
   detail?: string | undefined;
 };
 
-function extractAgendaHighlights(sourceText?: string): {
+const NON_SPEAKER_PREFIX =
+  /^(?:am|pm|a\.m\.|p\.m\.|cet|cest|gmt|utc|est|pst|ist|tba|tbd|room|hall|stage|floor|building|venue|location|address|online|zoom|teams|meet|cic|campus|hub|office|ul\.|al\.|street|st\.|warsaw|krakow|wroclaw|gdansk|poland|berlin|london)\b/i;
+
+function extractValidSpeaker(rawCandidate: string | undefined): { speakerFull: string; speakerFirst: string } | null {
+  const cleaned = rawCandidate?.trim().replace(/^by\s+/i, "").trim();
+  if (!cleaned || cleaned.length < 3 || cleaned.length > 55 || /\d/.test(cleaned)) return null;
+  if (NON_SPEAKER_PREFIX.test(cleaned)) return null;
+  const words = cleaned.split(/\s+/).filter(Boolean);
+  if (words.length < 2 || words.length > 4) return null;
+  if (!words.every((w) => /^[\p{L}.'’-]+$/u.test(w))) return null;
+  const honorific = /^(?:dr|prof|mr|ms|mrs)\.?$/i.test(words[0] ?? "");
+  const speakerFirst = (honorific ? words[1] : words[0])?.replace(/^[.'’-]+|[.'’-]+$/g, "");
+  if (!speakerFirst || speakerFirst.length < 2) return null;
+  return { speakerFull: cleaned, speakerFirst };
+}
+
+function isValidTalkTitle(
+  rawTitle: string,
+  skipTitle: RegExp,
+  venue?: string,
+): boolean {
+  const t = rawTitle.trim().replace(/^[“"']+|[”"']+$/g, "").trim();
+  if (!t || t.length > 140) return false;
+  if ((t.match(/\p{L}/gu)?.length ?? 0) < 4) return false;
+  if (skipTitle.test(t)) return false;
+  if (/^(?:[ap]\.?m\.?|\d{1,2}(?::\d{2})?(?:\s*[ap]\.?m\.?)?|(?:gmt|utc|cet|cest|est|edt|pst|pdt|ist|bst|eet|eest)(?:[+-]\d{1,2}(?::\d{2})?)?)$/i.test(t)) {
+    return false;
+  }
+  if (/^\d{1,2}\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\b/i.test(t)) return false;
+  if (venue && t.length >= 4 && venue.toLowerCase().includes(t.toLowerCase())) return false;
+  return true;
+}
+
+function extractAgendaHighlights(sourceText?: string, venue?: string): {
   talks: AgendaTalk[];
   hasTopicTables: boolean;
   hasCoffeeArea: boolean;
@@ -215,31 +248,38 @@ function extractAgendaHighlights(sourceText?: string): {
     .map((line) => line.replace(/^[\s•*-]+/, "").trim())
     .filter(Boolean);
 
-  const skipTitle = /^(?:registration|check-in|doors\s+open|welcome|opening\s+remarks|audience\s+q&a|live\s+audience\s+q&a|q&a|open\s+networking|networking|break|coffee\s+break)\b/i;
-  const timeLine = /^(\d{1,2}:\d{2}(?:\s*[–—-]\s*\d{1,2}:\d{2})?)\s+(.+)$/;
+  const skipTitle =
+    /^(?:registration|check-in|doors?\s+open|welcome|opening\s+remarks|closing\s+remarks|wrap-?up|audience\s+q&a|live\s+audience\s+q&a|q&a|open\s+networking|networking|mingling|drinks|pizza|food|refreshments|lunch|dinner|afterparty|break|coffee(?:\s+break)?)\b/i;
+  const timeToken = String.raw`(?:\d{1,2}:\d{2}(?:\s*[ap]\.?m\.?)?|\d{1,2}\s*[ap]\.?m\.?)`;
+  const tzToken = String.raw`(?:\s*(?:CET|CEST|UTC|GMT|EST|EDT|PST|PDT|IST|BST|EET|EEST)(?:[+-]\d{1,2}(?::\d{2})?)?)?`;
+  const pureTimeLine = new RegExp(`^${timeToken}(?:\\s*(?:[–—-]|to)\\s*${timeToken})?${tzToken}$`, "i");
+  const timeLine = new RegExp(
+    `^(${timeToken}(?:\\s*(?:[–—-]|to)\\s*${timeToken})?${tzToken})(?:\\s*[:|·•—–-]\\s*|\\s+)(.+)$`,
+    "i",
+  );
   const talks: AgendaTalk[] = [];
 
   for (let i = 0; i < lines.length && talks.length < 3; i++) {
     const line = lines[i]!;
+    if (pureTimeLine.test(line)) continue;
     const match = timeLine.exec(line);
     if (!match?.[2]) continue;
     const rest = match[2].trim();
-    if (skipTitle.test(rest)) continue;
+    if (!isValidTalkTitle(rest, skipTitle, venue)) continue;
 
     // Pattern A: "Talk Title — Speaker Name, Role, Company (optional detail)"
     const dashSplit = rest.split(/\s+[—–-]\s+/);
     if (dashSplit.length >= 2 && dashSplit[0] && dashSplit[1]) {
       const title = dashSplit[0].trim();
+      if (!isValidTalkTitle(title, skipTitle, venue)) continue;
       const speakerAndDetail = dashSplit.slice(1).join(" — ").trim();
       const parenMatch = /\(([^()]{8,220})\)\s*$/.exec(speakerAndDetail);
       const detail = parenMatch?.[1]?.trim();
       const speakerPart = (parenMatch ? speakerAndDetail.slice(0, parenMatch.index) : speakerAndDetail).trim();
-      const speakerFull = speakerPart.split(",")[0]?.trim();
-      const speakerFirst = speakerFull?.split(/\s+/)[0];
+      const speaker = extractValidSpeaker(speakerPart.split(",")[0]);
       talks.push({
         title,
-        ...(speakerFull ? { speakerFull } : {}),
-        ...(speakerFirst ? { speakerFirst } : {}),
+        ...(speaker ? speaker : {}),
         ...(detail ? { detail } : {}),
       });
       continue;
@@ -247,20 +287,26 @@ function extractAgendaHighlights(sourceText?: string): {
 
     // Pattern B: Two-line agenda ("18:10–18:40 Talk Title" followed by "Speaker Name, Role, Company")
     const nextLine = lines[i + 1];
-    if (nextLine && !timeLine.test(nextLine) && !/^(?:topics?|agenda|where|when|language)\s*:/i.test(nextLine) && nextLine.includes(",")) {
-      const speakerFull = nextLine.split(",")[0]?.trim();
-      const speakerFirst = speakerFull?.split(/\s+/)[0];
-      const thirdLine = lines[i + 2];
-      const topicLine = thirdLine ? /^topics?\s*:\s*(.+)$/i.exec(thirdLine)?.[1]?.trim() : undefined;
-      talks.push({
-        title: rest,
-        ...(speakerFull ? { speakerFull } : {}),
-        ...(speakerFirst ? { speakerFirst } : {}),
-        ...(topicLine ? { detail: topicLine } : {}),
-      });
-    } else {
-      talks.push({ title: rest });
+    if (
+      nextLine &&
+      !pureTimeLine.test(nextLine) &&
+      !timeLine.test(nextLine) &&
+      !/^(?:topics?|agenda|where|when|venue|location|language)\s*:/i.test(nextLine) &&
+      nextLine.includes(",")
+    ) {
+      const speaker = extractValidSpeaker(nextLine.split(",")[0]);
+      if (speaker) {
+        const thirdLine = lines[i + 2];
+        const topicLine = thirdLine ? /^topics?\s*:\s*(.+)$/i.exec(thirdLine)?.[1]?.trim() : undefined;
+        talks.push({
+          title: rest,
+          ...speaker,
+          ...(topicLine ? { detail: topicLine } : {}),
+        });
+        continue;
+      }
     }
+    talks.push({ title: rest });
   }
 
   return {
@@ -374,7 +420,7 @@ export function fallbackPrep(
     .filter(Boolean);
   const primaryTopic = topics[0];
   const secondaryTopic = topics[1];
-  const { talks, hasTopicTables, hasCoffeeArea } = extractAgendaHighlights(event?.sourceText);
+  const { talks, hasTopicTables, hasCoffeeArea } = extractAgendaHighlights(event?.sourceText, event?.venue);
 
   const primaryPhrase = primaryTopic ? conversationalPhrase(primaryTopic) : "";
   const secondaryPhrase = secondaryTopic ? conversationalPhrase(secondaryTopic) : "";

@@ -53,13 +53,19 @@ function PrepPage() {
   );
   const genericStartTip =
     "Start with something you both share right now, like the talk, the room, or the coffee line, before introducing yourself.";
+  const hasMalformedTimeTalk = Boolean(
+    e.prep &&
+      (e.prep.knowBefore?.some((b) => /^\d{1,2}:\d{2}|“\s*(?:[ap]\.?m\.?|\d{1,2}:\d{2})\s*”/i.test(b)) ||
+        e.prep.keepGoing.some((q) => /^\d{1,2}:\d{2}\b/.test(q))),
+  );
   const isLegacyUnenrichedPrep = Boolean(
-    (!isDemo &&
-      e.prep &&
-      ((e.topic && e.prep.knowBefore?.[0] === e.topic) ||
-        e.prep.startTip?.includes("—") ||
-        (e.eventGoal && e.prep.startTip === genericStartTip && freshFallback.startTip !== genericStartTip) ||
-        (e.sourceText && e.prep.keepGoing[0] === "What did you think of the last session?"))) ||
+    hasMalformedTimeTalk ||
+      (!isDemo &&
+        e.prep &&
+        ((e.topic && e.prep.knowBefore?.[0] === e.topic) ||
+          e.prep.startTip?.includes("—") ||
+          (e.eventGoal && e.prep.startTip === genericStartTip && freshFallback.startTip !== genericStartTip) ||
+          (e.sourceText && e.prep.keepGoing[0] === "What did you think of the last session?"))) ||
       (demoProfileCustomized && e.prep?.anchors[0] === DEMO_STORY.intro && !e.eventGoal),
   );
   const oldGenericIntros = profile

@@ -118,3 +118,38 @@ describe("aimForIntention", () => {
     expect(aimRule(undefined)).toBe("Have one genuine conversation and learn one thing you didn't know before.");
   });
 });
+
+describe("12-hour AM/PM agenda & clock-range parsing", () => {
+  it("never mistakes a 12-hour time range like '6:30 pm - 9:30 pm' for a talk titled 'pm' by speaker '9:30 pm'", () => {
+    const prep = fallbackPrep(
+      {
+        stage: "Working professional",
+        industry: "Product",
+        specialty: "AI",
+        location: "Warsaw, Poland",
+        goal: "Meet people in my field",
+        feeling: "Fine once started",
+        intro: "",
+      },
+      "Meetup",
+      {
+        name: "Warsaw AI Builders Night",
+        topic: "AI Agents; Product Growth",
+        venue: "CIC Warsaw, Chmielna 73, Warsaw",
+        sourceText: [
+          "Warsaw AI Builders Night",
+          "Thursday, December 18",
+          "6:30 pm - 9:30 pm",
+          "CIC Warsaw, Chmielna 73, Warsaw",
+          "6:30 pm - 7:00 pm Doors open & drinks",
+          "7:00 pm - 7:35 pm: Shipping Reliable AI Agents — Anna Nowak, Head of Product, FlowAI",
+          "7:35 pm - 9:30 pm Open networking",
+        ].join("\n"),
+      },
+    );
+    expect(prep.knowBefore?.some((b) => b.includes("“pm”") || b.startsWith("9:30"))).toBe(false);
+    expect(prep.knowBefore?.[0]).toBe("Anna Nowak: “Shipping Reliable AI Agents”");
+    expect(prep.keepGoing.some((q) => q.startsWith("9:30"))).toBe(false);
+    expect(prep.keepGoing[1]).toContain("Anna,");
+  });
+});
