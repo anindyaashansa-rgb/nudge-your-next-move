@@ -182,10 +182,13 @@ export function isSafePublicHttpUrl(rawUrl: string): URL | null {
     const parsed = new URL(rawUrl.trim());
     if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
     if (parsed.username || parsed.password) return null;
+    if (parsed.port !== "" && parsed.port !== "80" && parsed.port !== "443") return null;
     const host = parsed.hostname.toLowerCase();
     if (!host || !host.includes(".") || host.startsWith("[") || host.endsWith(".")) return null;
     if (
       host === "localhost" ||
+      host === "metadata.goog" ||
+      host.endsWith(".metadata.goog") ||
       host.endsWith(".localhost") ||
       host.endsWith(".local") ||
       host.endsWith(".internal") ||
@@ -194,10 +197,13 @@ export function isSafePublicHttpUrl(rawUrl: string): URL | null {
     ) {
       return null;
     }
-    // Reject bare IPv4 / numeric IP literals so requests only go to public domain names
+    // Reject bare IPv4 / numeric / hex IP literals so requests only go to public domain names
     if (/^(?:\d+\.){3}\d+$/.test(host) || /^(?:0x[0-9a-f]+|\d+)$/i.test(host)) {
       return null;
     }
+    const labels = host.split(".");
+    const tld = labels.at(-1) ?? "";
+    if (!/^[a-z]{2,24}$/.test(tld)) return null;
     return parsed;
   } catch {
     return null;

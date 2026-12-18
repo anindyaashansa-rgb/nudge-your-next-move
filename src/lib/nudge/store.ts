@@ -559,7 +559,10 @@ export const actions = {
     }
     let parsed: unknown;
     try {
-      parsed = JSON.parse(rawJson);
+      parsed = JSON.parse(rawJson, (key, value) => {
+        if (key === "__proto__" || key === "constructor" || key === "prototype") return undefined;
+        return value;
+      });
     } catch {
       return { ok: false, error: "Couldn’t read this file. Choose a JSON backup exported from Nudge." };
     }
@@ -570,9 +573,24 @@ export const actions = {
     if (!Array.isArray(rec["events"])) {
       return { ok: false, error: "This backup is missing event data. Choose a backup exported from Nudge." };
     }
-    const validEvents = rec["events"].every(
-      (ev) => ev && typeof ev === "object" && typeof (ev as Record<string, unknown>)["id"] === "string" && typeof (ev as Record<string, unknown>)["name"] === "string",
-    );
+    const isValidCapture = (c: unknown) =>
+      Boolean(
+        c &&
+          typeof c === "object" &&
+          !Array.isArray(c) &&
+          typeof (c as Record<string, unknown>)["id"] === "string" &&
+          typeof (c as Record<string, unknown>)["name"] === "string" &&
+          typeof (c as Record<string, unknown>)["note"] === "string",
+      );
+    const validEvents = rec["events"].every((ev) => {
+      if (!ev || typeof ev !== "object" || Array.isArray(ev)) return false;
+      const eRec = ev as Record<string, unknown>;
+      if (typeof eRec["id"] !== "string" || typeof eRec["name"] !== "string") return false;
+      if (eRec["conversations"] !== undefined && (!Array.isArray(eRec["conversations"]) || !eRec["conversations"].every(isValidCapture))) {
+        return false;
+      }
+      return true;
+    });
     if (!validEvents) {
       return { ok: false, error: "Some events in this backup couldn’t be read." };
     }
@@ -582,36 +600,50 @@ export const actions = {
     if (rec["people"] !== undefined) {
       if (
         !Array.isArray(rec["people"]) ||
-        !rec["people"].every(
-          (p) =>
-            p &&
-            typeof p === "object" &&
-            typeof (p as Record<string, unknown>)["id"] === "string" &&
-            typeof (p as Record<string, unknown>)["name"] === "string" &&
-            Array.isArray((p as Record<string, unknown>)["memory"]),
-        )
+        !rec["people"].every((p) => {
+          if (!p || typeof p !== "object" || Array.isArray(p)) return false;
+          const pRec = p as Record<string, unknown>;
+          if (typeof pRec["id"] !== "string" || typeof pRec["name"] !== "string" || !Array.isArray(pRec["memory"])) return false;
+          const validMemory = pRec["memory"].every(
+            (m) =>
+              m &&
+              typeof m === "object" &&
+              !Array.isArray(m) &&
+              typeof (m as Record<string, unknown>)["id"] === "string" &&
+              typeof (m as Record<string, unknown>)["text"] === "string" &&
+              typeof (m as Record<string, unknown>)["category"] === "string" &&
+              typeof (m as Record<string, unknown>)["decision"] === "string" &&
+              (((m as Record<string, unknown>)["history"] === undefined) || Array.isArray((m as Record<string, unknown>)["history"])),
+          );
+          if (!validMemory) return false;
+          if (pRec["followUp"] !== undefined && pRec["followUp"] !== null) {
+            if (typeof pRec["followUp"] !== "object" || Array.isArray(pRec["followUp"])) return false;
+            const fu = pRec["followUp"] as Record<string, unknown>;
+            if (fu["outcomes"] !== undefined && !Array.isArray(fu["outcomes"])) return false;
+            if (fu["draft"] !== undefined && typeof fu["draft"] !== "string") return false;
+          }
+          return true;
+        })
       ) {
         return { ok: false, error: "Some saved people in this backup couldn’t be read." };
       }
     }
     if (rec["interactions"] !== undefined) {
-      if (
-        !Array.isArray(rec["interactions"]) ||
-        !rec["interactions"].every(
-          (c) =>
-            c &&
-            typeof c === "object" &&
-            typeof (c as Record<string, unknown>)["id"] === "string" &&
-            typeof (c as Record<string, unknown>)["name"] === "string" &&
-            typeof (c as Record<string, unknown>)["note"] === "string",
-        )
-      ) {
+      if (!Array.isArray(rec["interactions"]) || !rec["interactions"].every(isValidCapture)) {
         return { ok: false, error: "Some saved interactions in this backup couldn’t be read." };
       }
     }
 
-    const migratedEvents = (rec["events"] as NudgeEvent[]).map(migrateEventTiming);
-    const cleaned = cleanEventCopies(migratedEvents);
+    const sanitizedEvents = (rec["events"] as NudgeEvent[]).map((ev) => {
+      const safeSourceUrl =
+        typeof ev.sourceUrl === "string" && /^https?:\/\//i.test(ev.sourceUrl.trim()) ? ev.sourceUrl.trim() : undefined;
+      const { sourceUrl: _removedUrl, ...rest } = ev;
+      return migrateEventTiming({
+        ...rest,
+        ...(safeSourceUrl !== undefined ? { sourceUrl: safeSourceUrl } : {}),
+      });
+    });
+    const cleaned = cleanEventCopies(sanitizedEvents);
     const rawActive = typeof rec["activeEventId"] === "string" ? rec["activeEventId"] : null;
     const resolvedActive = rawActive
       ? (cleaned.aliases.get(rawActive) ?? (cleaned.events.some((e) => e.id === rawActive) ? rawActive : null))

@@ -379,14 +379,12 @@ export function RelationshipFollowUp({
       </form>
 
       {/* Explicit user-recorded outcomes — shown once a draft/outcome/commitment exists, or toggled on demand */}
-      {Boolean(
-        showOutcomesBox ||
-          draft.trim() ||
-          f.status === "sent" ||
-          f.status === "replied" ||
-          f.outcomes.length > 0 ||
-          reasons.some((r) => r.category === "commitment"),
-      ) ? (
+      {showOutcomesBox ||
+      Boolean(draft.trim()) ||
+      f.status === "sent" ||
+      f.status === "replied" ||
+      f.outcomes.length > 0 ||
+      reasons.some((r) => r.category === "commitment") ? (
         <div className="mt-3 rounded-2xl border border-border bg-card p-3.5">
           <p className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">Record what happened</p>
           <div className="mt-2 flex flex-wrap gap-2">

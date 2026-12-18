@@ -162,46 +162,114 @@ export async function ai<T>(kind: "intros" | "parse" | "prep" | "nudge", context
   }
 }
 
+const MAX_EVENT_HTML_BYTES = 350_000;
+const MAX_REDIRECT_HOPS = 3;
+
+async function readBoundedText(res: Response, maxBytes: number): Promise<string> {
+  if (!res.body) return "";
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder("utf-8", { fatal: false });
+  let totalBytes = 0;
+  let output = "";
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value) {
+        const remaining = maxBytes - totalBytes;
+        if (value.byteLength >= remaining) {
+          output += decoder.decode(value.subarray(0, remaining), { stream: false });
+          await reader.cancel().catch(() => {});
+          break;
+        }
+        totalBytes += value.byteLength;
+        output += decoder.decode(value, { stream: true });
+      }
+    }
+    output += decoder.decode();
+    return output;
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 export const fetchEventUrlText = createServerFn({ method: "POST" })
   .inputValidator(z.object({ url: z.string().max(2000) }))
   .handler(async ({ data }) => {
-    const safeUrl = isSafePublicHttpUrl(data.url);
-    if (!safeUrl) {
+    let currentUrl = isSafePublicHttpUrl(data.url);
+    if (!currentUrl) {
       return {
         ok: false as const,
         error: "Enter a valid public event link, or paste the event description text below.",
       };
     }
     try {
-      const res = await fetch(safeUrl.toString(), {
-        method: "GET",
-        redirect: "follow",
-        signal: AbortSignal.timeout(4500),
-        headers: {
-          Accept: "text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.5",
-          "User-Agent": "Mozilla/5.0 (compatible; NudgeEventReader/1.0)",
-        },
-      });
-      if (!res.ok) {
+      let res: Response | null = null;
+      for (let hop = 0; hop <= MAX_REDIRECT_HOPS; hop++) {
+        const hopRes = await fetch(currentUrl.toString(), {
+          method: "GET",
+          redirect: "manual",
+          signal: AbortSignal.timeout(4500),
+          headers: {
+            Accept: "text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.5",
+            "User-Agent": "Mozilla/5.0 (compatible; NudgeEventReader/1.0)",
+          },
+        });
+        if (hopRes.status >= 300 && hopRes.status < 400) {
+          const location = hopRes.headers.get("location");
+          await hopRes.body?.cancel().catch(() => {});
+          if (!location || hop === MAX_REDIRECT_HOPS) {
+            return {
+              ok: false as const,
+              error: "Couldn’t follow that event link safely. Copy and paste the event description text below instead.",
+            };
+          }
+          let resolvedNext: string;
+          try {
+            resolvedNext = new URL(location, currentUrl).toString();
+          } catch {
+            return {
+              ok: false as const,
+              error: "Couldn’t follow that event link safely. Copy and paste the event description text below instead.",
+            };
+          }
+          const safeNext = isSafePublicHttpUrl(resolvedNext);
+          if (!safeNext) {
+            return {
+              ok: false as const,
+              error: "Couldn’t read that link safely. Copy and paste the event description text below instead.",
+            };
+          }
+          currentUrl = safeNext;
+          continue;
+        }
+        res = hopRes;
+        break;
+      }
+
+      if (!res || !res.ok) {
         return {
           ok: false as const,
           error: "This event page blocked automatic reading. Copy and paste the event description text below instead.",
         };
       }
-      if (res.url && !isSafePublicHttpUrl(res.url)) {
+      const contentLength = Number(res.headers.get("content-length") ?? "0");
+      if (Number.isFinite(contentLength) && contentLength > 2_000_000) {
+        await res.body?.cancel().catch(() => {});
         return {
           ok: false as const,
-          error: "Couldn’t read that link safely. Copy and paste the event description text below instead.",
+          error: "That page is too large to preview automatically. Paste the event description text below instead.",
         };
       }
       const contentType = (res.headers.get("content-type") ?? "").toLowerCase();
       if (contentType && !contentType.includes("text/html") && !contentType.includes("text/plain") && !contentType.includes("xhtml")) {
+        await res.body?.cancel().catch(() => {});
         return {
           ok: false as const,
           error: "That link isn’t a readable web page. Paste the event description text below instead.",
         };
       }
-      const rawHtml = (await res.text()).slice(0, 350_000);
+      const rawHtml = await readBoundedText(res, MAX_EVENT_HTML_BYTES);
       const extracted = extractReadableTextFromEventHtml(rawHtml);
       if (!extracted) {
         return {

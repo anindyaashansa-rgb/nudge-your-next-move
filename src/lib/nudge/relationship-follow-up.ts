@@ -275,7 +275,8 @@ export function buildFollowUpCalendarIcs(
     descriptionLines.push(`Open Nudge to review your notes with ${person.name}.`);
   }
 
-  const uid = `nudge-followup-${person.id}-${compactDay}@nudge.local`;
+  const safePersonUid = person.id.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64) || "person";
+  const uid = `nudge-followup-${safePersonUid}-${compactDay}@nudge.local`;
   const stamp = `${compactDay}T080000Z`;
 
   return [
