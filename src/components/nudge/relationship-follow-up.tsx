@@ -303,6 +303,12 @@ export function RelationshipFollowUp({
                 <p className="mt-2 text-xs text-muted-foreground">
                   Nothing is sent automatically · Copying does not mark this as sent.
                 </p>
+                <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/60 pt-2.5 text-xs">
+                  <span className="text-muted-foreground">Ready in your Follow-ups list</span>
+                  <Link to="/follow-ups" className="font-semibold text-primary hover:underline">
+                    {isDemo ? "Go to Step 4 · Follow-ups →" : "Open Follow-ups →"}
+                  </Link>
+                </div>
               </div>
             )}
           </>

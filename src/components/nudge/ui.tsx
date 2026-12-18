@@ -1,6 +1,7 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { CalendarDays, Check, ChevronDown, ChevronUp, Copy, MessageSquare, UserCircle, Users } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import type { Person } from "@/lib/nudge/types";
 import { cn } from "@/lib/utils";
 import { actions, useNudge } from "@/lib/nudge/store";
 
@@ -11,7 +12,7 @@ export function Wordmark({ className }: { className?: string }) {
 export function Shell({ children, nav = true, className }: { children: ReactNode; nav?: boolean; className?: string }) {
   const { isDemo } = useNudge();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const hasTopDemoBar = isDemo && pathname !== "/demo" && pathname !== "/demo/";
+  const hasTopDemoBar = isDemo && pathname !== "/demo" && !pathname.startsWith("/demo/");
   return (
     <div className={cn("min-h-screen bg-background text-foreground", className)}>
       <DemoBanner />
@@ -26,10 +27,20 @@ type DemoGuideContent = {
   summary: ReactNode;
   highlights: string[];
   quickLoadLena?: boolean;
+  nextAction?: {
+    label: string;
+    to: "/follow-ups" | "/demo/end";
+  };
 };
 
-function resolveDemoGuide(pathname: string, subview: string | undefined, hasPeople: boolean, hasEventCaptures: boolean): DemoGuideContent | null {
-  if (pathname === "/demo" || pathname === "/demo/") return null;
+function resolveDemoGuide(
+  pathname: string,
+  subview: string | undefined,
+  people: Person[],
+  hasEventCaptures: boolean,
+): DemoGuideContent | null {
+  if (pathname === "/demo" || pathname === "/demo/" || pathname.startsWith("/demo/")) return null;
+  const hasPeople = people.length > 0;
 
   if (pathname.startsWith("/onboarding")) {
     return {
@@ -143,6 +154,61 @@ function resolveDemoGuide(pathname: string, subview: string | undefined, hasPeop
   }
 
   if (pathname.startsWith("/people/")) {
+    const personId = pathname.slice("/people/".length).split("/")[0];
+    const person = people.find((p) => p.id === personId) ?? people[0];
+    const pendingCount = person?.memory.filter((m) => !m.stale && m.decision === "pending").length ?? 0;
+    const hasApprovedReason =
+      person?.memory.some(
+        (m) => !m.stale && m.decision === "approved" && (m.category === "reason" || m.category === "commitment"),
+      ) ?? false;
+    const hasFollowUpReady = Boolean(
+      person?.followUp &&
+        (person.followUp.draft.trim() ||
+          person.followUp.dueDate ||
+          person.followUp.status === "no_follow_up" ||
+          person.followUp.status === "sent" ||
+          person.followUp.status === "replied"),
+    );
+    const allReviewedNoReason = Boolean(person && pendingCount === 0 && !hasApprovedReason);
+
+    if (hasFollowUpReady || allReviewedNoReason) {
+      return {
+        step: "Step 3 of 4 · Memory",
+        summary: hasFollowUpReady ? (
+          <>
+            Lena’s follow-up is saved. Next, open <span className="font-semibold text-foreground">Follow-ups</span> for the final step.
+          </>
+        ) : (
+          <>
+            Suggestions reviewed. Next, open <span className="font-semibold text-foreground">Follow-ups</span> for the final step.
+          </>
+        ),
+        highlights: [
+          "Company stays marked Not recorded because Nudge never guesses details you didn’t write.",
+          "Nothing becomes part of your saved memory or message draft unless you approve it.",
+        ],
+        nextAction: {
+          label: "Next: Step 4 · Open Follow-ups →",
+          to: "/follow-ups",
+        },
+      };
+    }
+
+    if (pendingCount === 0 && hasApprovedReason) {
+      return {
+        step: "Step 3 of 4 · Memory",
+        summary: (
+          <>
+            Memory confirmed. Scroll down and tap <span className="font-semibold text-foreground">Create draft</span> under Follow up &amp; reconnect.
+          </>
+        ),
+        highlights: [
+          "Company stays marked Not recorded because Nudge never guesses details you didn’t write.",
+          "Nothing becomes part of your saved memory or message draft unless you approve it.",
+        ],
+      };
+    }
+
     return {
       step: "Step 3 of 4 · Memory",
       summary: (
@@ -159,12 +225,15 @@ function resolveDemoGuide(pathname: string, subview: string | undefined, hasPeop
   }
 
   if (pathname.startsWith("/conversations")) {
+    const anyFollowUpSaved = people.some(
+      (p) => Boolean(p.followUp?.draft.trim() || p.followUp?.dueDate || (p.followUp && p.followUp.status !== "not_decided")),
+    );
     return {
-      step: "Step 4 of 4 · People",
+      step: "Step 3 of 4 · People",
       summary: hasPeople ? (
         <>
-          Open <span className="font-semibold text-foreground">Lena</span> to review her conversation history, or switch to{" "}
-          <span className="font-semibold text-foreground">Follow-ups</span> in the bottom bar.
+          Open <span className="font-semibold text-foreground">Lena</span> to review her memory and create a draft, or move to{" "}
+          <span className="font-semibold text-foreground">Follow-ups</span> for Step 4.
         </>
       ) : (
         <>No conversations saved yet. Walk through Events → Coach first, or load Maya’s sample note now.</>
@@ -174,15 +243,50 @@ function resolveDemoGuide(pathname: string, subview: string | undefined, hasPeop
         "Two people with the same name are never merged automatically.",
       ],
       quickLoadLena: !hasPeople,
+      ...(anyFollowUpSaved
+        ? {
+            nextAction: {
+              label: "Next: Step 4 · Open Follow-ups →",
+              to: "/follow-ups" as const,
+            },
+          }
+        : {}),
     };
   }
 
   if (pathname.startsWith("/follow-ups")) {
+    const hasCompletedAction = people.some(
+      (p) =>
+        p.followUp?.status === "sent" ||
+        p.followUp?.status === "replied" ||
+        p.followUp?.status === "no_follow_up" ||
+        (p.followUp?.outcomes.length ?? 0) > 0,
+    );
+    if (hasPeople && hasCompletedAction) {
+      return {
+        step: "Walkthrough complete ✓",
+        summary: (
+          <>
+            You’ve walked through all 4 steps from Event Prep to Follow-ups. Finish for a quick recap or to try Nudge yourself.
+          </>
+        ),
+        highlights: [
+          "Copying a draft never marks a message as sent. You stay in control of what’s sent and done.",
+          "Any promise you confirm stays tracked under Open commitments until you mark it done.",
+        ],
+        nextAction: {
+          label: "Finish walkthrough →",
+          to: "/demo/end",
+        },
+      };
+    }
     return {
-      step: "Step 4 of 4 · Follow-ups",
+      step: "Step 4 of 4 · Final step",
       summary: hasPeople ? (
         <>
-          Where Maya keeps track of message drafts, reminders, and people to stay in touch with.
+          Try <span className="font-semibold text-foreground">Copy draft</span>,{" "}
+          <span className="font-semibold text-foreground">Add to calendar</span>, or{" "}
+          <span className="font-semibold text-foreground">Mark sent</span> on Lena below, then wrap up the walkthrough.
         </>
       ) : (
         <>No follow-ups yet. Record Lena in Coach first, or load Maya’s sample note now.</>
@@ -192,6 +296,14 @@ function resolveDemoGuide(pathname: string, subview: string | undefined, hasPeop
         "Any promise you confirm stays tracked under Open commitments until you mark it done.",
       ],
       quickLoadLena: !hasPeople,
+      ...(hasPeople
+        ? {
+            nextAction: {
+              label: "Finish walkthrough →",
+              to: "/demo/end" as const,
+            },
+          }
+        : {}),
     };
   }
 
@@ -209,9 +321,9 @@ export function DemoBanner({ subview }: { subview?: string } = {}) {
   const [open, setOpen] = useState(false);
 
   if (!isDemo) return null;
-  const hasPeople = (people?.length ?? 0) > 0;
+  const personList = people ?? [];
   const hasEventCaptures = events.some((ev) => (ev.conversations?.length ?? 0) > 0);
-  const guide = resolveDemoGuide(pathname, subview, hasPeople, hasEventCaptures);
+  const guide = resolveDemoGuide(pathname, subview, personList, hasEventCaptures);
   if (!guide) return null;
 
   return (
@@ -264,6 +376,21 @@ export function DemoBanner({ subview }: { subview?: string } = {}) {
           </div>
 
           <p className="mt-1 text-xs leading-snug text-muted-foreground">{guide.summary}</p>
+
+          {guide.nextAction && (
+            <div className="mt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  void navigate({ to: guide.nextAction!.to });
+                }}
+                className="inline-flex min-h-8 items-center rounded-full bg-primary px-3.5 py-1 text-xs font-semibold text-primary-foreground shadow-soft transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                {guide.nextAction.label}
+              </button>
+            </div>
+          )}
 
           {guide.quickLoadLena && (
             <button

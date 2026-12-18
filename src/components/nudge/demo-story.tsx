@@ -11,13 +11,6 @@ import { CardLabel, CopyButton, GhostButton, PrimaryButton } from "./ui";
 
 const linkClass = "mt-5 block text-center text-sm font-medium text-primary";
 
-const DEMO_JOURNEY_STAGES = [
-  ["Meet", "Walk into an event calm and prepared, with one small next move if you get stuck."],
-  ["Remember", "AI organises rough notes into relationship memory, and you approve what’s true."],
-  ["Follow up", "Reconnect for genuine reasons with editable, grounded message drafts."],
-  ["Maintain", "Keep track of people, reminders, and commitments over time."],
-] as const;
-
 const DEMO_HIGHLIGHTS = [
   ["Event Prep", "Tailored intro, openers, and speaker questions from any event page."],
   ["Event Coach", "Practical next steps for joining groups, keeping chats going, or wrapping up."],
@@ -612,22 +605,51 @@ export function DemoEnd() {
     }
   };
 
-  return <>
-    <h1 className="mt-3 font-display text-3xl">That’s Nudge.</h1>
-    <p className="mt-2 text-sm text-muted-foreground">
-      From a first conversation at an event to a real professional relationship.
-    </p>
-    <div className="mt-6 space-y-5">
-      {DEMO_JOURNEY_STAGES.map(([label, text]) => (
-        <section key={label}>
-          <CardLabel>{label}</CardLabel>
-          <p className="text-[16px] leading-relaxed">{text}</p>
-        </section>
-      ))}
+  return (
+    <div className="my-auto py-2">
+      <p className="text-xs font-semibold uppercase tracking-[0.1em] text-primary">Walkthrough complete · 4 of 4 steps</p>
+      <h1 className="mt-1.5 font-display text-[28px] leading-tight sm:text-3xl">That’s Nudge.</h1>
+      <p className="mt-2 text-[15px] leading-snug text-foreground/90">
+        From walking into an event on your own to following up with real context.
+      </p>
+      <ul className="mt-4 space-y-2 rounded-3xl border border-border bg-card px-4 py-3.5 shadow-soft">
+        {DEMO_HIGHLIGHTS.map(([label, text]) => (
+          <li key={label} className="flex items-start gap-2 text-[13.5px] leading-snug text-muted-foreground">
+            <Check aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+            <span>
+              <span className="font-semibold text-foreground">{label}</span> · {text}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <PrimaryButton
+        className="mt-5"
+        onClick={() => {
+          actions.exitDemo();
+          void nav({ to: "/" });
+        }}
+      >
+        Try Nudge for yourself
+      </PrimaryButton>
+      <GhostButton className="mt-2.5" onClick={handleExplore}>
+        Keep exploring Maya’s sample
+      </GhostButton>
+      {error && <p role="alert" className="mt-2.5 text-sm text-destructive">{error}</p>}
+      <div className="mt-3 flex flex-col items-center border-t border-border pt-3">
+        <button
+          type="button"
+          onClick={() => {
+            actions.startDemo();
+            void nav({ to: "/demo" });
+          }}
+          className="py-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+        >
+          Restart walkthrough
+        </button>
+        <p className="mt-1 text-center text-[11px] text-muted-foreground">
+          Everything in the walkthrough used fictional sample data.
+        </p>
+      </div>
     </div>
-    <PrimaryButton className="mt-8" onClick={handleExplore}>Explore Nudge</PrimaryButton>
-    <GhostButton className="mt-3" onClick={() => { actions.startDemo(); void nav({ to: "/demo" }); }}>Restart demo</GhostButton>
-    {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
-    <p className="mt-4 text-center text-xs text-muted-foreground">Everything you saw used fictional sample data.</p>
-  </>;
+  );
 }

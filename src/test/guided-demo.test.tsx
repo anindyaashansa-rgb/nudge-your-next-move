@@ -21,18 +21,20 @@ vi.mock("@tanstack/react-router", () => ({
 import { actions } from "@/lib/nudge/store";
 import { DEMO_EVENT_ID, DEMO_STORY } from "@/lib/nudge/demo";
 import { ConversationCaptureScreen } from "@/components/nudge/conversation-capture";
-import { DemoEntry } from "@/components/nudge/demo-story";
+import { DemoEnd, DemoEntry } from "@/components/nudge/demo-story";
 import { Route as IndexRoute } from "@/routes/index";
 import { Route as OnboardingRoute } from "@/routes/onboarding";
 import { Route as PrepRoute } from "@/routes/prep.$id";
 import { Route as RoomRoute } from "@/routes/room.$id";
 import { Route as PersonRoute } from "@/routes/people.$id";
+import { Route as FollowUpsRoute } from "@/routes/follow-ups";
 
 const IndexPage = IndexRoute.options.component as ComponentType;
 const Onboarding = OnboardingRoute.options.component as ComponentType;
 const PrepPage = PrepRoute.options.component as ComponentType;
 const RoomPage = RoomRoute.options.component as ComponentType;
 const PersonPage = PersonRoute.options.component as ComponentType;
+const FollowUpsPage = FollowUpsRoute.options.component as ComponentType;
 
 const read = () => JSON.parse(sessionStorage.getItem("nudge.demo.v1") ?? "{}");
 
@@ -167,6 +169,33 @@ describe("unified real-app interactive demo", () => {
     const draftBox = screen.getByLabelText("Relationship draft") as HTMLTextAreaElement;
     expect(draftBox.value).toContain("Product & AI Community Night");
     expect(draftBox.value).not.toContain("AI reliability");
+
+    // Step 3 -> Step 4 bridge: clear next-step button appears in top DemoBanner AND inline link below draft
+    expect(screen.getByText("Go to Step 4 · Follow-ups →")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Next: Step 4 · Open Follow-ups →" }));
+    expect(navigate).toHaveBeenCalledWith({ to: "/follow-ups" });
+    cleanup();
+    navigate.mockClear();
+
+    // Step 4: Follow-ups shows clear final-step finish button, updates to Walkthrough complete on Mark sent, and navigates to /demo/end
+    currentPath.pathname = "/follow-ups";
+    render(<FollowUpsPage />);
+    expect(screen.getByLabelText("Demo guide: Step 4 of 4 · Final step")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Finish walkthrough →" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Mark sent" }));
+    expect(screen.getByLabelText("Demo guide: Walkthrough complete ✓")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Finish walkthrough →" }));
+    expect(navigate).toHaveBeenCalledWith({ to: "/demo/end" });
+    cleanup();
+    navigate.mockClear();
+
+    // Completion screen (/demo/end) confirms 4 of 4 steps complete and lets reviewer try Nudge for real
+    currentPath.pathname = "/demo/end";
+    render(<DemoEnd />);
+    expect(screen.getByText(/Walkthrough complete · 4 of 4 steps/i)).toBeTruthy();
+    expect(screen.getByText("That’s Nudge.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Try Nudge for yourself" }));
+    expect(navigate).toHaveBeenCalledWith({ to: "/" });
 
     expect(localStorage.getItem("nudge.v1")).toBe(original);
   });
