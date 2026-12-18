@@ -30,7 +30,7 @@ describe("judging demo", () => {
     expect(createDemoState().profile).toMatchObject({
       stage: "In transition", industry: "Product", specialty: "Fintech", placeTenure: "Just getting started",
       goal: "Explore career opportunities", location: "Warsaw, Poland",
-      challenges: ["Joining an existing group", "Following up afterward"],
+      challenges: ["Joining an existing group", "Following up and staying in touch"],
     });
   });
   it("opens one confirmed fictional event with two event-specific questions", () => {

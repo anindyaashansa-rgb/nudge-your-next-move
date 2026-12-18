@@ -117,4 +117,12 @@ export type RelationshipFollowUp = {
   draft: string; reasonId: string | null;
   outcomes: { kind: "sent" | "replied" | "commitment_completed"; at: number; detail: string }[];
 };
-export type Person = { id: string; name: string; createdAt: number; memory: MemoryItem[]; followUp?: RelationshipFollowUp };
+export type Person = {
+  id: string;
+  name: string;
+  role?: string | null | undefined;
+  company?: string | null | undefined;
+  createdAt: number;
+  memory: MemoryItem[];
+  followUp?: RelationshipFollowUp;
+};

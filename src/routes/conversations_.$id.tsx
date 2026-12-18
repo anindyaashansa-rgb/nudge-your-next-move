@@ -29,11 +29,16 @@ function ConversationDetail() {
   const capture = event?.conversations?.find((item) => item.id === id);
   if (!hydrated) return <div className="min-h-screen bg-background" />;
   return <Shell>
-    <Link to="/conversations" className="inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground"><ArrowLeft className="h-4 w-4" />Conversations</Link>
+    <Link to="/conversations" className="inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground"><ArrowLeft className="h-4 w-4" />People</Link>
     {!capture || !event ? <h1 className="mt-8 font-display text-3xl">Conversation not found</h1> : <>
       <h1 className="mt-6 break-words font-display text-3xl">{capture.name}</h1>
       <p className="mt-3 break-words text-sm text-muted-foreground">{event.name}</p>
       <p className="mt-1 text-xs text-muted-foreground">{new Date(capture.capturedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</p>
+      {capture.personId && (
+        <Link to="/people/$id" params={{ id: capture.personId }} className="mt-3 inline-flex min-h-10 items-center text-sm font-medium text-primary">
+          Open {capture.name}’s full relationship page →
+        </Link>
+      )}
       <section className={`mt-7 border-y border-border py-6 ${afterOpen ? "hidden" : ""}`}>
         {editing ? <form onSubmit={(e) => {
           e.preventDefault();

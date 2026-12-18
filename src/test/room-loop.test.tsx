@@ -21,6 +21,7 @@ vi.mock("@/lib/nudge/ai.functions", () => ({ aiGenerate: vi.fn() }));
 
 import { Route } from "@/routes/room.$id";
 import { aiGenerate } from "@/lib/nudge/ai.functions";
+import { eventGroundedRoomFallback, roomNudgeSchema } from "@/lib/nudge/room-content";
 
 const Room = Route.options.component as ComponentType;
 const tap = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
@@ -74,4 +75,45 @@ describe("fresh in-room situation selection", () => {
       expect((screen.getByRole("button", { name: "Show me one next step" }) as HTMLButtonElement).disabled).toBe(true);
     },
   );
+
+  it("presents compressed non-redundant situations, shows example words openly without an extra tap, and offers capture on 'Be here for now'", () => {
+    render(<Room />);
+    expect(screen.getByRole("button", { name: "I just arrived or I’m on my own" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "I’m not sure how to start a conversation" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "I want to wrap up or stay in touch" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "I’m not sure who to approach" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "I’m on my own during a break" })).toBeNull();
+
+    tap("Everyone’s already in groups");
+    expect(screen.getByText("If you need words:")).toBeTruthy();
+    tap("I tried it");
+    tap("It worked");
+    tap("I’m good for now");
+    expect(screen.getByText("Be here for now.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Record a conversation" })).toBeTruthy();
+  });
+
+  it("grounds Coach fallbacks in confirmed Prep context (named speakers, event topics, topic tables) while passing roomNudgeSchema", () => {
+    const richEvent = {
+      id: "ev-rich",
+      name: "Warsaw FinTech & AI Product Night",
+      type: "Meetup",
+      confirmed: true,
+      steps: 0,
+      createdAt: 1,
+      topic: "Cross-border payments; AI in FinTech",
+      sourceText: `- 18:20–18:55 Building High-Trust Payment Products Across Borders — Karolina Wiśniewska, VP of Product, PayBridge\n- 19:45–21:00 Open networking & optional topic tables`,
+    };
+    const speakerNudge = eventGroundedRoomFallback(richEvent, null, "speaker", 0, 0);
+    expect(roomNudgeSchema.safeParse(speakerNudge).success).toBe(true);
+    expect(speakerNudge.example).toContain("Karolina");
+
+    const groupsNudge = eventGroundedRoomFallback(richEvent, null, "groups", 0, 0);
+    expect(roomNudgeSchema.safeParse(groupsNudge).success).toBe(true);
+    expect(groupsNudge.nextMove).toContain("topic tables");
+
+    const startNudge = eventGroundedRoomFallback(richEvent, null, "start", 0, 0);
+    expect(roomNudgeSchema.safeParse(startNudge).success).toBe(true);
+    expect(startNudge.example).toContain("cross-border payments");
+  });
 });

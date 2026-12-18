@@ -2,8 +2,9 @@ import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Calendar, MapPin, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 import { actions } from "@/lib/nudge/store";
-import type { NudgeEvent } from "@/lib/nudge/types";
-import { eventAction, eventDateLabel, eventGroups, explicitGoal, eventSection, shortVenue } from "@/lib/nudge/events-list";
+import type { NudgeEvent, Person } from "@/lib/nudge/types";
+import { eventDateLabel, eventGroups, explicitGoal, eventSection, shortVenue } from "@/lib/nudge/events-list";
+import { dueFollowUp, localToday } from "@/lib/nudge/relationship-follow-up";
 import { EVENT_FIELDS } from "@/lib/nudge/event-input";
 import { Card, GhostButton, PrimaryButton } from "./ui";
 import { Button } from "@/components/ui/button";
@@ -11,7 +12,30 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogContent, AlertDialogTitle, AlertDialogDescription, AlertDialogCancel } from "@/components/ui/alert-dialog";
 
-export function EventsList({ events, isDemo }: { events: NudgeEvent[]; isDemo: boolean }) {
+function eventFollowUpSummary(item: NudgeEvent, people: Person[] | undefined, today: string): string | null {
+  if (!people?.length || !item.conversations?.length) return null;
+  const personIds = new Set(item.conversations.map((c) => c.personId).filter((v): v is string => Boolean(v)));
+  const eventPeople = people.filter((p) => personIds.has(p.id));
+  if (!eventPeople.length) return null;
+  let dueCount = 0;
+  let activeCount = 0;
+  for (const person of eventPeople) {
+    const f = person.followUp;
+    const hasOpenCommitment =
+      person.memory.some((m) => !m.stale && m.decision === "approved" && m.category === "commitment") &&
+      !(f?.outcomes ?? []).some((o) => o.kind === "commitment_completed");
+    if (dueFollowUp(person, today)) {
+      dueCount += 1;
+    } else if (f?.status === "draft_ready" || f?.status === "later" || hasOpenCommitment) {
+      activeCount += 1;
+    }
+  }
+  if (dueCount > 0) return `${dueCount} follow-up${dueCount === 1 ? "" : "s"} due · Open Follow-ups →`;
+  if (activeCount > 0) return `${activeCount} follow-up${activeCount === 1 ? "" : "s"} planned · Open Follow-ups →`;
+  return null;
+}
+
+export function EventsList({ events, people, isDemo }: { events: NudgeEvent[]; people?: Person[] | undefined; isDemo: boolean }) {
   const navigate = useNavigate();
   const [selected, setSelected] = useState<string | null>(null);
   const [draft, setDraft] = useState<NudgeEvent | null>(null);
@@ -20,14 +44,7 @@ export function EventsList({ events, isDemo }: { events: NudgeEvent[]; isDemo: b
   const event = events.find((item) => item.id === selected);
   const remove = events.find((item) => item.id === deleting);
   const now = new Date();
-  function openAction(item: NudgeEvent) {
-    const action = eventAction(item, now);
-    actions.setActive(item.id);
-    if (action.destination === "details") setSelected(item.id);
-    if (action.destination === "prep") void navigate({ to: "/prep/$id", params: { id: item.id } });
-    if (action.destination === "room") void navigate({ to: "/room/$id", params: { id: item.id } });
-    if (action.destination === "conversations") void navigate({ to: "/conversations", search: { event: item.id } });
-  }
+  const today = localToday(now);
   return <>
     <div className="mt-8 flex items-center justify-between gap-3">
       <h1 className="font-display text-3xl leading-tight">Your events</h1>
@@ -36,11 +53,32 @@ export function EventsList({ events, isDemo }: { events: NudgeEvent[]; isDemo: b
     {events.length === 0 ? <div className="mt-3">
       <p className="text-sm text-muted-foreground">Add an event when you’re ready to prepare.</p>
       {!isDemo && <PrimaryButton className="mt-6" onClick={() => void navigate({ to: "/events/new" })}>Add an event</PrimaryButton>}
+      <section aria-label="How events feed your relationships" className="mt-7 rounded-3xl border border-border bg-card p-5 shadow-soft">
+        <h2 className="text-xs font-semibold uppercase tracking-[0.1em] text-primary">Inside every event</h2>
+        <div className="mt-3.5 space-y-3.5 text-sm">
+          <div>
+            <p className="font-semibold text-foreground">Prep <span className="font-normal text-muted-foreground">· Before you go</span></p>
+            <p className="mt-0.5 text-muted-foreground">1-minute intros, conversation starters, and a calm goal.</p>
+          </div>
+          <div>
+            <p className="font-semibold text-foreground">Coach <span className="font-normal text-muted-foreground">· At the event</span></p>
+            <p className="mt-0.5 text-muted-foreground">One small next step when everyone’s in groups or a chat stalls, plus quick note capture for People.</p>
+          </div>
+        </div>
+        {!isDemo && (
+          <Link to="/conversations" search={{}} className="mt-4 inline-flex min-h-11 items-center border-t border-border pt-3 text-sm font-medium text-primary">
+            Record a recent conversation in People →
+          </Link>
+        )}
+      </section>
     </div> : <div className="mt-7 space-y-7">
       {eventGroups(events, now).map((group) => <section key={group.label} aria-label={group.label}>
         <h2 className="mb-3 text-xs font-semibold uppercase text-muted-foreground">{group.label}</h2>
         <div className="space-y-3">{group.events.map((item) => {
-          const goal = explicitGoal(item); const venue = shortVenue(item.venue); const count = item.conversations?.length ?? 0;
+          const goal = explicitGoal(item);
+          const venue = shortVenue(item.venue);
+          const count = item.conversations?.length ?? 0;
+          const followUpBridge = eventFollowUpSummary(item, people, today);
           return <Card key={item.id} className="relative p-0">
             <Button variant="ghost" className="block h-auto w-full whitespace-normal rounded-t-3xl rounded-b-none p-4 pr-14 text-left" onClick={() => { actions.setActive(item.id); setSelected(item.id); setDraft(null); setError(""); }} aria-label={`View details for ${item.name}`}>
               <h3 className="break-words text-lg font-semibold leading-snug">{item.name}</h3>
@@ -55,7 +93,51 @@ export function EventsList({ events, isDemo }: { events: NudgeEvent[]; isDemo: b
             <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="absolute right-2 top-2 h-11 w-11 text-muted-foreground" aria-label={`More options for ${item.name}`} title="Event options"><MoreHorizontal aria-hidden="true" /></Button></DropdownMenuTrigger>
               <DropdownMenuContent align="end"><DropdownMenuItem className="min-h-11" onSelect={() => { setSelected(item.id); setDraft({ ...item }); setError(""); }}><Pencil />Edit event</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => { setDeleting(item.id); setError(""); }}><Trash2 />Delete event</DropdownMenuItem></DropdownMenuContent>
             </DropdownMenu>
-            <Button variant="ghost" className="min-h-12 h-auto w-full justify-start whitespace-normal rounded-t-none rounded-b-3xl border-t border-border px-4 py-3 text-left text-sm font-semibold text-primary" onClick={() => openAction(item)}>{eventAction(item, now).label}</Button>
+            {followUpBridge && (
+              <div className="border-t border-border/70 bg-primary/[0.04] px-4 py-2">
+                <Link
+                  to="/follow-ups"
+                  className="inline-flex min-h-8 items-center text-xs font-medium text-primary hover:underline"
+                >
+                  {followUpBridge}
+                </Link>
+              </div>
+            )}
+            <div className="grid grid-cols-3 divide-x divide-border border-t border-border">
+              <Button
+                variant="ghost"
+                aria-label="Prep"
+                className="flex min-h-14 h-auto flex-col items-center justify-center gap-0.5 rounded-none rounded-bl-3xl px-2 py-2.5 text-center"
+                onClick={() => { actions.setActive(item.id); void navigate({ to: "/prep/$id", params: { id: item.id } }); }}
+              >
+                <span className="text-sm font-semibold text-primary">Prep</span>
+                <span className="text-[11px] font-normal text-muted-foreground">Before you go</span>
+              </Button>
+              <Button
+                variant="ghost"
+                aria-label="Coach"
+                className="flex min-h-14 h-auto flex-col items-center justify-center gap-0.5 rounded-none px-2 py-2.5 text-center"
+                onClick={() => { actions.setActive(item.id); void navigate({ to: "/room/$id", params: { id: item.id } }); }}
+              >
+                <span className="text-sm font-semibold text-primary">Coach</span>
+                <span className="text-[11px] font-normal text-muted-foreground">At the event</span>
+              </Button>
+              <Button
+                variant="ghost"
+                aria-label={count > 0 ? `People (${count})` : "+ Add person"}
+                className="flex min-h-14 h-auto flex-col items-center justify-center gap-0.5 rounded-none rounded-br-3xl px-2 py-2.5 text-center"
+                onClick={() => {
+                  actions.setActive(item.id);
+                  void navigate({
+                    to: "/conversations",
+                    search: count > 0 ? { event: item.id } : { event: item.id, record: "1" },
+                  });
+                }}
+              >
+                <span className="text-sm font-medium text-foreground">{count > 0 ? `People (${count})` : "+ Add person"}</span>
+                <span className="text-[11px] font-normal text-muted-foreground">After you meet</span>
+              </Button>
+            </div>
           </Card>;
         })}</div>
       </section>)}

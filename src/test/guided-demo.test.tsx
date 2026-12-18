@@ -11,7 +11,7 @@ vi.mock("@tanstack/react-router", () => ({
 import { actions } from "@/lib/nudge/store";
 import { DEMO_EVENT_ID, DEMO_STORY } from "@/lib/nudge/demo";
 import { ConversationCaptureScreen } from "@/components/nudge/conversation-capture";
-import { DemoDecision } from "@/components/nudge/demo-story";
+import { DemoAfter, DemoDecision, DemoEnd, DemoFollowUp } from "@/components/nudge/demo-story";
 import { Route } from "@/routes/onboarding";
 const Onboarding = Route.options.component as ComponentType;
 const read = () => JSON.parse(sessionStorage.getItem("nudge.demo.v1") ?? "{}");
@@ -26,7 +26,7 @@ describe("guided demo uses real interactions", () => {
     fireEvent.click(screen.getByRole("button", { name: "Continue to Maya’s event" }));
     expect(read().profile).toMatchObject({
       stage: "In transition", industry: "Product", specialty: "Fintech",
-      goal: "Explore career opportunities", challenges: ["Joining an existing group", "Following up afterward"],
+      goal: "Explore career opportunities", challenges: ["Joining an existing group", "Following up and staying in touch"],
       location: "Warsaw, Poland", placeTenure: "Just getting started",
     });
     expect(navigate).toHaveBeenCalledWith({ to: "/demo/event" });
@@ -67,5 +67,55 @@ describe("guided demo uses real interactions", () => {
     fireEvent.click(screen.getByRole("button", {name:label}));
     expect(read().demoJourney.followUp).toBe(value);
     expect(navigate).toHaveBeenCalledWith({to:destination});
+  });
+
+  it("showcases Hybrid AI Memory on DemoAfter and carries Lena’s approved memory & draft into People and Follow-ups on Explore Nudge", () => {
+    const original = localStorage.getItem("nudge.v1");
+    actions.captureConversation(DEMO_EVENT_ID, {
+      name: "Lena",
+      note: DEMO_STORY.note,
+      connectionStatus: "LinkedIn",
+    });
+
+    render(<DemoAfter />);
+    expect(screen.getByText(/Not recorded \(never guessed\)/i)).toBeTruthy();
+    expect(screen.getByText("No explicit commitment recorded.")).toBeTruthy();
+
+    // Dismiss the first suggestion (Shared interest) and keep the follow-up reason approved
+    const dismissButtons = screen.getAllByRole("button", { name: "Dismiss" });
+    fireEvent.click(dismissButtons[0]!);
+    fireEvent.click(screen.getByRole("button", { name: /Save to Lena’s memory & continue/i }));
+    expect(navigate).toHaveBeenCalledWith({ to: "/demo/decision" });
+
+    const lenaAfterMemory = read().people?.[0];
+    expect(lenaAfterMemory?.role).toBe("Fintech product");
+    expect(lenaAfterMemory?.company).toBeNull();
+    expect(lenaAfterMemory?.memory.find((m: { category: string }) => m.category === "interest")?.decision).toBe("rejected");
+    expect(lenaAfterMemory?.memory.find((m: { category: string }) => m.category === "reason")?.decision).toBe("approved");
+
+    cleanup();
+    render(<DemoDecision />);
+    fireEvent.click(screen.getByRole("button", { name: "Yes, I’d like to follow up" }));
+
+    cleanup();
+    render(<DemoFollowUp />);
+    expect(screen.getByText(/Grounded in Maya’s approved reason/i)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(/Draft — review before sending/i), {
+      target: { value: "Hi Lena — edited follow-up draft from Maya." },
+    });
+
+    cleanup();
+    navigate.mockClear();
+    render(<DemoEnd />);
+    fireEvent.click(screen.getByRole("button", { name: "Explore Nudge" }));
+    expect(navigate).toHaveBeenCalledWith({ to: "/conversations", search: {} });
+
+    const finalDemo = read();
+    expect(finalDemo.demoJourney.mode).toBe("explore");
+    expect(finalDemo.people?.[0]?.followUp).toMatchObject({
+      status: "draft_ready",
+      draft: "Hi Lena — edited follow-up draft from Maya.",
+    });
+    expect(localStorage.getItem("nudge.v1")).toBe(original);
   });
 });

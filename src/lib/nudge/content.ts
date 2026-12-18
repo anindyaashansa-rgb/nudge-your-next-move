@@ -69,13 +69,11 @@ export const FEELINGS = [
   "I am fine, but want better quality conversations",
 ];
 export const CHALLENGES = [
-  "Knowing who to approach",
   "Starting a conversation",
   "Joining an existing group",
   "Keeping the conversation going",
-  "Navigating the event on my own",
-  "Ending conversations naturally",
-  "Following up afterward",
+  "Remembering details after we meet",
+  "Following up and staying in touch",
   "Something else",
 ];
 
@@ -86,7 +84,10 @@ const CHALLENGE_SHORT: Record<string, string> = {
   "Keeping the conversation going": "Keeping conversations going",
   "Navigating the event on my own": "Navigating events solo",
   "Ending conversations naturally": "Ending conversations",
+  "Remembering details after we meet": "Remembering details",
   "Following up afterward": "Following up",
+  "Following up and staying in touch": "Following up & staying in touch",
+  "Keeping connections alive over time": "Keeping connections alive",
 };
 /** Display-only label; stored challenge values stay unchanged. */
 export function challengeDisplay(challenge: string): string {
@@ -168,11 +169,105 @@ const STAGE_PHRASE: Record<string, string> = {
 export function fallbackIntros(p: Partial<Profile>): string[] {
   const field = industryShort(p.industry).toLowerCase();
   const base = p.stage ? (STAGE_PHRASE[p.stage] ?? "I'm here to meet people") : "I'm here to meet people";
+  const specialty = (p.specialty || p.exploring)?.trim();
+  const city = p.location?.split(",")[0]?.trim();
+
+  if (!specialty && !city) {
+    return [
+      `${base} around ${field}, and I've been getting more interested in where it's heading.`,
+      `I'm still getting to know the ${field} scene here, so I'm mostly here to listen and learn.`,
+      `${base}. ${field.charAt(0).toUpperCase() + field.slice(1)} is where most of my curiosity is right now.`,
+    ];
+  }
+
+  const place = city ? ` here in ${city}` : " here";
   return [
-    `${base} around ${field}, and I've been getting more interested in where it's heading.`,
-    `I'm still getting to know the ${field} scene here, so I'm mostly here to listen and learn.`,
-    `${base}. ${field.charAt(0).toUpperCase() + field.slice(1)} is where most of my curiosity is right now.`,
+    `${base} in ${field}${specialty ? `, focused on ${specialty}` : ""}${city ? `. Still getting to know the community in ${city}` : ""}.`,
+    `I'm getting to know the ${specialty || field} scene${place}, mostly curious to hear what people are working on.`,
+    `${base}. Right now most of my focus is around ${specialty || field}.`,
   ];
+}
+
+function conversationalPhrase(topic: string): string {
+  const trimmed = topic.trim();
+  if (!trimmed) return "";
+  const firstWord = trimmed.split(/\s+/)[0] ?? "";
+  // Preserve acronyms and CamelCase terms like AI, UX, PM, PSD3, FinTech
+  if (/^[A-Z0-9]{2,}$/.test(firstWord) || /[a-z][A-Z]/.test(firstWord)) return trimmed;
+  return trimmed.charAt(0).toLowerCase() + trimmed.slice(1);
+}
+
+type AgendaTalk = {
+  title: string;
+  speakerFull?: string | undefined;
+  speakerFirst?: string | undefined;
+  detail?: string | undefined;
+};
+
+function extractAgendaHighlights(sourceText?: string): {
+  talks: AgendaTalk[];
+  hasTopicTables: boolean;
+  hasCoffeeArea: boolean;
+} {
+  if (!sourceText?.trim()) return { talks: [], hasTopicTables: false, hasCoffeeArea: false };
+  const lines = sourceText
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^[\s•*-]+/, "").trim())
+    .filter(Boolean);
+
+  const skipTitle = /^(?:registration|check-in|doors\s+open|welcome|opening\s+remarks|audience\s+q&a|live\s+audience\s+q&a|q&a|open\s+networking|networking|break|coffee\s+break)\b/i;
+  const timeLine = /^(\d{1,2}:\d{2}(?:\s*[–—-]\s*\d{1,2}:\d{2})?)\s+(.+)$/;
+  const talks: AgendaTalk[] = [];
+
+  for (let i = 0; i < lines.length && talks.length < 3; i++) {
+    const line = lines[i]!;
+    const match = timeLine.exec(line);
+    if (!match?.[2]) continue;
+    const rest = match[2].trim();
+    if (skipTitle.test(rest)) continue;
+
+    // Pattern A: "Talk Title — Speaker Name, Role, Company (optional detail)"
+    const dashSplit = rest.split(/\s+[—–-]\s+/);
+    if (dashSplit.length >= 2 && dashSplit[0] && dashSplit[1]) {
+      const title = dashSplit[0].trim();
+      const speakerAndDetail = dashSplit.slice(1).join(" — ").trim();
+      const parenMatch = /\(([^()]{8,220})\)\s*$/.exec(speakerAndDetail);
+      const detail = parenMatch?.[1]?.trim();
+      const speakerPart = (parenMatch ? speakerAndDetail.slice(0, parenMatch.index) : speakerAndDetail).trim();
+      const speakerFull = speakerPart.split(",")[0]?.trim();
+      const speakerFirst = speakerFull?.split(/\s+/)[0];
+      talks.push({
+        title,
+        ...(speakerFull ? { speakerFull } : {}),
+        ...(speakerFirst ? { speakerFirst } : {}),
+        ...(detail ? { detail } : {}),
+      });
+      continue;
+    }
+
+    // Pattern B: Two-line agenda ("18:10–18:40 Talk Title" followed by "Speaker Name, Role, Company")
+    const nextLine = lines[i + 1];
+    if (nextLine && !timeLine.test(nextLine) && !/^(?:topics?|agenda|where|when|language)\s*:/i.test(nextLine) && nextLine.includes(",")) {
+      const speakerFull = nextLine.split(",")[0]?.trim();
+      const speakerFirst = speakerFull?.split(/\s+/)[0];
+      const thirdLine = lines[i + 2];
+      const topicLine = thirdLine ? /^topics?\s*:\s*(.+)$/i.exec(thirdLine)?.[1]?.trim() : undefined;
+      talks.push({
+        title: rest,
+        ...(speakerFull ? { speakerFull } : {}),
+        ...(speakerFirst ? { speakerFirst } : {}),
+        ...(topicLine ? { detail: topicLine } : {}),
+      });
+    } else {
+      talks.push({ title: rest });
+    }
+  }
+
+  return {
+    talks,
+    hasTopicTables: /\btopic\s+tables?\b/i.test(sourceText),
+    hasCoffeeArea: /\b(?:coffee\s+bar|caf[eé]\s+lounge|welcome\s+coffee|welcome\s+drinks)\b/i.test(sourceText),
+  };
 }
 
 const OPENERS: Record<string, string[]> = {
@@ -235,35 +330,152 @@ export function aimForIntention(intention: string | undefined, industry?: string
   return template.replace("{field}", field);
 }
 
-export function fallbackPrep(p: Profile | null, eventType: string, event?: { topic?: string | undefined; networkingText?: string | undefined; venue?: string | undefined; eventGoal?: string | undefined }): Prep {
+export function fallbackPrep(
+  p: Profile | null,
+  eventType: string,
+  event?: {
+    name?: string | undefined;
+    topic?: string | undefined;
+    networkingText?: string | undefined;
+    venue?: string | undefined;
+    eventGoal?: string | undefined;
+    sourceText?: string | undefined;
+  },
+): Prep {
   const anchors = p?.intro ? [p.intro, ...fallbackIntros(p ?? {}).slice(0, 2)] : fallbackIntros(p ?? {});
   const field = industryShort(p?.industry).toLowerCase();
-  const knowBefore = [
-    event?.topic,
-    event?.networkingText ? `Networking from ${event.networkingText}` : "",
-  ].filter((x): x is string => !!x).slice(0, 3);
+  const specialty = (p?.specialty || p?.exploring)?.trim();
+  const topics = (event?.topic ?? "")
+    .split(/\s*[;,|]\s*/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+  const primaryTopic = topics[0];
+  const secondaryTopic = topics[1];
+  const { talks, hasTopicTables, hasCoffeeArea } = extractAgendaHighlights(event?.sourceText);
+
+  const primaryPhrase = primaryTopic ? conversationalPhrase(primaryTopic) : "";
+  const secondaryPhrase = secondaryTopic ? conversationalPhrase(secondaryTopic) : "";
+
+  // 1. Openers: natural spoken lines, zero em-dashes, < 20 words
+  const baseOpeners = OPENERS[eventType] ?? DEFAULT_OPENERS;
+  const openers =
+    primaryPhrase || talks.length > 0
+      ? [
+          primaryPhrase
+            ? `What brought you out? More the ${primaryPhrase} side, or ${secondaryPhrase || "meeting people"}?`
+            : baseOpeners[0]!,
+          talks[0]
+            ? "Which talk caught your eye when you signed up?"
+            : baseOpeners[1]!,
+          hasTopicTables
+            ? "Are you checking out one of the topic tables, or just seeing who’s around?"
+            : baseOpeners[2]!,
+        ]
+      : baseOpeners;
+
+  // 2. Know before you go: readable conversation fuel, zero em-dashes
+  const knowBefore: string[] = [];
+  for (const talk of talks.slice(0, 2)) {
+    const who = talk.speakerFull ? `${talk.speakerFull}: ` : "";
+    const detail = talk.detail ? ` (${talk.detail})` : "";
+    knowBefore.push(`${who}“${talk.title}”${detail}`);
+  }
+  if (hasTopicTables) {
+    knowBefore.push("Networking includes optional topic tables, so it’s easy to join a conversation even if you arrive solo.");
+  } else if (event?.networkingText) {
+    knowBefore.push(`Open networking runs ${event.networkingText}. Pick one point from the talks to ask someone about afterward.`);
+  }
+  if (knowBefore.length < 3 && topics.length > 0 && talks.length === 0) {
+    knowBefore.unshift(`Main themes: ${topics.join(", ")}.`);
+  }
+
+  // 3. Two questions to have ready (< 20 words each)
+  const attendeeQuestion = primaryPhrase
+    ? `Are you working around ${primaryPhrase} right now, or mostly exploring where it’s heading?`
+    : "What did you think of the last session?";
+  const firstSpeaker = talks[0]?.speakerFirst;
+  const secondIsSpeaker = Boolean(firstSpeaker);
+  const secondQuestion = firstSpeaker
+    ? `${firstSpeaker}, what was the hardest trade-off you ran into in practice with that approach?`
+    : `Are you working with ${field} already, or mostly exploring it?`;
+
+  // 4. First move tailored to Onboarding Q4 primary challenge + room setup (zero em-dashes)
+  const primaryChallenge = p?.challenges?.[0];
+  let firstMove =
+    "Look for a small group with space for one more person. Listen for a moment, then step in during a natural pause.";
+  let firstMoveWords = "Mind if I join?";
+
+  if (primaryChallenge === "Starting a conversation") {
+    firstMove = hasCoffeeArea
+      ? "Start near the coffee area or open seats before the talks begin. Waiting in line makes a quick hello feel completely natural."
+      : "Stand near the drinks area or an open seat where others arrive solo, and say hello before groups settle in.";
+    firstMoveWords = "Is this your first time at one of these, or do you come often?";
+  } else if (primaryChallenge === "Joining an existing group") {
+    firstMove = hasTopicTables
+      ? "Head over to one of the topic tables once networking opens. They’re set up specifically for people joining on their own."
+      : "Look for a group of three standing with an open gap rather than a tight pair, then step in during a pause.";
+    firstMoveWords = hasTopicTables ? "Mind if I join this table?" : "Mind if I join?";
+  } else if (primaryChallenge === "Keeping the conversation going") {
+    firstMove =
+      "Once you’ve said hello, ask what kind of problem has been taking most of their focus lately. People relax when talking about real work.";
+    firstMoveWords = "What kind of problems have been taking most of your focus lately?";
+  } else if (
+    primaryChallenge === "Remembering details after we meet" ||
+    primaryChallenge === "Following up and staying in touch"
+  ) {
+    firstMove =
+      "Focus on one unhurried conversation instead of rushing around the room. Right after you wrap up, take 15 seconds to jot down what mattered.";
+    firstMoveWords = "I really enjoyed chatting. Shall we connect on LinkedIn?";
+  } else if (hasTopicTables) {
+    firstMove =
+      "Start near one of the topic tables or the coffee area, where joining a conversation feels effortless.";
+    firstMoveWords = "Mind if I join?";
+  }
+
+  // 5. Deeper 3-minute prep grounded in user specialty + event themes/speakers (zero em-dashes)
+  const focusLabel = specialty ? `${field} (${specialty})` : field;
+  const secondSpeaker = talks[1]?.speakerFirst;
+  const extraSpeakerQuestions = [
+    ...(secondSpeaker
+      ? [`${secondSpeaker}, how does your team decide when a guardrail is strict enough in production?`]
+      : []),
+    ...(firstSpeaker
+      ? [`${firstSpeaker}, what surprised you most once real customers started using it?`]
+      : []),
+  ].slice(0, 2);
+
   return {
     anchors,
-    openers: OPENERS[eventType] ?? DEFAULT_OPENERS,
-    keepGoing: ["What did you think of the last session?", `Are you working with ${field} already, or mostly exploring it?`],
+    openers,
+    keepGoing: [attendeeQuestion, secondQuestion],
     exit: "Really nice meeting you. I'm going to grab a drink, but let's connect on LinkedIn.",
     reality:
       "Most people here feel slightly awkward too. You don't need to impress anyone, just be curious.",
     goalTonight: aimForIntention(event?.eventGoal, p?.industry),
-    secondIsSpeaker: false,
-    startTip: "Start with the shared context — the session, the venue, what's happening around you — rather than introducing yourself straight away.",
-    firstMove: "Look for a small group with space for another person. Listen for a moment, then join when there's a natural pause.",
-    firstMoveWords: "Mind if I join?",
-    knowBefore,
+    secondIsSpeaker,
+    startTip:
+      "Start with something you both share right now, like the talk, the room, or the coffee line, before introducing yourself.",
+    firstMove,
+    firstMoveWords,
+    knowBefore: knowBefore.slice(0, 3),
     deeper: {
-      angle: `Your interest in ${field} gives you an easy way into conversations about where it's heading.`,
-      listenFor: "Listen for one concrete example or a surprising claim. That gives you something specific to ask about later.",
-      whoToLookFor: "Look for someone who asked a practical question, or someone standing on their own like you.",
-      speakerQuestions: [],
-      speakerListen: "",
+      angle: primaryPhrase
+        ? `Your background in ${focusLabel} connects naturally to ${primaryPhrase}. Share one practical observation from your work instead of a full bio.`
+        : `Your interest in ${focusLabel} gives you an easy way into conversations about where things are heading.`,
+      listenFor: talks[0]?.detail
+        ? `Listen for one real trade-off around ${talks[0].detail.slice(0, 120)}. It gives you an easy question to bring up during networking.`
+        : primaryPhrase
+          ? `Listen for one concrete trade-off or example in ${primaryPhrase} that you can ask someone’s take on afterward.`
+          : "Listen for one concrete example or a surprising point. That gives you something specific to ask about later.",
+      whoToLookFor: hasTopicTables
+        ? `Look for someone lingering near the ${primaryPhrase || "topic"} table or coffee area right after Q&A.`
+        : "Look for someone who asked a practical question, or someone standing on their own between sessions.",
+      speakerQuestions: extraSpeakerQuestions,
+      speakerListen: talks[0] ? `One concrete lesson from “${talks[0].title}” you want to compare with your own experience.` : "",
       exitLine: "Really nice talking. I'm going to look around a bit before the next session.",
-      whenToConnect: "Connect when there's a clear reason to continue the conversation later, not just because you met.",
-      success: "A good night could simply be one useful conversation and one new idea you want to follow up on.",
+      whenToConnect:
+        "Connect when there’s a real reason to continue the conversation later, then jot a quick note in People while it’s fresh.",
+      success: "One real conversation and one person worth following up with is a genuinely good event.",
     },
   };
 }

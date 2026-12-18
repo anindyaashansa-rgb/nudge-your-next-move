@@ -119,3 +119,60 @@ export function screenshotError(file: { type: string; size: number }) {
   if (file.size > 5 * 1024 * 1024) return "Choose a screenshot smaller than 5 MB.";
   return null;
 }
+
+/**
+ * Strictly literal local fallback when cloud AI extraction is unconfigured or unreachable.
+ * Pulls only explicitly labeled lines from pasted text and never guesses or invents missing facts.
+ */
+export function localExtractEventFacts(rawText: string): EventFacts {
+  const facts: EventFacts = { ...EMPTY_EVENT };
+  const lines = rawText
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^[\s•*-]+/, "").trim())
+    .filter((line) => line.length > 0 && !/^https?:\/\/\S+$/i.test(line));
+
+  const metadataLineIndexes = new Set<number>();
+  const patterns: { key: keyof EventFacts; regex: RegExp }[] = [
+    { key: "name", regex: /^(?:event(?:\s+title|\s+name)?|title)\s*:\s*(.+)$/i },
+    { key: "dateText", regex: /^(?:when|date(?:\s*(?:&|\/|and)\s*time)?)\s*:\s*(.+)$/i },
+    { key: "venue", regex: /^(?:where|venue|location|address)\s*:\s*(.+)$/i },
+    { key: "topic", regex: /^(?:topics?|theme)\s*:\s*(.+)$/i },
+    { key: "language", regex: /^(?:event\s+language|language)\s*:\s*(.+)$/i },
+    { key: "networkingText", regex: /^networking(?:\s+from)?\s*:\s*(.+)$/i },
+    { key: "registrationText", regex: /^(?:registration|check-in|doors\s+open)\s*:\s*(.+)$/i },
+  ];
+
+  lines.forEach((line, idx) => {
+    for (const { key, regex } of patterns) {
+      const match = regex.exec(line);
+      if (match?.[1]) {
+        metadataLineIndexes.add(idx);
+        if (!facts[key]) facts[key] = match[1].trim().slice(0, 300);
+        return;
+      }
+    }
+  });
+
+  if (!facts.dateText) {
+    const datedIdx = lines.findIndex(
+      (line, idx) => !metadataLineIndexes.has(idx) && line.length <= 120 && Boolean(timingFromText(line).startDateTime),
+    );
+    if (datedIdx >= 0 && lines[datedIdx]) {
+      metadataLineIndexes.add(datedIdx);
+      facts.dateText = lines[datedIdx].slice(0, 300);
+    }
+  }
+
+  if (!facts.name) {
+    const titleIdx = lines.findIndex((line, idx) => !metadataLineIndexes.has(idx) && line.length <= 140);
+    if (titleIdx >= 0 && lines[titleIdx]) {
+      facts.name = lines[titleIdx].slice(0, 300);
+    }
+  }
+
+  if (facts.dateText) {
+    Object.assign(facts, timingFromText(facts.dateText));
+  }
+
+  return facts;
+}

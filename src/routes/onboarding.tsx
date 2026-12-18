@@ -43,6 +43,7 @@ function Onboarding() {
   const [cityQuery, setCityQuery] = useState("");
   const [location, setLocation] = useState<string | null>(null);
   const [tenure, setTenure] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState("");
   useEffect(() => {
     if (!hydrated || (!isDemo && !edit) || !profile || initialized.current) return;
     initialized.current = true;
@@ -260,13 +261,29 @@ function Onboarding() {
             )}
             <div className="flex-1" />
             <div className="sticky bottom-0 -mx-5 mt-6 bg-gradient-to-t from-background via-background to-transparent px-5 pb-2 pt-4">
+              {saveError && <p role="alert" className="mb-3 text-center text-sm text-muted-foreground">{saveError}</p>}
               <PrimaryButton disabled={!location} onClick={() => {
                 if (!location) return;
-                actions.setProfile({ ...p, location, placeTenure: tenure } as Profile);
+                if (!actions.setProfile({ ...p, location, placeTenure: tenure } as Profile)) {
+                  setSaveError("Couldn’t save on this device. Please try again.");
+                  return;
+                }
+                setSaveError("");
                 if (edit) void nav({ to: "/profile" });
                 else if (isDemo) void nav({ to: "/demo/event" });
                 else void nav({ to: "/events/new" });
               }}>{edit ? "Save profile" : isDemo ? "Continue to Maya’s event" : "Add my first event"}</PrimaryButton>
+              {!edit && !isDemo && (
+                <GhostButton disabled={!location} className="mt-2.5" onClick={() => {
+                  if (!location) return;
+                  if (!actions.setProfile({ ...p, location, placeTenure: tenure } as Profile)) {
+                    setSaveError("Couldn’t save on this device. Please try again.");
+                    return;
+                  }
+                  setSaveError("");
+                  void nav({ to: "/conversations", search: {} });
+                }}>Record someone I already met</GhostButton>
+              )}
               {location && <button type="button" onClick={() => setStep(0)} className="mx-auto mt-2 block px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground">Edit answers</button>}
             </div>
           </>

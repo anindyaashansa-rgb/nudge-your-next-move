@@ -5,12 +5,14 @@ import { createLovableAiGatewayRunIdFetch } from "./gateway-run-id";
 import { eventExtractionSchema } from "./event-input";
 import { ROOM_OUTPUT_SCHEMA, ROOM_PROMPT } from "./room-content";
 import { AFTER_REVIEW_SCHEMA, AFTER_DRAFT_SCHEMA, AFTER_REVIEW_PROMPT, AFTER_DRAFT_PROMPT } from "./after-content";
+import { MEMORY_PROMPT, MEMORY_SCHEMA } from "./relationship-memory";
 
 const GUARD = `You write for Nudge, a calm networking companion for international students and people new to a country.
-Rules: warm, grounded, humble, human, calm. No pickup-artist or manipulation tactics, no aggressive sales networking, never "fake confidence" or "dominate". Frame networking as mutual curiosity. Every phrase under 20 words. Simple natural English for non-native speakers. No emojis.`;
+Rules: warm, grounded, humble, human, calm. No pickup-artist or manipulation tactics, no aggressive sales networking, never "fake confidence" or "dominate". Frame networking as mutual curiosity. Every phrase under 20 words. Simple natural spoken English for non-native speakers. Never use em-dashes (—) or double dashes (--); write normal conversational sentences with periods and commas. No emojis.`;
 
 const strList = { type: "array", items: { type: "string" } };
 const SCHEMAS: Record<string, object> = {
+  memory: MEMORY_SCHEMA,
   review: AFTER_REVIEW_SCHEMA,
   followup: AFTER_DRAFT_SCHEMA,
   intros: { type: "object", properties: { items: strList }, required: ["items"], additionalProperties: false },
@@ -52,6 +54,7 @@ const SCHEMAS: Record<string, object> = {
 };
 
 const PROMPTS: Record<string, string> = {
+  memory: MEMORY_PROMPT,
   review: AFTER_REVIEW_PROMPT,
   followup: AFTER_DRAFT_PROMPT,
   intros: "Write exactly 3 short, natural one-sentence self-introductions (answer to 'What do you do?') for this person. Not a job pitch.",
@@ -64,12 +67,19 @@ const PROMPTS: Record<string, string> = {
 
 export const aiGenerate = createServerFn({ method: "POST" })
   .inputValidator(
-    z.object({ kind: z.enum(["intros", "parse", "prep", "nudge", "review", "followup"]), context: z.string().max(12000), image: z.string().max(7100000).regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/).optional() }),
+    z.object({ kind: z.enum(["intros", "parse", "prep", "nudge", "review", "followup", "memory"]), context: z.string().max(12000), image: z.string().max(7100000).regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/).optional() }),
   )
   .handler(async ({ data }) => {
-    const after = data.kind === "review" || data.kind === "followup";
+    const after = data.kind === "review" || data.kind === "followup" || data.kind === "memory";
     const key = process.env["LOVABLE_API_KEY"];
-    if (!key) return { ok: false as const, error: after ? "Nudge AI is not configured yet." : "Event extraction is not configured yet.", retryable: false };
+    if (!key) {
+      const msg = after
+        ? "Nudge AI is not configured yet."
+        : data.kind === "nudge"
+          ? "Live coaching AI is not configured yet."
+          : "Event extraction is not configured yet.";
+      return { ok: false as const, error: msg, retryable: false };
+    }
     if (data.image && data.kind !== "parse") return { ok: false as const, error: "Images are only supported for event extraction." };
     try {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

@@ -1,5 +1,5 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { CalendarDays, Check, ClipboardList, Compass, Copy, NotebookPen, UserCircle } from "lucide-react";
+import { CalendarDays, Check, Copy, MessageSquare, UserCircle, Users } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { actions, useNudge } from "@/lib/nudge/store";
@@ -34,14 +34,13 @@ export function ProfileLink() {
 export function BottomNav() {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const items = [
-    { to: "/", label: "Events", icon: CalendarDays, match: (p: string) => p === "/" },
-    { to: "/prep", label: "Prep", icon: ClipboardList, match: (p: string) => p.startsWith("/prep") },
-    { to: "/room", label: "Nudge", icon: Compass, match: (p: string) => p.startsWith("/room") },
-    { to: "/conversations", label: "Conversations", icon: NotebookPen, match: (p: string) => p.startsWith("/conversations") },
+    { to: "/conversations", label: "People", icon: Users, match: (p: string) => p.startsWith("/conversations") || p.startsWith("/people") },
+    { to: "/follow-ups", label: "Follow-ups", icon: MessageSquare, match: (p: string) => p.startsWith("/follow-ups") },
+    { to: "/", label: "Events", icon: CalendarDays, match: (p: string) => p === "/" || p.startsWith("/events") || p.startsWith("/prep") || p.startsWith("/room") },
   ] as const;
   return (
     <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background/90 backdrop-blur">
-      <div className="mx-auto grid max-w-md grid-cols-4 px-2 pb-[env(safe-area-inset-bottom)]">
+      <div className="mx-auto grid max-w-md grid-cols-3 px-2 pb-[env(safe-area-inset-bottom)]">
         {items.map((it) => {
           const active = it.match(path);
           return (

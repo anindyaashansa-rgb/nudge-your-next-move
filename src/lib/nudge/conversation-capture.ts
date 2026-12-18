@@ -16,5 +16,5 @@ export function conversationGroups(events: NudgeEvent[], eventId?: string) {
 }
 
 export function connectionLabel(status: ConnectionStatus | null): string | null {
-  return status === "LinkedIn" ? "LinkedIn connected" : status === "Other" ? "Connected elsewhere" : status === "Not yet" ? "Not yet connected" : null;
+  return status === "LinkedIn" ? "Connected on LinkedIn" : status === "Other" ? "Email / message exchanged" : status === "Not yet" ? "Not yet connected" : null;
 }

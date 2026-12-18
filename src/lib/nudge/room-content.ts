@@ -1,23 +1,29 @@
 import { z } from "zod";
+import { fallbackPrep } from "./content";
 import type { NudgeEvent, Profile } from "./types";
 
 export const ROOM_SITUATIONS = [
-  { id: "arrived", label: "I just arrived" },
-  { id: "approach", label: "I’m not sure who to approach" },
+  { id: "arrived", label: "I just arrived or I’m on my own" },
   { id: "groups", label: "Everyone’s already in groups" },
-  { id: "start", label: "I don’t know how to start" },
-  { id: "alone", label: "I’m on my own during a break" },
+  { id: "start", label: "I’m not sure how to start a conversation" },
   { id: "stalled", label: "I don’t know what to say next" },
-  { id: "leave", label: "I want to wrap up naturally" },
-  { id: "touch", label: "I want to stay in touch" },
+  { id: "touch", label: "I want to wrap up or stay in touch" },
   { id: "other", label: "Something else" },
+] as const;
+export const INTERNAL_SITUATIONS = [
+  { id: "approach", label: "I’m not sure who to approach" },
+  { id: "alone", label: "I’m on my own during a break" },
+  { id: "leave", label: "I want to wrap up naturally" },
 ] as const;
 export const CONTEXTUAL_SITUATIONS = [
   { id: "language", label: "People around me are speaking another language" },
   { id: "speaker", label: "I want to speak to a speaker" },
 ] as const;
-export type RoomSituation = typeof ROOM_SITUATIONS[number]["id"] | typeof CONTEXTUAL_SITUATIONS[number]["id"];
-const ALL_SITUATIONS = [...ROOM_SITUATIONS, ...CONTEXTUAL_SITUATIONS];
+export type RoomSituation =
+  | typeof ROOM_SITUATIONS[number]["id"]
+  | typeof INTERNAL_SITUATIONS[number]["id"]
+  | typeof CONTEXTUAL_SITUATIONS[number]["id"];
+const ALL_SITUATIONS = [...ROOM_SITUATIONS, ...INTERNAL_SITUATIONS, ...CONTEXTUAL_SITUATIONS];
 export const BREAK_TITLE = "Take a moment";
 export const BREAK_MESSAGE = "Find somewhere comfortable, check the agenda, get some water, or step outside if you’d like. Come back when you want another nudge.";
 export const SAFETY_MESSAGE = "Your safety comes first. Move away from the situation if you can, contact event staff or someone you trust, and seek local emergency help if you are in immediate danger.";
@@ -73,10 +79,17 @@ export const ROOM_OUTPUT_SCHEMA = {
 type Strategy = { moves: [string, string]; smaller: [string, string]; cue: string; example: string | null; forNow: string };
 const STRATEGIES: Record<RoomSituation, Strategy> = {
   arrived: {
-    moves: ["Find where you can settle your belongings, then check the agenda or room signs before deciding where to go.", "If there’s a registration desk or host nearby, ask where to head first."],
-    smaller: ["Stay near the entrance for a moment and look for the agenda or room signs. No conversation needed.", "Choose one place to settle for now. You don’t need to move toward anyone."],
-    cue: "Start with a practical question about the event only if you need help finding your way.",
-    example: "Hi — where should I head first?", forNow: "Getting your bearings is enough; conversation can wait.",
+    moves: [
+      "Find where you can settle your belongings, check the agenda or room signs, and take a moment before deciding where to go.",
+      "If you want company during a break, head toward refreshments and look for a natural pause beside someone between conversations.",
+    ],
+    smaller: [
+      "Stay near the entrance or get some water on your own, and notice the room without trying to start a conversation.",
+      "Choose one comfortable spot to settle for now. You don’t need to move toward anyone.",
+    ],
+    cue: "Spending a moment on your own to get your bearings is completely normal.",
+    example: "Do you know what’s coming up next?",
+    forNow: "Getting comfortable in the space is enough; conversation can wait.",
   },
   groups: {
     moves: ["Look for a pair or small group with space for another person. Listen briefly, then move closer when there’s a natural pause.", "Instead of joining a group, look near refreshments for someone temporarily between conversations, if you notice anyone there."],
@@ -97,10 +110,17 @@ const STRATEGIES: Record<RoomSituation, Strategy> = {
     example: "What brought you here?", forNow: "You’re choosing an opening, not deciding who someone is.",
   },
   start: {
-    moves: ["Use something you both share at the event to open with a short question when there’s a natural pause.", "If you’re beside someone at an event display, ask a practical question about what you’re both looking at."],
-    smaller: ["Stand nearby without entering the circle and listen for a moment. You don’t need to say anything.", "Notice one open gap from where you are. Joining can wait."],
-    cue: "Start with the shared moment rather than preparing an introduction.",
-    example: "What brought you here?", forNow: "An opening is enough; you don’t need to plan their reply.",
+    moves: [
+      "Look for someone standing separately or beside refreshments, and open with a short question about the event you both share.",
+      "If someone asked a question during a session or is checking the agenda nearby, use that shared topic as your opening.",
+    ],
+    smaller: [
+      "Notice one person or open pair you could approach when a pause appears. You don’t need to move or speak yet.",
+      "Pick one event topic you’re genuinely curious about. Joining can wait until you’re ready.",
+    ],
+    cue: "Choose an easy situational opening rather than preparing a formal introduction.",
+    example: "What brought you here?",
+    forNow: "An opening question is enough; you don’t need to plan the whole chat.",
   },
   stalled: {
     moves: ["Pick up one thing they already mentioned and ask a short follow-up about it.", "If the earlier topic feels finished, use the event as shared context and ask what brought them here."],
@@ -112,19 +132,26 @@ const STRATEGIES: Record<RoomSituation, Strategy> = {
     moves: ["Wait for a pause, acknowledge the conversation, and signal that you’re moving on without inventing a reason.", "At the next pause, thank them for talking and close the conversation directly; you don’t owe an explanation."],
     smaller: ["Notice the next natural pause and decide how you want to close. You don’t need to interrupt.", "Decide that you’re ready to leave. You can wait for a pause before saying anything."],
     cue: "Acknowledge the conversation and simply signal that you’re heading off.",
-    example: "Nice talking with you — I’m going to look around a bit.", forNow: "You can end a conversation without making an excuse or promising to connect.",
+    example: "Nice talking with you, I’m going to look around a bit.", forNow: "You can end a conversation without making an excuse or promising to connect.",
   },
   language: {
     moves: ["Start with a simple greeting and ask which language they’d prefer before continuing.", "If you’ve already started talking, pause briefly and check whether the language you’re using works for them."],
     smaller: ["Choose a short language check before approaching. You don’t need to plan the rest of the conversation.", "Pause for a moment. You don’t need to guess anyone’s language preference."],
     cue: "Check their preference directly rather than inferring it from appearance or the event location.",
-    example: "Hi — English okay?", forNow: "You only need to agree on a language, not prove your ability.",
+    example: "Hi, is English okay?", forNow: "You only need to agree on a language, not prove your ability.",
   },
   touch: {
-    moves: ["If there’s something you both want to continue discussing, ask whether they’d like to stay in touch.", "Mention the shared topic you’d like to return to and ask which way of keeping in touch works for them."],
-    smaller: ["Think of the shared topic you might want to continue later. You don’t need to ask for contact details yet.", "Decide whether you actually want to continue this conversation later. No commitment needed."],
-    cue: "Use a genuine reason to continue, and leave them room to decline.",
-    example: "Would you like to keep talking about this another time?", forNow: "You don’t need to exchange details just because you met.",
+    moves: [
+      "If there’s a genuine thread you’d like to continue, mention it at the next pause and ask whether they’d like to connect.",
+      "If you’re ready to move on without exchanging details, thank them warmly at a pause and signal that you’re heading off.",
+    ],
+    smaller: [
+      "Decide whether there’s something real you want to continue later, or if a simple thank-you is enough.",
+      "Wait for the next natural pause before closing. You don’t need an excuse or a promise to connect.",
+    ],
+    cue: "Connect when there’s a real reason to continue, or close warmly with no pressure.",
+    example: "I really enjoyed talking about this, would you like to connect on LinkedIn?",
+    forNow: "You never have to collect contact details just because you spoke.",
   },
   speaker: {
     moves: ["If a speaker is available and not occupied, wait for a natural opening to ask about something from their session.", "If there’s an announced Q&A, keep your question for that opening rather than approaching privately."],
@@ -150,6 +177,71 @@ export function roomFallback(situation: RoomSituation, level = 0, strategy = 0):
     example: small > 0 || situation === "arrived" && strategy === 0 ? null : s.example,
     forNow: small > 0 ? "That’s enough for now; decide whether to do more afterward." : s.forNow,
   };
+}
+
+function shortTopicPhrase(topic: string): string {
+  const trimmed = topic.trim();
+  if (!trimmed) return "";
+  const firstWord = trimmed.split(/\s+/)[0] ?? "";
+  if (/^[A-Z0-9]{2,}$/.test(firstWord) || /[a-z][A-Z]/.test(firstWord)) return trimmed;
+  return trimmed.charAt(0).toLowerCase() + trimmed.slice(1);
+}
+
+/** Enriches level-0 built-in room nudges with confirmed event context from Prep, validated strictly against roomNudgeSchema. */
+export function eventGroundedRoomFallback(
+  event: NudgeEvent,
+  profile: Profile | null,
+  situation: RoomSituation,
+  level = 0,
+  strategy = 0,
+): RoomNudge {
+  const base = roomFallback(situation, level, strategy);
+  if (level > 0 || event.isSample) return base;
+
+  const freshPrep = fallbackPrep(profile, event.type, event);
+  const hasTopicTables = Boolean(event.sourceText && /\btopic\s+tables?\b/i.test(event.sourceText));
+  const topics = (event.topic ?? "").split(/\s*[;,|]\s*/).map((t) => t.trim()).filter(Boolean);
+  const primary = topics[0] ? shortTopicPhrase(topics[0]) : "";
+  const secondary = topics[1] ? shortTopicPhrase(topics[1]) : "";
+
+  let candidate: RoomNudge = base;
+
+  if (situation === "speaker" && freshPrep.secondIsSpeaker && freshPrep.keepGoing[1]) {
+    candidate = {
+      ...base,
+      cue: "Ask about one concrete trade-off from their talk rather than broad career advice.",
+      example: freshPrep.keepGoing[1],
+    };
+  } else if ((situation === "start" || situation === "approach") && primary) {
+    const singleSentenceOpener =
+      strategy % 2 === 0
+        ? `What brought you out tonight, mostly the ${primary} side or ${secondary || "meeting people"}?`
+        : (freshPrep.openers[1] ?? base.example);
+    candidate = {
+      ...base,
+      example: singleSentenceOpener,
+    };
+  } else if (situation === "groups" && hasTopicTables && strategy % 2 === 0) {
+    candidate = {
+      ...base,
+      nextMove: "Head over to one of the topic tables, or look for a small group with an open gap and step in during a pause.",
+      example: "Mind if I join this table?",
+    };
+  } else if (situation === "stalled" && strategy % 2 === 1 && primary) {
+    candidate = {
+      ...base,
+      example: `Are you working around ${primary} right now, or mostly exploring where it’s heading?`,
+    };
+  } else if (situation === "touch" && strategy % 2 === 1) {
+    candidate = {
+      ...base,
+      cue: "Acknowledge the conversation and simply signal that you’re heading off.",
+      example: "Nice talking with you, I’m going to look around a bit.",
+    };
+  }
+
+  const checked = roomNudgeSchema.safeParse(candidate);
+  return checked.success ? checked.data : base;
 }
 export const AWKWARD_NUDGE: RoomNudge = {
   nextMove: "Stay where you’re comfortable, get some water if you want, or listen for a moment before deciding whether to try again.",

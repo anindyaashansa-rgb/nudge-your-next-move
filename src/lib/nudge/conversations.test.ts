@@ -32,7 +32,14 @@ describe("saved conversations", () => {
     const before = read().events[0]?.conversations?.[0];
     if (!before) throw new Error("Missing capture");
     expect(actions.editConversation(eventId, before.id, "  My edited rough note\nStill informal.  ")).toBe(true);
-    expect(read().events[0]?.conversations).toEqual([{ ...before, note: "  My edited rough note\nStill informal.  " }]);
+    expect(read().events[0]?.conversations).toEqual([{
+      ...before,
+      note: "  My edited rough note\nStill informal.  ",
+      originalNote: before.note,
+      revision: 1,
+      revisions: [{ note: before.note, revision: 0, changedAt: expect.any(Number) }],
+      stale: true,
+    }]);
     expect(actions.editConversation(eventId, before.id, " ")).toBe(false);
   });
   it("deletes only the targeted conversation and preserves the event", () => {

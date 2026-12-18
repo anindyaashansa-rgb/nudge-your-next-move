@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { actions, useNudge } from "@/lib/nudge/store";
 import { EVENT_GOALS, fallbackPrep, professionalContext, resolveEventGoal } from "@/lib/nudge/content";
 import { ai, aiGenerate } from "@/lib/nudge/ai.functions";
-import { EMPTY_EVENT, EVENT_FIELDS, applyEventOverrides, confirmedEvent, eventSource, normalizeEventFacts, topicChips, type EventFacts } from "@/lib/nudge/event-input";
+import { EMPTY_EVENT, EVENT_FIELDS, applyEventOverrides, confirmedEvent, eventSource, localExtractEventFacts, normalizeEventFacts, topicChips, type EventFacts } from "@/lib/nudge/event-input";
 import type { Prep } from "@/lib/nudge/types";
 import { GhostButton, OptionButton, PrimaryButton, Shell } from "@/components/nudge/ui";
 
@@ -50,13 +50,23 @@ function AddEvent() {
     const details = paste.trim();
     if (!details) return;
     setBusy(true);
+    const applyLocalFallback = () => {
+      const local = localExtractEventFacts(details);
+      if (Object.values(local).some(Boolean)) {
+        setFacts(applyEventOverrides(local, overrides.current));
+        showReview();
+      } else {
+        showReview(true);
+        setError("Add the event title below to continue.");
+      }
+    };
     try {
       const result = await extract({ data: { kind: "parse", context: details } });
-      if (!result.ok) { setError(result.error); return; }
+      if (!result.ok) { applyLocalFallback(); return; }
       const next = normalizeEventFacts(JSON.parse(result.json), details);
       if (!Object.values(next).some(Boolean)) { setError("I couldn’t find event details. Paste more information or enter them manually."); return; }
       setFacts(applyEventOverrides(next, overrides.current)); showReview();
-    } catch { setError("Couldn’t read these details. Your input is still here; you can enter them manually."); }
+    } catch { applyLocalFallback(); }
     finally { setBusy(false); }
   }
 
@@ -104,6 +114,7 @@ Confirmed event: ${confirmed.name}. Topics: ${confirmed.topic || "not specified"
     {error && <p role="alert" className="mt-3 text-sm leading-relaxed text-foreground">{error}</p>}
     {review && <section ref={quickCheck} className="mt-5 border-t border-border pt-5">
       <h2 className="text-sm font-semibold text-primary">Quick check</h2>
+      <p className="mt-1 text-xs text-muted-foreground">Check that these details look right, or edit anything that’s missing.</p>
       {editing ? <div className="mt-4 space-y-4">{EVENT_FIELDS.map(({ key, label }) => <div key={key}>
         <label htmlFor={`event-${key}`} className="mb-1.5 block text-sm font-medium">{key === "name" ? "Title" : key === "topic" ? "Topics" : label}{key !== "name" && <span className="ml-1 text-xs text-muted-foreground">(optional)</span>}</label>
         <input id={`event-${key}`} value={facts[key]} disabled={saving} onChange={(e) => editField(key, e.target.value)} maxLength={300} placeholder={key === "name" ? "Event name" : "Not specified"} className={inputClass} />

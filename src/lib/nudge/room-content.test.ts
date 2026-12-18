@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createDemoState } from "./demo";
-import { AWKWARD_NUDGE, UNRECEPTIVE_NUDGE, ROOM_SITUATIONS, CONTEXTUAL_SITUATIONS, customRoomFallback, isConcreteCustomNudge, needsSafetyFallback, roomSituations, feedbackDestination, roomContext, roomFallback, roomNudgeSchema, smallerLevel, personalizeRoomNudge, roomSafetyContext } from "./room-content";
+import { AWKWARD_NUDGE, UNRECEPTIVE_NUDGE, ROOM_SITUATIONS, INTERNAL_SITUATIONS, CONTEXTUAL_SITUATIONS, customRoomFallback, isConcreteCustomNudge, needsSafetyFallback, roomSituations, feedbackDestination, roomContext, roomFallback, roomNudgeSchema, smallerLevel, personalizeRoomNudge, roomSafetyContext } from "./room-content";
 
 describe("moment coaching rules", () => {
   it("gives the occupied-after-talk scenario one concrete waiting action", () => {
@@ -16,8 +16,8 @@ describe("moment coaching rules", () => {
     expect(isConcreteCustomNudge({ ...roomFallback("other"), nextMove: "Pause and identify the part of this moment you can act on." })).toBe(false);
     expect(isConcreteCustomNudge(roomFallback("groups"))).toBe(true);
   });
-  it("provides all nine requested situations", () => {
-    expect(ROOM_SITUATIONS.map((s) => s.id)).toEqual(["arrived", "approach", "groups", "start", "alone", "stalled", "leave", "touch", "other"]);
+  it("provides the six non-overlapping core situations", () => {
+    expect(ROOM_SITUATIONS.map((s) => s.id)).toEqual(["arrived", "groups", "start", "stalled", "touch", "other"]);
   });
   it("enforces one example under twenty words and eighty words total", () => {
     const base = roomFallback("groups");
@@ -26,7 +26,7 @@ describe("moment coaching rules", () => {
     expect(roomNudgeSchema.safeParse({ nextMove: Array(38).fill("move").join(" "), cue: Array(24).fill("notice").join(" "), example: "Hello", forNow: Array(24).fill("pause").join(" ") }).success).toBe(false);
   });
   it("keeps every fallback bounded including both smaller levels and alternative strategies", () => {
-    for (const { id } of [...ROOM_SITUATIONS, ...CONTEXTUAL_SITUATIONS]) for (const level of [0, 1, 2]) for (const strategy of [0, 1]) {
+    for (const { id } of [...ROOM_SITUATIONS, ...INTERNAL_SITUATIONS, ...CONTEXTUAL_SITUATIONS]) for (const level of [0, 1, 2]) for (const strategy of [0, 1]) {
       expect(roomNudgeSchema.safeParse(roomFallback(id, level, strategy)).success, `${id}:${level}:${strategy}`).toBe(true);
     }
     expect(roomNudgeSchema.safeParse(AWKWARD_NUDGE).success).toBe(true);
@@ -106,7 +106,7 @@ describe("moment coaching rules", () => {
     expect(context.userDescription).toBe("  I feel awkward  ");
     expect(context.priority.indexOf("confirmed event information")).toBeLessThan(context.priority.indexOf("event goal"));
   });
-  it.each([...ROOM_SITUATIONS, ...CONTEXTUAL_SITUATIONS])("keeps all three difficulty levels distinct for $id", ({ id }) => {
+  it.each([...ROOM_SITUATIONS, ...INTERNAL_SITUATIONS, ...CONTEXTUAL_SITUATIONS])("keeps all three difficulty levels distinct for $id", ({ id }) => {
     const levels = [0, 1, 2].map((level) => roomFallback(id, level));
     expect(new Set(levels.map((n) => n.nextMove)).size).toBe(3);
     expect(levels[1]?.example).toBeNull();

@@ -79,7 +79,7 @@ export const DEMO_SMALLER_GROUP: NudgeCard = {
 
 export const DEMO_PROFILE: Profile = {
   stage: "In transition", industry: "Product", specialty: "Fintech",
-  goal: "Explore career opportunities", challenges: ["Joining an existing group", "Following up afterward"],
+  goal: "Explore career opportunities", challenges: ["Joining an existing group", "Following up and staying in touch"],
   location: "Warsaw, Poland", placeTenure: "Just getting started", feeling: "", intro: DEMO_STORY.intro,
 };
 

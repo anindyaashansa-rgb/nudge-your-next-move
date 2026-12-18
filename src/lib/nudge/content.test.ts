@@ -7,15 +7,15 @@ describe("networking challenges", () => {
     expect(resolveChallenges(["Starting a conversation"])).toEqual(["Starting a conversation"]);
   });
   it("limits selection to two without silently replacing choices", () => {
-    const selected = ["Starting a conversation", "Knowing who to approach"];
+    const selected = ["Starting a conversation", "Keeping the conversation going"];
     expect(toggleChallenge(selected, "Joining an existing group")).toEqual(selected);
     expect(resolveChallenges([...selected, "Joining an existing group"])).toBeUndefined();
     expect(resolveChallenges(selected)).toEqual(selected);
   });
   it("allows deselection and deliberate replacement", () => {
-    const selected = ["Starting a conversation", "Knowing who to approach"];
-    expect(toggleChallenge(selected, "Starting a conversation")).toEqual(["Knowing who to approach"]);
-    expect(replaceChallenge(selected, "Knowing who to approach", "Joining an existing group")).toEqual(["Starting a conversation", "Joining an existing group"]);
+    const selected = ["Starting a conversation", "Keeping the conversation going"];
+    expect(toggleChallenge(selected, "Starting a conversation")).toEqual(["Keeping the conversation going"]);
+    expect(replaceChallenge(selected, "Keeping the conversation going", "Joining an existing group")).toEqual(["Starting a conversation", "Joining an existing group"]);
   });
   it("requires a custom answer for Something else", () => {
     expect(resolveChallenges(["Something else"], "   ")).toBeUndefined();
